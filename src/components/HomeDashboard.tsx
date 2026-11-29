@@ -123,19 +123,19 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     <div className="flex-1 flex flex-col h-full max-w-6xl w-full mx-auto p-2.5 sm:p-4 md:p-6 overflow-y-auto min-w-0">
       
       {/* 1. Header Banner & Identity */}
-      <div className="bg-white border border-emerald-100 rounded-3xl p-4 sm:p-6 shadow-2xs mb-5">
+      <div className="bg-white border border-blue-100 rounded-3xl p-4 sm:p-6 shadow-2xs mb-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
           <div className="flex items-start sm:items-center gap-3.5 min-w-0 w-full lg:flex-1">
-            <div className="w-12 h-12 rounded-2xl bg-white border border-emerald-200 p-0.5 flex items-center justify-center shadow-xs flex-shrink-0 relative overflow-hidden">
+            <div className="w-12 h-12 rounded-2xl bg-white border border-blue-200 p-0.5 flex items-center justify-center shadow-xs flex-shrink-0 relative overflow-hidden">
               <img src="/aaksh-ai-autopilot-icon.svg" alt="AAKSH AI AUTOPILOT" className="w-full h-full object-contain rounded-xl" />
-              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full animate-pulse" />
+              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-blue-500 border-2 border-white rounded-full animate-pulse" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-slate-900 tracking-tight break-words leading-tight">
                   AAKSH AI AUTOPILOT
                 </h1>
-                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold border border-emerald-300">
+                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 font-bold border border-blue-300">
                   Techar Aaksh Edition
                 </span>
               </div>
@@ -148,7 +148,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Quick status pills */}
           <div className="flex items-center gap-2 flex-wrap w-full lg:w-auto lg:justify-end min-w-0">
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs font-mono text-slate-700 min-w-0">
-              <span className={`w-2 h-2 rounded-full flex-shrink-0 ${serverHealth?.status === 'ok' ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+              <span className={`w-2 h-2 rounded-full flex-shrink-0 ${serverHealth?.status === 'ok' ? 'bg-blue-500' : 'bg-slate-400'}`} />
               <span>Backend: <strong>{serverHealth?.status === 'ok' ? 'Online' : 'Status unavailable'}</strong></span>
             </div>
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs font-mono text-slate-700 min-w-0">
@@ -167,10 +167,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
 
         {/* 2. Welcome Message & Prominent New Chat Action */}
-        <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-emerald-50/50 via-teal-50/20 to-transparent p-4 rounded-2xl border border-emerald-100/60">
+        <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-blue-50/50 via-indigo-50/20 to-transparent p-4 rounded-2xl border border-blue-100/60">
           <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+              <Sparkles className="w-4 h-4 text-blue-600 flex-shrink-0" />
               <span>{translateUi('What would you like to build or automate today?', language)}</span>
             </h2>
             <p className="text-xs text-slate-600 mt-0.5">
@@ -185,7 +185,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 onNewChat();
                 onSelectView('chat');
               }}
-              className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-xs transition-all cursor-pointer min-h-[40px]"
+              className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-xs transition-all cursor-pointer min-h-[40px]"
             >
               <Plus className="w-4 h-4" />
               <span>{translateUi('+ New AI Chat', language)}</span>
@@ -195,7 +195,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               onClick={() => onSelectView('github')}
               className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium transition-all cursor-pointer min-h-[40px]"
             >
-              <GitBranch className="w-4 h-4 text-emerald-700" />
+              <GitBranch className="w-4 h-4 text-blue-700" />
               <span>{translateUi('Explore Code', language)}</span>
             </button>
           </div>
@@ -206,7 +206,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-5 shadow-2xs mb-5">
         <div className="flex items-center justify-between mb-3.5">
           <div className="flex items-center gap-2">
-            <Server className="w-4 h-4 text-emerald-600" />
+            <Server className="w-4 h-4 text-blue-600" />
             <h3 className="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wider font-mono">
               {translateUi('Live System Health & Integration Status', language)}
             </h3>
@@ -221,7 +221,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="text-[10px] text-slate-500 block">{translateUi('Core Backend', language)}</span>
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
               <span className="font-bold text-slate-800" >{translateUi(serverHealth?.status === 'ok' ? 'Backend available' : 'Status unavailable', language)}</span>
             </div>
             <p className="text-[10px] text-slate-400">{serverHealth?.appName || 'Live server health not confirmed'}</p>
@@ -241,7 +241,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="text-[10px] text-slate-500 block">{translateUi('GitHub Explorer', language)}</span>
             <div className="flex items-center gap-1.5">
-              <span className={`w-2 h-2 rounded-full ${githubConfigured ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+              <span className={`w-2 h-2 rounded-full ${githubConfigured ? 'bg-blue-500' : 'bg-amber-500'}`} />
               <span className="font-bold text-slate-800 truncate">
                 {githubConfigured ? 'Connected (PAT)' : githubTokenConfigured ? 'Token saved · test needed' : 'Demo Sandbox'}
               </span>
@@ -253,7 +253,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="text-[10px] text-slate-500 block">{translateUi('n8n Automator', language)}</span>
             <div className="flex items-center gap-1.5">
-              <span className={`w-2 h-2 rounded-full ${n8nConfigured ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+              <span className={`w-2 h-2 rounded-full ${n8nConfigured ? 'bg-blue-500' : 'bg-slate-400'}`} />
               <span className="font-bold text-slate-800">
                 {n8nConfigured ? 'Configured' : 'Local fallback'}
               </span>
@@ -267,7 +267,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="text-[10px] text-slate-500 block">ElevenLabs Voice</span>
             <div className="flex items-center gap-1.5">
-              <span className={`w-2 h-2 rounded-full ${elevenlabsConfigured ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+              <span className={`w-2 h-2 rounded-full ${elevenlabsConfigured ? 'bg-blue-500' : 'bg-slate-400'}`} />
               <span className="font-bold text-slate-800">
                 {elevenlabsConfigured ? 'Connected' : 'Prototype Audio'}
               </span>
@@ -279,7 +279,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="text-[10px] text-slate-500 block">Publishing Safety Gate</span>
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span className="w-2 h-2 rounded-full bg-blue-500" />
               <span className="font-bold text-slate-800">Enforced</span>
             </div>
             <p className="text-[10px] text-slate-400">Zero Unapproved Dispatches</p>
@@ -289,7 +289,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="text-[10px] text-slate-500 block">Auto Pilot Status</span>
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span className="w-2 h-2 rounded-full bg-blue-500" />
               <span className="font-bold text-slate-800">{workflowsCount} Active Workflows</span>
             </div>
             <p className="text-[10px] text-slate-400">Scheduled + Webhooks</p>
@@ -299,7 +299,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="text-[10px] text-slate-500 block">Google Sheets Sync</span>
             <div className="flex items-center gap-1.5">
-              <span className={`w-2 h-2 rounded-full ${sheetsConfigured ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+              <span className={`w-2 h-2 rounded-full ${sheetsConfigured ? 'bg-blue-500' : 'bg-slate-400'}`} />
               <span className="font-bold text-slate-800">
                 {sheetsConfigured ? 'Configured' : 'Local Store'}
               </span>
@@ -318,7 +318,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <h3 className="text-sm font-bold text-slate-900">Personal AI Workspace & Control Modules</h3>
             <p className="text-xs text-slate-500">Tap any module to launch its dedicated workspace or workflow</p>
           </div>
-          <span className="text-xs font-mono text-emerald-800 font-semibold bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200">
+          <span className="text-xs font-mono text-blue-800 font-semibold bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-200">
             12 Modules Active
           </span>
         </div>
@@ -327,25 +327,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Card 1: Programming Lab */}
           <div
             onClick={() => onLaunchTaskWithPrompt('Programming Lab: Analyze software architecture, review TypeScript/Node code, and scan for performance or security vulnerabilities.')}
-            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
+            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
                   <Code2 className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-bold">
                   Connected
                 </span>
               </div>
-              <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
+              <h4 className="font-bold text-slate-900 text-sm group-hover:text-blue-700 transition-colors">
                 Programming Lab
               </h4>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Multi-language code generation, refactoring, security reviews, and AST bug scans.
               </p>
             </div>
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-emerald-700">
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-700">
               <span>Open in AI Chat</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
@@ -354,25 +354,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Card 2: Android App Builder */}
           <div
             onClick={() => onLaunchTaskWithPrompt("Android App Builder: Let's design a Kotlin / Jetpack Compose Android app architecture with offline room database and Termux support.")}
-            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
+            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
                   <Smartphone className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-bold">
                   Ready
                 </span>
               </div>
-              <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
+              <h4 className="font-bold text-slate-900 text-sm group-hover:text-blue-700 transition-colors">
                 Android App Builder
               </h4>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Kotlin & Jetpack Compose architecture, Termux compatibility, and UI scaffolds.
               </p>
             </div>
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-emerald-700">
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-700">
               <span>Launch App Architect</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
@@ -381,25 +381,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Card 3: Game Studio */}
           <div
             onClick={() => onLaunchTaskWithPrompt('Game Studio: Design 2D/3D browser game architecture, Canvas loops, Three.js spatial scenes, and game mechanics.')}
-            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
+            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
                   <Gamepad2 className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-bold">
                   Ready
                 </span>
               </div>
-              <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
+              <h4 className="font-bold text-slate-900 text-sm group-hover:text-blue-700 transition-colors">
                 Game Studio
               </h4>
               <p className="text-xs text-slate-500 leading-relaxed">
                 2D/3D browser game architecture, Canvas loops, Three.js spatial scenes, and game mechanics.
               </p>
             </div>
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-emerald-700">
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-700">
               <span>Launch Game Studio</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
@@ -408,25 +408,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Card 4: Auto Pilot & Workflows */}
           <div
             onClick={() => onSelectView('autopilot')}
-            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
+            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
                   <Compass className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200 font-bold">
                   {workflowsCount} Active
                 </span>
               </div>
-              <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
+              <h4 className="font-bold text-slate-900 text-sm group-hover:text-blue-700 transition-colors">
                 Auto Pilot & Workflows
               </h4>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Autonomous pipelines with scheduled triggers, authenticated webhooks, and execution history.
               </p>
             </div>
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-emerald-700">
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-700">
               <span>Open Workflow Builder</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
@@ -435,25 +435,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Card 5: Image Generation */}
           <div
             onClick={() => onLaunchTaskWithPrompt('Image Generation Studio: Generate asset prompts, UI visual mockups, texture palettes, and sprite sheet specifications.')}
-            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
+            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
                   <Palette className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-bold">
                   Connected
                 </span>
               </div>
-              <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
+              <h4 className="font-bold text-slate-900 text-sm group-hover:text-blue-700 transition-colors">
                 Image Generation Studio
               </h4>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Asset prompts, UI mockup specifications, visual style guides, and texture palettes.
               </p>
             </div>
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-emerald-700">
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-700">
               <span>Launch Studio</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
@@ -462,25 +462,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Card 6: Video Gen */}
           <div
             onClick={() => onSelectView('video')}
-            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
+            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
                   <Film className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-bold">
                   Connected
                 </span>
               </div>
-              <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
+              <h4 className="font-bold text-slate-900 text-sm group-hover:text-blue-700 transition-colors">
                 Video Generator
               </h4>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Automated video scriptwriting, scene composition, and vertical 9:16 reels render.
               </p>
             </div>
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-emerald-700">
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-700">
               <span>Open Video Gen</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
@@ -489,29 +489,29 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Card 7: Voice Studio */}
           <div
             onClick={() => onSelectView('voice')}
-            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
+            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
                   <Mic className="w-5 h-5" />
                 </div>
                 <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-bold border ${
                   elevenlabsConfigured
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    ? 'bg-blue-50 text-blue-800 border-blue-200'
                     : 'bg-slate-100 text-slate-600 border-slate-200'
                 }`}>
                   {elevenlabsConfigured ? 'Connected' : 'Prototype Audio'}
                 </span>
               </div>
-              <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
+              <h4 className="font-bold text-slate-900 text-sm group-hover:text-blue-700 transition-colors">
                 Voice Studio
               </h4>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Neural text-to-speech narration, ElevenLabs voice cloning, and audio playback.
               </p>
             </div>
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-emerald-700">
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-700">
               <span>Open Voice Studio</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
@@ -520,25 +520,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Card 8: Connections Center */}
           <div
             onClick={() => onSelectView('connections')}
-            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
+            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
                   <Cpu className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-bold">
                   {configuredCount} / 6 Configured
                 </span>
               </div>
-              <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
+              <h4 className="font-bold text-slate-900 text-sm group-hover:text-blue-700 transition-colors">
                 Connections Center
               </h4>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Server-side credential store for Gemini, GitHub PAT, n8n, ElevenLabs, and Social APIs.
               </p>
             </div>
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-emerald-700">
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-700">
               <span>Manage Credentials</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
@@ -547,25 +547,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Card 9: Task Status Tracker */}
           <div
             onClick={() => onSelectView('tasks')}
-            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
+            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
                   <Activity className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full font-bold border bg-slate-100 text-slate-600 border-slate-200">
                   Queue
                 </span>
               </div>
-              <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
+              <h4 className="font-bold text-slate-900 text-sm group-hover:text-blue-700 transition-colors">
                 Task Status Tracker
               </h4>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Tenant-scoped task records, approval decisions, and activity history. Worker execution remains separately gated.
               </p>
             </div>
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-emerald-700">
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-700">
               <span>View Task Tracker</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
@@ -574,19 +574,19 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Worker Agents: profiles only; task execution remains in the shared queue. */}
           <div
             onClick={() => onSelectView('agents')}
-            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
+            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
                   <Bot className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-bold">Profiles</span>
               </div>
-              <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">Worker Agents</h4>
+              <h4 className="font-bold text-slate-900 text-sm group-hover:text-blue-700 transition-colors">Worker Agents</h4>
               <p className="text-xs text-slate-500 leading-relaxed">View configured agent profiles and their declared capabilities. Background execution remains separately gated.</p>
             </div>
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-emerald-700">
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-700">
               <span>Open Agent Profiles</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
@@ -595,7 +595,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Card 10: Human Approval Gate */}
           <div
             onClick={() => onSelectView('publishing')}
-            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
+            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -603,7 +603,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <ShieldAlert className="w-5 h-5" />
                 </div>
                 <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-bold border ${
-                  pendingApprovalsCount > 0 ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  pendingApprovalsCount > 0 ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-blue-50 text-blue-800 border-blue-200'
                 }`}>
                   {pendingApprovalsCount > 0 ? `${pendingApprovalsCount} Waiting` : 'All Approved'}
                 </span>
@@ -624,25 +624,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Card 11: Settings & Preferences */}
           <div
             onClick={onOpenSettings}
-            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
+            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
                   <Settings className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-bold">
                   Configured
                 </span>
               </div>
-              <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
+              <h4 className="font-bold text-slate-900 text-sm group-hover:text-blue-700 transition-colors">
                 Settings & Preferences
               </h4>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Bubble density, font scaling, send-on-enter, and sound feedback preferences.
               </p>
             </div>
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-emerald-700">
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-700">
               <span>Open Settings</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
@@ -651,25 +651,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Card 12: Audit Logs */}
           <div
             onClick={() => onSelectView('logs')}
-            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
+            className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
                   <Terminal className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-bold">
                   {logsCount} Records
                 </span>
               </div>
-              <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
+              <h4 className="font-bold text-slate-900 text-sm group-hover:text-blue-700 transition-colors">
                 Audit & Automation Logs
               </h4>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Cryptographically verifiable SHA-256 audit log of all system and operator actions.
               </p>
             </div>
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-emerald-700">
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-700">
               <span>View Audit Trail</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
