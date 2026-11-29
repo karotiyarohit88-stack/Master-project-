@@ -52,17 +52,17 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
               }}
               className={`flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all cursor-pointer min-w-[56px] min-h-[48px] relative ${
                 isActive
-                  ? 'text-emerald-700 font-bold scale-105'
-                  : 'text-slate-500 hover:text-emerald-800 hover:bg-slate-50'
+                  ? 'text-blue-700 font-bold scale-105'
+                  : 'text-slate-500 hover:text-blue-800 hover:bg-slate-50'
               }`}
             >
               <div className="relative">
-                <Icon className={`w-5 h-5 ${isActive ? 'text-emerald-600 stroke-[2.5]' : 'stroke-[1.8]'}`} />
+                <Icon className={`w-5 h-5 ${isActive ? 'text-blue-600 stroke-[2.5]' : 'stroke-[1.8]'}`} />
                 {isActive && (
-                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-emerald-600 rounded-full" />
+                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-blue-600 rounded-full" />
                 )}
               </div>
-              <span className={`text-[11px] mt-0.5 tracking-tight ${isActive ? 'font-bold text-emerald-800' : 'font-medium'}`}>
+              <span className={`text-[11px] mt-0.5 tracking-tight ${isActive ? 'font-bold text-blue-800' : 'font-medium'}`}>
                 {item.label}
               </span>
             </button>
