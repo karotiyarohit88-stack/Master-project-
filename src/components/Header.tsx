@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowLeft, BarChart3, Bot, Camera, ChevronDown, Compass, Cpu,
+  ArrowLeft, BarChart3, Bot, Camera, Compass, Cpu,
   Film, GitBranch, Home, Layers, Menu, MessageSquare, Mic, Share2,
   Settings, ShieldCheck, Terminal, Users, WandSparkles, X
 } from 'lucide-react';
@@ -67,7 +67,7 @@ export const Header: React.FC<HeaderProps> = ({
       .then(data => { if (data?.user) setCurrentUser(data.user); })
       .catch(() => { /* profile details remain unavailable rather than fabricated */ })
       .finally(() => setProfileLoading(false));
-  }, [profileOpen, currentUser, profileLoading]);
+  }, [profileOpen, currentUser]);
 
   const select = (view: AppView) => {
     onSelectView(view);
