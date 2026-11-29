@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { Send, XCircle, Image as ImageIcon, Camera, Mic, MicOff, Sparkles, HelpCircle, Play, Wrench, Eye, Globe } from 'lucide-react';
+import { ArrowUp, XCircle, Image as ImageIcon, Mic, MicOff, Sparkles, HelpCircle, Play, Wrench, Eye, Globe } from 'lucide-react';
 import { SUPPORTED_LANGUAGES } from '../types';
 
 interface ChatInputProps {
@@ -221,101 +221,105 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             </div>
           )}
 
-          {/* Textarea + Action Icons Bar */}
-          <div className="flex items-end gap-1.5 min-w-0">
-            {/* Hidden File Input for Gallery / Camera */}
+          {/* Elongated text composer: only attachment, text and Send share this row. */}
+          <div className="flex items-end gap-2 min-w-0">
             <input
               type="file"
               ref={fileInputRef}
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/gif"
               onChange={handleImageChange}
               className="hidden"
             />
-
-            {/* Gallery / Camera Button */}
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isLoading || disabled}
-              className="p-2 text-slate-500 hover:text-emerald-600 transition-colors rounded-xl hover:bg-slate-50 cursor-pointer flex-shrink-0 mb-0.5"
-              title="Attach Image or Photo"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-40"
+              title="Attach image or screenshot"
+              aria-label="Attach image or screenshot"
             >
-              <ImageIcon className="w-4.5 h-4.5" />
+              <ImageIcon className="h-5 w-5" />
             </button>
-
-            {/* Mic Toggle Button */}
-            {speechSupported && (
-              <button
-                type="button"
-                onClick={toggleMic}
-                disabled={isLoading || disabled}
-                className={`p-2 transition-colors rounded-xl cursor-pointer flex-shrink-0 mb-0.5 ${
-                  isListening 
-                    ? 'bg-amber-100 text-amber-700 animate-pulse' 
-                    : 'text-slate-500 hover:text-emerald-600 hover:bg-slate-50'
-                }`}
-                title={!voiceAssistantEnabled ? 'Turn Voice Assistant ON first' : (isListening ? 'Stop Listening' : 'Voice Input')}
-              >
-                {isListening ? <MicOff className="w-4.5 h-4.5" /> : <Mic className="w-4.5 h-4.5" />}
-              </button>
-            )}
-            {onVoiceAssistantToggle && (
-              <button
-                type="button"
-                onClick={onVoiceAssistantToggle}
-                aria-pressed={voiceAssistantEnabled}
-                title="Voice Assistant ON/OFF; microphone is never active in the background"
-                className={`px-2 py-1.5 rounded-lg border text-[10px] font-bold flex-shrink-0 mb-0.5 ${voiceAssistantEnabled ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-600 border-slate-200'}`}
-              >
-                {voiceAssistantEnabled ? 'ON' : 'OFF'}
-              </button>
-            )}
-
-            {/* Text Input */}
             <textarea
               ref={textareaRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               disabled={isLoading || disabled}
-              placeholder={isListening ? 'Listening to voice...' : 'Ask Master Project AI Agent...'}
+              placeholder={isListening ? 'Listening…' : 'Message AAKSH…'}
               rows={1}
-              className="w-full resize-none bg-transparent text-slate-800 placeholder-slate-400 text-sm focus:outline-none py-1.5 px-1 max-h-28 leading-relaxed disabled:opacity-50 min-w-0"
+              className="min-h-11 max-h-32 min-w-0 flex-1 resize-none bg-transparent px-2 py-3 text-base leading-6 text-slate-800 placeholder:text-slate-400 focus:outline-none disabled:opacity-50"
+              aria-label="Message AAKSH"
             />
-
-            {/* Clear Text button */}
             {input.length > 0 && !isLoading && (
               <button
                 type="button"
                 onClick={() => setInput('')}
-                className="p-1.5 text-slate-400 hover:text-slate-600 transition-colors rounded-lg mb-0.5 cursor-pointer flex-shrink-0"
-                title="Clear text"
+                className="mb-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                title="Clear message"
+                aria-label="Clear message"
               >
-                <XCircle className="w-4 h-4" />
+                <XCircle className="h-4 w-4" />
               </button>
             )}
-
-            {/* Send Button */}
             <button
               type="submit"
               disabled={(!input.trim() && !imagePreview) || isLoading || disabled}
-              className="flex-shrink-0 flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:hover:bg-emerald-600 text-white shadow-2xs transition-all active:scale-95 cursor-pointer disabled:cursor-not-allowed mb-0.5"
-              title="Send command"
+              className="mb-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-md transition hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+              title="Send message"
+              aria-label="Send message"
             >
-              {isLoading ? (
-                <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-              ) : (
-                <Send className="w-4 h-4" />
-              )}
+              {isLoading
+                ? <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                : <ArrowUp className="h-6 w-6 stroke-[2.5]" />}
             </button>
           </div>
+
+          {/* Voice controls are on their own row and never compete with Send. */}
+          {(speechSupported || onVoiceAssistantToggle) && (
+            <div className="mt-2 flex min-h-10 flex-wrap items-center gap-2 border-t border-slate-100 pt-2">
+              {speechSupported && (
+                <button
+                  type="button"
+                  onClick={toggleMic}
+                  disabled={isLoading || disabled || !voiceAssistantEnabled}
+                  className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                    isListening
+                      ? 'border-amber-300 bg-amber-50 text-amber-800'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-200 hover:bg-blue-50'
+                  }`}
+                  title={!voiceAssistantEnabled ? 'Turn Voice Assistant ON first' : (isListening ? 'Stop listening' : 'Voice input')}
+                  aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
+                >
+                  {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                  {isListening ? 'Listening' : 'Speak'}
+                </button>
+              )}
+              {onVoiceAssistantToggle && (
+                <button
+                  type="button"
+                  onClick={onVoiceAssistantToggle}
+                  aria-pressed={voiceAssistantEnabled}
+                  title="Voice Assistant ON/OFF; microphone is never active in the background"
+                  className={`min-h-9 rounded-full border px-3 text-xs font-semibold ${
+                    voiceAssistantEnabled
+                      ? 'border-blue-200 bg-blue-50 text-blue-800'
+                      : 'border-slate-200 bg-white text-slate-600'
+                  }`}
+                >
+                  Voice {voiceAssistantEnabled ? 'ON' : 'OFF'}
+                </button>
+              )}
+              <span className="ml-auto text-[11px] text-slate-400">Microphone starts only when tapped</span>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center justify-between mt-1 px-1 text-[10px] text-slate-500 font-mono flex-wrap gap-1 min-w-0">
           <span className="truncate">
             {sendOnEnter ? 'Enter sends • Shift+Enter newline' : 'Tap Send button'}
           </span>
-          <span className="text-emerald-700 font-medium flex-shrink-0">● White & Green UI</span>
+          <span className="text-blue-700 font-medium flex-shrink-0">AAKSH · Secure chat</span>
         </div>
       </form>
     </div>
