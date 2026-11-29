@@ -71,7 +71,7 @@ export const VideoGeneratorCenter: React.FC = () => {
   // 1. Generate Script via Gemini
   const handleGenerateScript = async () => {
     if (!providerActionApproved) { setNotification({ type: 'warning', message: 'Approve this one provider request first. Gemini usage may incur charges.' }); return; }
-    if (!topic.trim()) return;
+    if (!topic.trim()) { setProviderActionApproved(false); return; }
     setIsGeneratingScript(true);
     setNotification(null);
 
@@ -113,6 +113,7 @@ export const VideoGeneratorCenter: React.FC = () => {
     if (!providerActionApproved) { setNotification({ type: 'warning', message: 'Approve this one provider request first. Voice API usage may incur charges.' }); return; }
     if (!script.trim()) {
       setNotification({ type: 'warning', message: 'Please generate or write a script first.' });
+      setProviderActionApproved(false);
       return;
     }
 
@@ -160,6 +161,7 @@ export const VideoGeneratorCenter: React.FC = () => {
     if (!providerActionApproved) { setNotification({ type: 'warning', message: 'Approve this one provider request first. Video provider usage may incur charges.' }); return; }
     if (!topic.trim() || !script.trim()) {
       setNotification({ type: 'warning', message: 'Topic and script are required to render video.' });
+      setProviderActionApproved(false);
       return;
     }
 
