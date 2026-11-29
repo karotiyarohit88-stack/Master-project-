@@ -28,6 +28,7 @@ import { sanitizeUntrustedText, validateAgentConversationHistory, validateWorksp
 import { evaluateSystemDoctor } from './server/systemDoctor.ts';
 import { createTenantKnowledgeDocument, deleteTenantKnowledgeDocument, listTenantKnowledgeDocuments, searchTenantKnowledgeDocuments } from './server/tenantKnowledge.ts';
 import { searchBraveWeb } from './server/liveSearch.ts';
+import { createPublicSocialRouter } from './server/publicSocial.ts';
 import { searchGoogleCustom } from './server/googleCustomSearch.ts';
 import { getRecentConversationMemory, saveConversationTurn } from './server/aiMemoryStore.ts';
 import { assertOwnerEmergencyHaltClear, getOwnerEmergencyHaltState, setOwnerEmergencyHaltState, createOwnerEmergencyHaltMiddleware } from './server/emergencyHalt.ts';
@@ -61,6 +62,9 @@ app.use(express.json({ limit: '8mb' }));
 // Minimal unauthenticated liveness endpoint for infrastructure probes only.
 app.get('/healthz', (_req, res) => res.status(200).json({ status: 'ok' }));
 app.get('/health', (_req, res) => res.status(200).json({ status: 'ok' }));
+
+// Public community reads expose only explicitly public posts/profiles; no session is required.
+app.use('/api/public/social', createPublicSocialRouter());
 
 // Application authentication endpoints; legacy business routes remain unchanged in Phase 1.
 app.use('/api/auth', createAuthRouter());
