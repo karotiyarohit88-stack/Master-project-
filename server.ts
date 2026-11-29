@@ -1,6 +1,5 @@
 import express from 'express';
 import type { Request, Response } from 'express';
-import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
@@ -10,7 +9,7 @@ import crypto from 'crypto';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { GoogleGenAI, FunctionCallingConfigMode } from '@google/genai';
-import { applyPendingPostgresMigrations, checkPostgresConnection, getPostgresMigrationStatus } from './database.ts';
+import { applyPendingPostgresMigrations, checkPostgresConnection, ensureCoreAuthSchema, getPostgresMigrationStatus } from './database.ts';
 import { createAuthGuards, createAuthRouter, createCsrfMutationGuard } from './auth.ts';
 import { createAgentTaskRouter } from './taskQueue.ts';
 import { createSchedulesRouter } from './server/schedules.ts';
@@ -61,6 +60,7 @@ app.use(express.json({ limit: '8mb' }));
 
 // Minimal unauthenticated liveness endpoint for infrastructure probes only.
 app.get('/healthz', (_req, res) => res.status(200).json({ status: 'ok' }));
+app.get('/health', (_req, res) => res.status(200).json({ status: 'ok' }));
 
 // Application authentication endpoints; legacy business routes remain unchanged in Phase 1.
 app.use('/api/auth', createAuthRouter());
@@ -4873,6 +4873,7 @@ app.post('/api/github/commit', async (req: Request, res: Response) => {
 // -----------------------------------------------------------------------------
 async function start() {
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -4887,6 +4888,17 @@ async function start() {
 
   app.listen(port, '0.0.0.0', () => {
     console.log(`Master Project AI Agent server running at http://0.0.0.0:${port}`);
+    // Keep HTTP liveness available immediately; repair the OTP table asynchronously.
+    if (process.env.DATABASE_URL || process.env.POSTGRES_URL) {
+      void ensureCoreAuthSchema().then(() => {
+        console.log('[AUTH_SCHEMA_READY] OTP challenge storage is available.');
+      }).catch((error) => {
+        const code = (error as { code?: unknown })?.code;
+        console.error('[AUTH_SCHEMA_INIT_FAILED]', {
+          errorCode: typeof code === 'string' ? code.slice(0, 40) : 'UNKNOWN'
+        });
+      });
+    }
   });
 }
 

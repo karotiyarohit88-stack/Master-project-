@@ -11,6 +11,7 @@ import { importAakshLegacyData } from '../scripts/importAakshLegacyData.ts';
 import assert from 'node:assert/strict';
 import {
   applyPendingPostgresMigrations,
+  ensureCoreAuthSchema,
   closePostgresPool,
   getPostgresMigrationStatus,
   getPostgresPool,
@@ -249,6 +250,17 @@ test('PostgreSQL migrations apply cleanly and tenant/task records remain isolate
   assert.equal(connection.connected, true, connection.error || 'PostgreSQL connection failed.');
 
   const migrationResult = await applyPendingPostgresMigrations();
+  await ensureCoreAuthSchema();
+  const coreTables = await getPostgresPool()!.query(`
+    SELECT table_name FROM information_schema.tables
+     WHERE table_schema = current_schema()
+       AND table_name = ANY($1::text[])
+  `, [['app_users', 'app_sessions', 'app_invitations', 'app_tenants', 'app_tenant_memberships', 'app_email_otp_challenges']]);
+  assert.deepEqual(
+    coreTables.rows.map((row: Row) => row.table_name).sort(),
+    ['app_email_otp_challenges', 'app_invitations', 'app_sessions', 'app_tenant_memberships', 'app_tenants', 'app_users'].sort(),
+    'Core authentication and workspace tables must exist after the idempotent startup schema bootstrap.'
+  );
   const status = await getPostgresMigrationStatus();
   const required = [
     '20261114_001_agent_task_queue.sql',
