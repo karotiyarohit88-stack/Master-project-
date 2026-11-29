@@ -59,6 +59,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [paidApiApproved, setPaidApiApproved] = useState(false);
   const [approvalError, setApprovalError] = useState('');
+  const [attachmentError, setAttachmentError] = useState('');
   const [isListening, setIsListening] = useState<boolean>(false);
   const [speechSupported, setSpeechSupported] = useState<boolean>(false);
   
@@ -181,13 +182,25 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+      setAttachmentError('Use a JPEG, PNG, WEBP, or GIF image.');
+      e.target.value = '';
+      return;
     }
+    if (file.size > 4_500_000) {
+      setAttachmentError('Image is too large. Choose an image smaller than 4.5 MB.');
+      e.target.value = '';
+      return;
+    }
+    setAttachmentError('');
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') setImagePreview(reader.result);
+      else setAttachmentError('Image could not be read.');
+    };
+    reader.onerror = () => setAttachmentError('Image could not be read.');
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = (e?: React.FormEvent) => {
@@ -383,7 +396,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
               <input 
                 type="file"
                 ref={fileInputRef}
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/gif"
                 onChange={handleImageChange}
                 className="hidden"
               />
@@ -448,6 +461,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
                 Approve this one Gemini request (may incur charges)
               </label>
               {speechSupported && <button type="button" onClick={toggleMic} disabled={isLoading || !voiceAssistantEnabled || !safetyControlsEnabled} className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold disabled:opacity-40 ${isListening ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-50 text-slate-700'}`}>{isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}{isListening ? 'Listening' : 'Speak'}</button>}
+              {attachmentError && <span role="alert" className="text-[10px] text-rose-700">{attachmentError}</span>}
               {approvalError && <span role="alert" className="text-[10px] text-amber-700">{approvalError}</span>}
             </div>
           </div>
