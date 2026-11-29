@@ -37,6 +37,8 @@ import { TaskWorkflowModal, WorkflowStepItem } from './components/TaskWorkflowMo
 
 // New Module Centers
 import { HomeDashboard } from './components/HomeDashboard';
+import { SocialCommunityDashboard } from './components/SocialCommunityDashboard';
+import { AgentDashboard, StudioDashboard, MarketingBuildersDashboard } from './components/DashboardWorkspaces';
 import { BottomNavigation } from './components/BottomNavigation';
 import { AutoPilotCenter } from './components/AutoPilotCenter';
 import { VideoGeneratorCenter } from './components/VideoGeneratorCenter';
@@ -756,8 +758,10 @@ I am your central AI assistant and command center. You can manage engineering ta
 
       {/* Main Viewport Container */}
       <div className="flex-1 flex overflow-hidden relative">
-        {/* VIEW 0: Professional Mobile-First Home Dashboard */}
-        {activeView === 'home' && (
+        {/* Home is the AAKSH Social Community; the operational overview remains a dedicated section. */}
+        {activeView === 'home' && <SocialCommunityDashboard />}
+
+        {activeView === 'overview' && (
           <HomeDashboard
             onSelectView={setActiveView}
             onNewChat={() => {
@@ -776,6 +780,10 @@ I am your central AI assistant and command center. You can manage engineering ta
             }}
           />
         )}
+
+        {activeView === 'agent' && <AgentDashboard onNavigate={setActiveView} />}
+        {activeView === 'studio' && <StudioDashboard onNavigate={setActiveView} />}
+        {activeView === 'builders' && <MarketingBuildersDashboard onNavigate={setActiveView} />}
 
         {/* VIEW 1: AI Chat & Command Center */}
         {activeView === 'chat' && (
