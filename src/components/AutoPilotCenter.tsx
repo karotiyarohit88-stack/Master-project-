@@ -696,11 +696,12 @@ export const AutoPilotCenter: React.FC<{
                       <button
                         type="button"
                         onClick={(e) => handleRunWorkflow(wf.id, e)}
-                        className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer shadow-2xs"
-                        title="Execute this workflow immediately"
+                        disabled
+                        className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold flex items-center gap-1 cursor-not-allowed shadow-2xs"
+                        title="Workflow execution adapter is not connected"
                       >
                         <Play className="w-3.5 h-3.5 fill-current" />
-                        <span>Run Now</span>
+                        <span>Executor unavailable</span>
                       </button>
 
                       <button
@@ -1580,14 +1581,12 @@ export const AutoPilotCenter: React.FC<{
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  handleRunWorkflow(inspectWorkflow.id);
-                  setInspectWorkflow(null);
-                }}
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center gap-1 shadow-xs cursor-pointer"
+                disabled
+                onClick={() => handleRunWorkflow(inspectWorkflow.id)}
+                className="px-4 py-2 rounded-xl bg-slate-100 text-slate-500 font-semibold text-xs flex items-center gap-1 shadow-xs cursor-not-allowed"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Run This Workflow</span>
+                <span>Executor unavailable</span>
               </button>
             </div>
           </div>
