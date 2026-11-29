@@ -37,6 +37,7 @@ export const SocialCommunityDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
   const [copiedPost, setCopiedPost] = useState('');
+  const [viewedProfile, setViewedProfile] = useState<any>(null);
 
   const request = useCallback(async (url: string, body?: unknown) => {
     const response = await fetch(url, {
@@ -171,6 +172,15 @@ export const SocialCommunityDashboard: React.FC = () => {
     } finally { setBusy(false); }
   };
 
+  const openPublicProfile = async (handle: string) => {
+    try {
+      const data = await request('/api/public/social/profiles/' + encodeURIComponent(handle));
+      setViewedProfile(data);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Public profile could not be opened.');
+    }
+  };
+
   const copyPostLink = async (post: Post) => {
     const url = `${window.location.origin}/#post-${post.id}`;
     try {
@@ -283,6 +293,22 @@ export const SocialCommunityDashboard: React.FC = () => {
           </section>
         </aside>
       </div>
+      {viewedProfile && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-3" role="dialog" aria-modal="true" aria-label="Public profile">
+          <section className="max-h-[85dvh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div><p className="text-xs font-bold uppercase tracking-wider text-blue-700">Public AAKSH Profile</p><h2 className="mt-1 text-xl font-extrabold text-slate-950">{viewedProfile.profile.display_name}</h2><p className="text-sm text-slate-500">@{viewedProfile.profile.username}</p></div>
+              <button type="button" onClick={() => setViewedProfile(null)} className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700" aria-label="Close profile">×</button>
+            </div>
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{viewedProfile.profile.bio || 'No public bio.'}</p>
+            <h3 className="mt-5 text-sm font-bold text-slate-900">Public posts</h3>
+            <div className="mt-2 space-y-3">
+              {(viewedProfile.posts || []).map((post: any) => <article key={post.id} className="rounded-2xl border border-slate-200 p-3"><p className="whitespace-pre-wrap text-sm text-slate-800">{post.body}</p>{post.media_url && <a href={post.media_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-semibold text-blue-700">Open media</a>}</article>)}
+              {(!viewedProfile.posts || viewedProfile.posts.length === 0) && <p className="text-sm text-slate-500">No public posts yet.</p>}
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 };
