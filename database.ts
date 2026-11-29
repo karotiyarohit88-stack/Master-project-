@@ -146,6 +146,10 @@ export async function ensureCoreAuthSchema(): Promise<void> {
         ON app_sessions (user_id, expires_at DESC) WHERE revoked_at IS NULL
     `);
     await databasePool.query(`
+      CREATE INDEX IF NOT EXISTS app_sessions_expiry_cleanup_idx
+        ON app_sessions (expires_at) WHERE revoked_at IS NULL
+    `);
+    await databasePool.query(`
       CREATE TABLE IF NOT EXISTS app_tenants (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         display_name TEXT NOT NULL,
@@ -190,6 +194,16 @@ export async function ensureCoreAuthSchema(): Promise<void> {
     await databasePool.query(`
       ALTER TABLE app_invitations ADD COLUMN IF NOT EXISTS tenant_id UUID
         REFERENCES app_tenants(id) ON DELETE RESTRICT
+    `);
+    await databasePool.query(`
+      CREATE INDEX IF NOT EXISTS app_invitations_email_pending_idx
+        ON app_invitations (lower(trim(email)), expires_at DESC)
+        WHERE accepted_at IS NULL AND revoked_at IS NULL
+    `);
+    await databasePool.query(`
+      CREATE INDEX IF NOT EXISTS app_invitations_expiry_cleanup_idx
+        ON app_invitations (expires_at)
+        WHERE accepted_at IS NULL AND revoked_at IS NULL
     `);
     await databasePool.query(`
       CREATE INDEX IF NOT EXISTS app_invitations_tenant_pending_idx
