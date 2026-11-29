@@ -26,6 +26,7 @@ CREATE INDEX IF NOT EXISTS aaksh_social_profiles_tenant_idx
 
 CREATE TABLE IF NOT EXISTS aaksh_social_public_likes (
   post_id UUID NOT NULL REFERENCES aaksh_social_posts(id) ON DELETE CASCADE,
+  tenant_id UUID NOT NULL REFERENCES app_tenants(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (post_id, user_id)
@@ -34,6 +35,7 @@ CREATE TABLE IF NOT EXISTS aaksh_social_public_likes (
 CREATE TABLE IF NOT EXISTS aaksh_social_public_comments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   post_id UUID NOT NULL REFERENCES aaksh_social_posts(id) ON DELETE CASCADE,
+  tenant_id UUID NOT NULL REFERENCES app_tenants(id) ON DELETE CASCADE,
   author_user_id UUID NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
   body TEXT NOT NULL CHECK (length(trim(body)) BETWEEN 1 AND 2000),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
