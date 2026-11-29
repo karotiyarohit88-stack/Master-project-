@@ -93,6 +93,7 @@ export default function App() {
   const [conversations, setConversations] = useState<ConversationSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string>('');
   const [input, setInput] = useState<string>('');
+  const [pendingGitContext, setPendingGitContext] = useState<{ path: string; repo: string; branch: string; snippet?: string } | undefined>(undefined);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [currentTaskStatus, setCurrentTaskStatus] = useState<TaskStatus>('idle');
   const [isRiskyCurrent, setIsRiskyCurrent] = useState<boolean>(false);
@@ -927,7 +928,7 @@ I am your central AI assistant and command center. You can manage engineering ta
               <ChatInput
                 input={input}
                 setInput={setInput}
-                onSend={(text, img, approved) => handleSendMessage(text, img, undefined, Boolean(approved))}
+                onSend={(text, img, approved) => { const context = pendingGitContext; setPendingGitContext(undefined); handleSendMessage(text, img, context, Boolean(approved)); }}
                 isLoading={isLoading}
                 sendOnEnter={settings.sendOnEnter}
                 selectedLanguage={settings.selectedLanguage || 'auto'}
