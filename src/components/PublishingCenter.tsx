@@ -131,10 +131,10 @@ export const PublishingCenter: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col h-full max-w-5xl w-full mx-auto p-2.5 sm:p-4 overflow-y-auto min-w-0">
       {/* Top Banner */}
-      <div className="bg-white border border-emerald-100 rounded-2xl p-4 sm:p-5 shadow-2xs mb-4 min-w-0">
+      <div className="bg-white border border-blue-100 rounded-2xl p-4 sm:p-5 shadow-2xs mb-4 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0">
               <Share2 className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -169,7 +169,7 @@ export const PublishingCenter: React.FC = () => {
         {/* Notification feedback */}
         {notification && (
           <div className={`mt-3 p-2.5 rounded-xl text-xs flex items-center gap-2 ${
-            notification.type === 'success' ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' :
+            notification.type === 'success' ? 'bg-blue-50 border border-blue-200 text-blue-800' :
             notification.type === 'warning' ? 'bg-amber-50 border border-amber-200 text-amber-900' :
             'bg-amber-50 border border-amber-200 text-amber-900'
           }`}>
@@ -185,7 +185,7 @@ export const PublishingCenter: React.FC = () => {
           {/* Quick Draft Creator */}
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-2.5 min-w-0">
             <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <Sparkles className="w-3.5 h-3.5 text-blue-600" />
               Prepare New Social Post
             </h4>
             <div className="flex gap-2">
@@ -194,7 +194,7 @@ export const PublishingCenter: React.FC = () => {
                 value={newTopic}
                 onChange={(e) => setNewTopic(e.target.value)}
                 placeholder="Topic for post caption & hashtags..."
-                className="flex-1 text-xs px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none min-w-0"
+                className="flex-1 text-xs px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none min-w-0"
               />
               <select
                 value={newPlatform}
@@ -212,7 +212,7 @@ export const PublishingCenter: React.FC = () => {
               type="button"
               onClick={handlePreparePost}
               disabled={!newTopic.trim()}
-              className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-50"
+              className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-50"
             >
               Prepare Post Draft
             </button>
@@ -222,7 +222,7 @@ export const PublishingCenter: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3 min-w-0">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1">
-                <Layers className="w-3.5 h-3.5 text-emerald-600" />
+                <Layers className="w-3.5 h-3.5 text-blue-600" />
                 Publishing Queue ({queue.length})
               </h4>
               <span className="text-[10px] text-slate-400 font-mono">Select to review</span>
@@ -238,14 +238,14 @@ export const PublishingCenter: React.FC = () => {
                     onClick={() => setSelectedPostId(post.id)}
                     className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                       selectedPost?.id === post.id
-                        ? 'border-emerald-500 bg-emerald-50/50 shadow-2xs'
+                        ? 'border-blue-500 bg-blue-50/50 shadow-2xs'
                         : 'border-slate-200 hover:border-slate-300 bg-white'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5 min-w-0">
                       <span className="text-xs font-bold text-slate-900 truncate flex-1">{post.topic}</span>
                       <span className={`text-[9px] uppercase font-mono px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
-                        post.status === 'published' ? 'bg-emerald-100 text-emerald-800' :
+                        post.status === 'published' ? 'bg-blue-100 text-blue-800' :
                         post.status === 'approved' ? 'bg-blue-100 text-blue-800' :
                         post.status === 'waiting_approval' ? 'bg-amber-100 text-amber-900' :
                         'bg-slate-100 text-slate-700'
@@ -254,7 +254,7 @@ export const PublishingCenter: React.FC = () => {
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1">
-                      <span className="capitalize font-medium text-emerald-800">{post.platform}</span>
+                      <span className="capitalize font-medium text-blue-800">{post.platform}</span>
                       <span className="font-mono text-[10px] text-slate-400">
                         {new Date(post.createdAt).toLocaleTimeString()}
                       </span>
@@ -274,7 +274,7 @@ export const PublishingCenter: React.FC = () => {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-bold text-slate-900 truncate">{selectedPost.topic}</h3>
-                    <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">
+                    <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-800 font-bold">
                       {selectedPost.platform}
                     </span>
                   </div>
@@ -286,7 +286,7 @@ export const PublishingCenter: React.FC = () => {
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span className="font-semibold text-slate-700">Platform Preview Card</span>
-                  <span className="text-[10px] font-mono text-emerald-800 bg-emerald-100/60 px-1.5 py-0.2 rounded">
+                  <span className="text-[10px] font-mono text-blue-800 bg-blue-100/60 px-1.5 py-0.2 rounded">
                     Aspect: 9:16 / 16:9
                   </span>
                 </div>
@@ -314,7 +314,7 @@ export const PublishingCenter: React.FC = () => {
                 {selectedPost.hashtags && selectedPost.hashtags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {selectedPost.hashtags.map((tag, i) => (
-                      <span key={i} className="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-lg">
+                      <span key={i} className="text-[11px] font-medium text-blue-700 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-lg">
                         {tag}
                       </span>
                     ))}
@@ -337,7 +337,7 @@ export const PublishingCenter: React.FC = () => {
                 </div>
 
                 {selectedPost.auditReport && (
-                  <div className="text-[11px] text-emerald-800 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200 font-mono">
+                  <div className="text-[11px] text-blue-800 bg-blue-50 p-2.5 rounded-xl border border-blue-200 font-mono">
                     ✅ {selectedPost.auditReport}
                   </div>
                 )}
@@ -367,7 +367,7 @@ export const PublishingCenter: React.FC = () => {
                             setIsReviewingGate(false);
                           }}
                           disabled={isApproving}
-                          className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2"
+                          className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2"
                         >
                           <Check className="w-4 h-4" />
                           <span>{isApproving ? 'सत्यापन जारी है...' : 'पुष्टि करके स्वीकृति दें (Confirm & Approve)'}</span>
@@ -382,8 +382,8 @@ export const PublishingCenter: React.FC = () => {
                       </div>
                     )
                   ) : (
-                    <div className="flex items-center gap-1.5 text-xs text-emerald-800 font-semibold bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <div className="flex items-center gap-1.5 text-xs text-blue-800 font-semibold bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-200">
+                      <CheckCircle2 className="w-4 h-4 text-blue-600" />
                       <span>मानवीय स्वीकृति प्रदान की गई (Operator Approved)</span>
                     </div>
                   )}
@@ -395,9 +395,9 @@ export const PublishingCenter: React.FC = () => {
                     disabled={selectedPost.status !== 'approved' || isPublishing}
                     className={`w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-2 ${
                       selectedPost.status === 'approved'
-                        ? 'bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white cursor-pointer'
+                        ? 'bg-blue-600 hover:bg-blue-700 active:scale-95 text-white cursor-pointer'
                         : selectedPost.status === 'published'
-                        ? 'bg-emerald-100 text-emerald-800 cursor-default'
+                        ? 'bg-blue-100 text-blue-800 cursor-default'
                         : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                     }`}
                   >
