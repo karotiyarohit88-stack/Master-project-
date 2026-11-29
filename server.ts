@@ -355,7 +355,7 @@ const capabilityRegistryStore = {
       name: 'Google Sheets',
       purpose: 'Read, append, and query automated workflow records and analytics data',
       iconName: 'Table',
-      status: 'Connected' as const,
+      status: 'Needs configuration' as const,
       requiredScopes: ['https://www.googleapis.com/auth/spreadsheets', 'https://www.googleapis.com/auth/drive.readonly'],
       supportedActions: ['Read Rows', 'Append Log Row', 'Create Spreadsheet', 'Sync AutoPilot Data'],
       docsUrl: 'https://developers.google.com/sheets/api'
@@ -457,7 +457,7 @@ const capabilityRegistryStore = {
       name: 'AI Image Generation & Editing',
       category: 'image' as const,
       purpose: 'Generate futuristic graphics, banners, thumbnails, and edit existing assets',
-      status: 'Working — verified' as const,
+      status: 'Needs configuration' as const,
       provider: 'Google Gemini Imagen 3 / AI Studio Tool',
       supportedActions: ['Generate Image Prompt', 'Edit Image Asset', 'Export High-Res PNG'],
     },
@@ -466,7 +466,7 @@ const capabilityRegistryStore = {
       name: 'Voice Studio & Multi-Speaker TTS',
       category: 'voice' as const,
       purpose: 'Synthesize expressive voiceovers and support real-time voice conversations',
-      status: 'Working — verified' as const,
+      status: 'Needs configuration' as const,
       provider: 'ElevenLabs API / Web Speech API Fallback',
       supportedActions: ['Synthesize Speech', 'Voice Preview', 'Select Custom Voice', 'Multi-Speaker Narration'],
       lastTested: new Date().toISOString()
@@ -476,7 +476,7 @@ const capabilityRegistryStore = {
       name: 'Gemini Text-to-Speech & Live Audio',
       category: 'tts' as const,
       purpose: 'Ultra-fast audio generation directly from Gemini model pipeline',
-      status: 'Working — verified' as const,
+      status: 'Needs configuration' as const,
       provider: 'Google Gemini 3.8 Flash',
       supportedActions: ['Text to Audio Buffer', 'Multi-lingual Voice Synthesis'],
       lastTested: new Date().toISOString()
@@ -496,7 +496,7 @@ const capabilityRegistryStore = {
       category: 'database' as const,
       purpose: 'Relational & document database persistence for users, jobs, and logs',
       status: 'Needs configuration' as const,
-      provider: 'In-memory server store only; durable database connection not verified',
+      provider: 'PostgreSQL connectivity is reported separately in Connections Center; no registry provider test has run.',
       supportedActions: ['Write Audit Log', 'Save Connection Credentials', 'Query Execution History'],
       lastTested: new Date().toISOString()
     },
@@ -506,7 +506,7 @@ const capabilityRegistryStore = {
       category: 'auth' as const,
       purpose: 'Multi-role authentication and human approval security authorization',
       status: 'Needs configuration' as const,
-      provider: 'Authentication implementation not present in inspected server routes',
+      provider: 'Email OTP, authenticated sessions and tenant authorization are implemented; runtime health must be tested separately.',
       supportedActions: ['Google Sign In', 'Verify Operator Token', '2-Step Approval Enforcer'],
       lastTested: new Date().toISOString()
     }
@@ -517,7 +517,7 @@ const capabilityRegistryStore = {
       name: 'Interactive Canvas & 2D Game Studio',
       category: 'games' as const,
       purpose: 'Build and play web-based interactive games, simulations, and HTML5 canvas engines',
-      status: 'Working — verified' as const,
+      status: 'Needs configuration' as const,
       technologies: ['HTML5 Canvas', 'React 19 Hooks', 'Web Audio API'],
       supportedActions: ['Render Canvas Frame', 'Handle Game Loop', 'Collision Detection', 'Sound Trigger'],
       lastTested: new Date().toISOString()
@@ -527,7 +527,7 @@ const capabilityRegistryStore = {
       name: 'Three.js 3D Spatial Scenes & Shaders',
       category: 'threejs' as const,
       purpose: 'Create immersive 3D graphics, interactive nodes, GLTF model viewers, and particle shaders',
-      status: 'Working — verified' as const,
+      status: 'Needs configuration' as const,
       technologies: ['Three.js', 'WebGL', 'GLSL Custom Shaders'],
       supportedActions: ['Render 3D Dashboard Node', 'Animate Geometry', 'Lighting & Orbit Controls'],
       lastTested: new Date().toISOString()
@@ -537,7 +537,7 @@ const capabilityRegistryStore = {
       name: 'Bioscience & Scientific Computing',
       category: 'bioscience' as const,
       purpose: 'Query NCBI PubMed, rendered 3D PDB biological structures, and chemical formulas',
-      status: 'Working — verified' as const,
+      status: 'Needs configuration' as const,
       technologies: ['PubMed API', '3Dmol.js / PDB Viewer', 'Bioinformatics Parsers'],
       supportedActions: ['Search Scientific Literature', 'Render 3D Protein Structure', 'Parse FASTA Data'],
       lastTested: new Date().toISOString()
@@ -547,7 +547,7 @@ const capabilityRegistryStore = {
       name: 'Android App Builder & Mobile Package',
       category: 'android' as const,
       purpose: 'Architect and bundle mobile-friendly web apps into PWA / Android WebViews with touch layout',
-      status: 'Working — verified' as const,
+      status: 'Needs configuration' as const,
       technologies: ['PWA Web Manifest', 'Service Worker', 'Responsive Touch UI'],
       supportedActions: ['Build Mobile UI', 'Generate PWA Manifest', 'Offline Asset Cache'],
       lastTested: new Date().toISOString()
