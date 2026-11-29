@@ -131,6 +131,7 @@ export const PublishingCenter: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col h-full max-w-5xl w-full mx-auto p-2.5 sm:p-4 overflow-y-auto min-w-0">
       {/* Top Banner */}
+      <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950">Publishing uses a generic webhook, not verified native OAuth adapters for each platform. Drafts stay approval-gated. Facebook is not connected.</div>
       <div className="bg-white border border-blue-100 rounded-2xl p-4 sm:p-5 shadow-2xs mb-4 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
           <div className="flex items-center gap-3 min-w-0">
