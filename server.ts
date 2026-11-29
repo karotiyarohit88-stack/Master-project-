@@ -302,6 +302,7 @@ const serverStore = {
       x: true,
       instagram: true,
       linkedin: false,
+      facebook: false,
     }
   },
   sheets: {
@@ -1648,7 +1649,14 @@ app.post('/api/connections/save', requireOwnerForSecrets, authGuards.requireCsrf
     } else if (provider === 'publishing') {
       if (config.webhookEndpoint && config.webhookEndpoint !== '••••••') await saveSecretForOwner(ownerId, tenantId, 'Publishing Webhook URL', 'publishing_webhook', config.webhookEndpoint.trim());
       if (config.apiKey && config.apiKey !== '••••••') await saveSecretForOwner(ownerId, tenantId, 'Publishing API Key', 'publishing', config.apiKey.trim());
-      if (config.enabledPlatforms) serverStore.publishing.enabledPlatforms = { ...serverStore.publishing.enabledPlatforms, ...config.enabledPlatforms };
+      if (config.enabledPlatforms) {
+        const supported = ['youtube', 'tiktok', 'x', 'instagram', 'linkedin'] as const;
+        const next = { ...serverStore.publishing.enabledPlatforms, facebook: false };
+        for (const platform of supported) {
+          if (typeof config.enabledPlatforms[platform] === 'boolean') next[platform] = config.enabledPlatforms[platform];
+        }
+        serverStore.publishing.enabledPlatforms = next;
+      }
     } else if (provider === 'sheets') {
       if (config.spreadsheetId !== undefined) serverStore.sheets.spreadsheetId = config.spreadsheetId.trim();
       if (config.sheetName) serverStore.sheets.sheetName = config.sheetName.trim();
