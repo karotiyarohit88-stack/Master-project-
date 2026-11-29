@@ -3665,67 +3665,83 @@ app.get('/api/autopilot/tools-status', (req: Request, res: Response) => {
 });
 
 // Owner-authenticated, CSRF-protected and Safety-gated content package preparation.
-// Prompt generation only: no paid provider calls and no publishing.
-const automatedContentRuns: ReturnType<typeof buildAutomatedContentPackage>[] = [];
+// This creates prompt-only drafts. It does not call paid providers or dispatch external webhooks.
+const automatedContentRuns = new Map<string, ReturnType<typeof buildAutomatedContentPackage>[]>();
 const processedContentSlots = new Set<string>();
-app.post('/api/autopilot/content-pipeline/prepare', authGuards.requireCsrf, async (req: Request, res: Response) => {
+app.post('/api/autopilot/content-pipeline/prepare', requireOwnerForSecrets, authGuards.requireCsrf, async (req: Request, res: Response) => {
+  const tenant = res.locals.tenantContext as { ownerId: string; tenantId: string };
   if (!serverStore.autopilot.safetyEnabled) return res.status(423).json({ error: 'Safe Chat-Only Mode is active. Enable Safety & Security to prepare scheduled content.' });
   if (!serverStore.autopilot.isRunning) return res.status(423).json({ error: 'AutoPilot is paused. Enable AutoPilot after Safety & Security is ON.' });
+
+  const requestedTopic = typeof req.body?.topic === 'string' ? req.body.topic.trim() : '';
+  const topic = requestedTopic || serverStore.autopilot.topic;
+  if (!topic || topic.length > 500) return res.status(400).json({ error: 'A content topic between 1 and 500 characters is required.' });
+
   const now = new Date();
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit' }).formatToParts(now);
   const part = (name: string) => parts.find(item => item.type === name)?.value || '';
   const date = part('year') + '-' + part('month') + '-' + part('day');
   const slot = Number(part('hour')) < 15 ? '09:00' : '21:00';
-  const slotKey = date + 'T' + slot + '+05:30';
-  if (processedContentSlots.has(slotKey)) return res.status(409).json({ error: 'This IST schedule slot has already been prepared.', slot: slotKey });
-  const contentPackage = buildAutomatedContentPackage({ now, id: 'content_' + date.replace(/-/g, '') + '_' + slot.replace(':', ''), topic: typeof req.body?.topic === 'string' ? req.body.topic : undefined });
-  processedContentSlots.add(slotKey);
-  automatedContentRuns.unshift(contentPackage);
-  const tenant = res.locals.tenantContext as { ownerId: string; tenantId: string };
+  const slotKey = tenant.tenantId + ':' + date + 'T' + slot + '+05:30';
+  if (processedContentSlots.has(slotKey)) return res.status(409).json({ error: 'This tenant schedule slot has already been prepared.', slot: date + 'T' + slot + '+05:30' });
+
+  const contentPackage = buildAutomatedContentPackage({
+    now,
+    id: 'content_' + date.replace(/-/g, '') + '_' + slot.replace(':', '') + '_' + crypto.randomBytes(3).toString('hex'),
+    topic
+  });
   let shortId = '';
   let longId = '';
   try {
     const longDraft = await createPublishingDraftForOwner(tenant.ownerId, tenant.tenantId, {
-      topic: 'Political News Funny / Satire — 15-minute 3D cartoon',
+      topic: topic + ' — long-form video prompt',
       platform: 'youtube',
       caption: contentPackage.formats.long.scriptPrompt,
-      hashtags: ['#PoliticalSatire','#3DCartoon','#FactCheck'],
+      hashtags: ['#AAKSH', '#AI', '#Automation'],
       videoJobId: contentPackage.id,
       dailyContent: true,
-      auditReport: 'Draft prompts only. Human approval required before paid generation or publication.'
+      auditReport: 'Prompt-only draft. No media was generated. Human approval is required before paid generation or publication.'
     });
     const shortDraft = await createPublishingDraftForOwner(tenant.ownerId, tenant.tenantId, {
-      topic: 'Political News Funny / Satire — YouTube Short',
+      topic: topic + ' — short-form video prompt',
       platform: 'youtube',
       caption: contentPackage.formats.short.scriptPrompt,
-      hashtags: ['#PoliticalSatire','#YouTubeShorts','#FactCheck'],
+      hashtags: ['#AAKSH', '#ShortVideo', '#Automation'],
       videoJobId: contentPackage.id,
       dailyContent: true,
-      auditReport: 'Draft prompts only. Human approval required before paid generation or publication.'
+      auditReport: 'Prompt-only draft. No media was generated. Human approval is required before paid generation or publication.'
     });
     shortId = shortDraft.id;
     longId = longDraft.id;
   } catch {
     return res.status(503).json({ error: 'Publishing drafts could not be saved to the Owner-scoped approval queue.' });
   }
+
   processedContentSlots.add(slotKey);
-  let n8nDelivery: {status:'delivered'|'not_configured'|'failed';message:string} = {status:'not_configured',message:'n8n receiver is not configured. Draft package remains available for review.'};
-  if (getOwnerSecret('n8n_webhook')) {
-    try {
-      const response = await fetch(getOwnerSecret('n8n_webhook'), {
-        method:'POST',
-        headers:{'Content-Type':'application/json',...(getOwnerSecret('n8n')?{Authorization:'Bearer '+getOwnerSecret('n8n')}:{})},
-        body:JSON.stringify({event:'aaksh.content_pipeline.draft_ready',contentPackage,publishingDraftIds:[shortId,longId],policy:contentPackage.executionPolicy}),
-        signal:AbortSignal.timeout(8000)
-      });
-      n8nDelivery = response.ok ? {status:'delivered',message:'Approval-gated prompt package delivered to n8n.'} : {status:'failed',message:'n8n returned HTTP '+response.status+'. Drafts remain in the approval queue.'};
-    } catch { n8nDelivery = {status:'failed',message:'n8n is temporarily unavailable. Drafts remain in the approval queue.'}; }
-  }
-  recordAudit({category:'autopilot',action:'Political Satire Content Package Prepared',status:'warning',details:'Prepared Short and 15-minute long-form prompt drafts for '+slotKey+'. No paid provider calls or publishing occurred.'});
-  return res.status(202).json({success:true,contentPackage,publishingDraftIds:[shortId,longId],n8nDelivery,message:'Draft prompts prepared. Human approval is required before paid generation or publication.'});
+  const tenantRuns = automatedContentRuns.get(tenant.tenantId) || [];
+  tenantRuns.unshift(contentPackage);
+  automatedContentRuns.set(tenant.tenantId, tenantRuns.slice(0, 20));
+
+  recordAudit({
+    category: 'autopilot',
+    action: 'Content Prompt Package Prepared',
+    status: 'warning',
+    details: 'Prepared short and long-form prompt-only drafts for ' + topic + ' at ' + slot + ' IST. No paid provider calls or external webhook dispatch occurred.'
+  });
+  return res.status(202).json({
+    success: true,
+    contentPackage,
+    publishingDraftIds: [shortId, longId],
+    n8nDelivery: { status: 'not_sent', message: 'Automatic n8n dispatch is disabled. Use the approval workflow before any external dispatch.' },
+    message: 'Prompt-only drafts prepared. No media was generated. Human approval is required before paid generation or publication.'
+  });
 });
-app.get('/api/autopilot/content-pipeline/latest', (_req:Request,res:Response) => {
-  res.json({schedule:{timezone:'Asia/Kolkata',times:['09:00','21:00']},runs:automatedContentRuns.slice(0,10)});
+app.get('/api/autopilot/content-pipeline/latest', (req: Request, res: Response) => {
+  const tenant = res.locals.tenantContext as { tenantId: string };
+  res.json({
+    schedule: { timezone: 'Asia/Kolkata', times: ['09:00', '21:00'], scope: 'prompt preparation only' },
+    runs: automatedContentRuns.get(tenant.tenantId) || []
+  });
 });
 
 // GET /api/autopilot/workflows: List all workflows
