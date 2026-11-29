@@ -1507,11 +1507,11 @@ app.post('/api/automation/trigger', async (req: Request, res: Response) => {
   const newTaskId = 'task_auto_' + Date.now();
   const newTask: AutoPilotTask = {
     id: newTaskId,
-    topic: topic || serverStore.autopilot.topic,
+    topic: topic || 'General automation request',
     frequency: 'manual_only',
-    platform: platform || serverStore.autopilot.platform,
+    platform: platform || 'youtube_shorts',
     language: 'English',
-    workflow: workflow || serverStore.autopilot.workflow,
+    workflow: workflow || 'script_voice_video_approve',
     status: 'queued',
     progress: 0,
     logs: [
@@ -2366,11 +2366,11 @@ Please review the proposed parameters below. You may either **Approve with Verif
       const apTaskId = 'task_chat_ap_' + Date.now();
       const newApTask: AutoPilotTask = {
         id: apTaskId,
-        topic: prompt.replace(/^(run|trigger|start)\s+(auto\s*pilot)\s+(on|about)?/i, '').trim() || serverStore.autopilot.topic,
-        frequency: serverStore.autopilot.frequency,
-        platform: serverStore.autopilot.platform,
-        language: serverStore.autopilot.language,
-        workflow: serverStore.autopilot.workflow,
+        topic: prompt.replace(/^(run|trigger|start)\s+(auto\s*pilot)\s+(on|about)?/i, '').trim() || 'General automation request',
+        frequency: 'manual_only',
+        platform: 'youtube_shorts',
+        language: 'English',
+        workflow: 'script_voice_video_approve',
         status: 'queued',
         progress: 0,
         logs: [
@@ -3569,11 +3569,12 @@ const automatedContentRuns = new Map<string, ReturnType<typeof buildAutomatedCon
 const processedContentSlots = new Set<string>();
 app.post('/api/autopilot/content-pipeline/prepare', requireOwnerForSecrets, authGuards.requireCsrf, async (req: Request, res: Response) => {
   const tenant = res.locals.tenantContext as { ownerId: string; tenantId: string };
+  const autopilotConfig = await getTenantAutoPilotConfig(tenant.ownerId, tenant.tenantId);
   if (!serverStore.autopilot.safetyEnabled) return res.status(423).json({ error: 'Safe Chat-Only Mode is active. Enable Safety & Security to prepare scheduled content.' });
-  if (!serverStore.autopilot.isRunning) return res.status(423).json({ error: 'AutoPilot is paused. Enable AutoPilot after Safety & Security is ON.' });
+  if (!autopilotConfig.isRunning) return res.status(423).json({ error: 'AutoPilot is paused for this tenant. Enable AutoPilot after Safety & Security is ON.' });
 
   const requestedTopic = typeof req.body?.topic === 'string' ? req.body.topic.trim() : '';
-  const topic = requestedTopic || serverStore.autopilot.topic;
+  const topic = requestedTopic || autopilotConfig.topic;
   if (!topic || topic.length > 500) return res.status(400).json({ error: 'A content topic between 1 and 500 characters is required.' });
 
   const now = new Date();
