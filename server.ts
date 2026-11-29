@@ -1552,7 +1552,7 @@ app.get('/api/connections', requireOwnerForSecrets, async (req: Request, res: Re
       endpoint: getOwnerSecret('n8n_webhook') ? maskSecret(getOwnerSecret('n8n_webhook')) : '',
       hasAuthHeader: Boolean(getOwnerSecret('n8n')),
       status: (getOwnerSecret('n8n_webhook') || getOwnerSecret('n8n')) ? 'configured_not_tested' : 'unconfigured',
-      message: (getOwnerSecret('n8n_webhook') || getOwnerSecret('n8n')) ? 'Ready for webhook triggers' : 'Using Local Fallback Mode (Demo)'
+      message: (getOwnerSecret('n8n_webhook') || getOwnerSecret('n8n')) ? 'Webhook configured; run a live connection test' : 'Using Local Fallback Mode (Demo)'
     },
     video: {
       configured: Boolean(getOwnerSecret('video')),
@@ -1614,7 +1614,7 @@ app.get('/api/connections', requireOwnerForSecrets, async (req: Request, res: Re
       rateLimitRemaining: serverStore.github.rateLimitRemaining,
       tokenMasked: getOwnerSecret('github') ? maskSecret(getOwnerSecret('github')) : '',
       message: getOwnerSecret('github')
-        ? `Connected as @${serverStore.github.userLogin} (${serverStore.github.rateLimitRemaining} req left)`
+        ? 'GitHub token saved; run a live connection test.'
         : 'Using Demo Sandbox Mode (Real project files loaded from workspace)'
     }
   });
