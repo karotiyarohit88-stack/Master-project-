@@ -21,6 +21,7 @@ export const VoiceStudioCenter: React.FC = () => {
   const [isSynthesizing, setIsSynthesizing] = useState<boolean>(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+  const [testApproved, setTestApproved] = useState(false);
 
   const fetchStatus = async () => {
     try {
@@ -76,12 +77,13 @@ export const VoiceStudioCenter: React.FC = () => {
   };
 
   const handleTestElevenLabs = async () => {
+    if (!testApproved) { setStatusMessage({ type: 'error', text: 'Approve this one-time provider test first. It may incur API usage charges.' }); return; }
     setStatusMessage({ type: 'info', text: 'Verifying ElevenLabs connection...' });
     try {
       const res = await fetch('/api/connections/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
-        body: JSON.stringify({ provider: 'elevenlabs' })
+        body: JSON.stringify({ provider: 'elevenlabs', paidApiApproved: true })
       });
       const data = await res.json();
       if (data.success) {
@@ -91,6 +93,8 @@ export const VoiceStudioCenter: React.FC = () => {
       }
     } catch (e: any) {
       setStatusMessage({ type: 'error', text: e?.message || 'Test failed.' });
+    } finally {
+      setTestApproved(false);
     }
   };
 
@@ -110,9 +114,14 @@ export const VoiceStudioCenter: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            <label className="flex items-center gap-2 rounded-lg bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-900">
+              <input type="checkbox" checked={testApproved} onChange={e => setTestApproved(e.target.checked)} />
+              Approve one test (may incur charges)
+            </label>
             <button
               type="button"
               onClick={handleTestElevenLabs}
+              disabled={!testApproved}
               className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <Radio className="w-3.5 h-3.5 text-blue-600" />
