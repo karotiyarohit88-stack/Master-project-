@@ -55,7 +55,7 @@ export const SocialCommunityDashboard: React.FC = () => {
     setNotice('');
     try {
       const [publicData, workspaceData, profileData] = await Promise.all([
-        request('/api/public/social/feed'),
+        request('/api/aaksh/social/public-feed'),
         request('/api/aaksh/social/feed'),
         request('/api/aaksh/social/profile/me')
       ]);
@@ -63,7 +63,7 @@ export const SocialCommunityDashboard: React.FC = () => {
         const previousById = new Map(previous.map(post => [post.id, post]));
         const merged = new Map<string, Post>();
         (publicData.posts || []).forEach((post: any) => merged.set(post.id, {
-          ...post, visibility: 'public', likedByMe: previousById.get(post.id)?.likedByMe || false
+          ...post, visibility: 'public', likedByMe: Boolean(post.likedByMe)
         }));
         (workspaceData.posts || []).forEach((post: Post) => merged.set(post.id, post));
         return [...merged.values()].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
