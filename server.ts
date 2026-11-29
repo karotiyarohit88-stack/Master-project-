@@ -3443,161 +3443,21 @@ app.post('/api/autopilot/config', requireOwnerForSecrets, authGuards.requireCsrf
   return res.json({ success: true, config: { ...config, isRunning: config.isRunning && serverStore.autopilot.safetyEnabled } });
 });
 
-// POST /api/autopilot/trigger/manual: Manual trigger
-app.post('/api/autopilot/trigger/manual', async (req: Request, res: Response) => {
-  const { topicOverride } = req.body;
-  const tenant = res.locals.tenantContext as { ownerId: string; tenantId: string };
-  const currentTopic = topicOverride?.trim() || serverStore.autopilot.topic;
-
-  // Deduplication check: prevent running identical topic task if one is currently queued/running
-  const existingTasks = await listOwnerOperationalRecords<AutoPilotTask>(tenant.ownerId, tenant.tenantId, 'autopilot_task');
-  const duplicate = existingTasks.find(t =>
-    t.topic.toLowerCase() === currentTopic.toLowerCase() &&
-    (t.status === 'running' || t.status === 'queued')
-  );
-
-  if (duplicate) {
-    return res.status(409).json({
-      error: `Duplicate job detected: Task [${duplicate.id}] for "${currentTopic}" is already in progress.`
-    });
-  }
-
-  const taskId = 'task_man_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
-  const newTask: AutoPilotTask = {
-    id: taskId,
-    topic: currentTopic,
-    frequency: serverStore.autopilot.frequency,
-    platform: serverStore.autopilot.platform,
-    language: serverStore.autopilot.language,
-    workflow: serverStore.autopilot.workflow,
-    status: 'queued',
-    progress: 0,
-    logs: [
-      `[${new Date().toLocaleTimeString()}] Manual trigger fired by operator`,
-      `[${new Date().toLocaleTimeString()}] Auto Pilot orchestrator started (Workflow: ${serverStore.autopilot.workflow})`,
-      `[${new Date().toLocaleTimeString()}] Generating script and visual assets`
-    ],
-    retries: 0,
-    triggerSource: 'manual',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
-
-  await upsertOwnerOperationalRecord(tenant.ownerId, tenant.tenantId, 'autopilot_task', newTask);
-
-  recordAudit({
-    category: 'autopilot',
-    action: `Auto Pilot Manual Trigger [${taskId}]`,
-    status: 'success',
-    details: `Started manual task for topic "${currentTopic}".`
+// POST /api/autopilot/trigger/manual: no background executor is currently connected.
+app.post('/api/autopilot/trigger/manual', async (_req: Request, res: Response) => {
+  return res.status(501).json({
+    success: false,
+    code: 'AUTOPILOT_EXECUTOR_NOT_CONNECTED',
+    error: 'The manual AutoPilot queue has no verified worker executor. No task was queued and no media was generated. Use prompt-only Content Draft preparation until a real worker is connected.'
   });
-
-  // Task remains queued until a verified worker claims and updates it.
-
-  res.json({ success: true, task: newTask });
 });
 
-// POST /api/autopilot/webhook/:triggerId: Authenticated Webhook Trigger
-app.post('/api/autopilot/webhook/:triggerId', requireOwnerForSecrets, async (req: Request, res: Response) => {
-  const { triggerId } = req.params;
-  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-
-  // 1. Rate limiting check
-  if (!checkRateLimit(clientIp)) {
-    recordAudit({
-      category: 'security',
-      action: 'Webhook Rate Limit Exceeded',
-      status: 'blocked',
-      details: `Rate limit of 15 req/min exceeded from IP: ${clientIp}. Request blocked.`,
-      ip: clientIp
-    });
-    return res.status(429).json({ error: 'Rate limit exceeded. Maximum 15 webhook calls per minute.' });
-  }
-
-  // 2. Validate triggerId
-  if (triggerId !== serverStore.autopilot.webhookId) {
-    recordAudit({
-      category: 'security',
-      action: 'Unauthorized Webhook Trigger Attempt',
-      status: 'blocked',
-      details: `Invalid webhook identifier: "${triggerId}".`,
-      ip: clientIp
-    });
-    return res.status(404).json({ error: 'Webhook trigger endpoint not found or expired.' });
-  }
-
-  // 3. Authenticate token
-  const authHeader = req.headers['x-autopilot-token'] || req.headers['authorization'];
-  const expectedSecret = serverStore.autopilot.webhookSecret;
-
-  const providedToken = typeof authHeader === 'string' 
-    ? authHeader.replace(/^Bearer\s+/i, '').trim() 
-    : '';
-
-  if (!providedToken || providedToken !== expectedSecret) {
-    recordAudit({
-      category: 'security',
-      action: 'Webhook Authentication Failed',
-      status: 'blocked',
-      details: 'Rejected webhook request due to invalid or missing x-autopilot-token header.',
-      ip: clientIp
-    });
-    return res.status(401).json({ error: 'Unauthorized: Missing or invalid x-autopilot-token header.' });
-  }
-
-  // 4. Extract parameters & Deduplicate
-  const { topic = serverStore.autopilot.topic, platform = serverStore.autopilot.platform } = req.body;
-  const tenant = res.locals.tenantContext as { ownerId: string; tenantId: string };
-  const existingTasks = await listOwnerOperationalRecords<AutoPilotTask>(tenant.ownerId, tenant.tenantId, 'autopilot_task');
-  const duplicate = existingTasks.find(t =>
-    t.topic.toLowerCase() === topic.toLowerCase() &&
-    (t.status === 'running' || t.status === 'queued')
-  );
-
-  if (duplicate) {
-    return res.status(409).json({
-      error: `Duplicate webhook execution prevented: Task [${duplicate.id}] for "${topic}" is currently running.`
-    });
-  }
-
-  const taskId = 'task_wh_' + Date.now();
-  const newTask: AutoPilotTask = {
-    id: taskId,
-    topic,
-    frequency: serverStore.autopilot.frequency,
-    platform,
-    language: serverStore.autopilot.language,
-    workflow: serverStore.autopilot.workflow,
-    status: 'queued',
-    progress: 0,
-    logs: [
-      `[${new Date().toLocaleTimeString()}] Authenticated webhook triggered from IP: ${clientIp}`,
-      `[${new Date().toLocaleTimeString()}] Verified secret token via SHA-256 validation`,
-      `[${new Date().toLocaleTimeString()}] Executing autonomous generation pipeline`
-    ],
-    retries: 0,
-    triggerSource: 'webhook',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
-
-  await upsertOwnerOperationalRecord(tenant.ownerId, tenant.tenantId, 'autopilot_task', newTask);
-
-  recordAudit({
-    category: 'webhook',
-    action: `Authenticated Webhook Trigger [${taskId}]`,
-    status: 'success',
-    details: `Executed task for topic "${topic}" via external webhook caller.`,
-    ip: clientIp
-  });
-
-  // The authenticated task remains queued until a verified worker claims it.
-
-  res.json({
-    success: true,
-    message: 'Webhook received and authenticated successfully.',
-    taskId,
-    status: 'queued'
+// External webhook trigger is disabled until tenant-specific webhook lookup and approval-gated dispatch exist.
+app.post('/api/autopilot/webhook/:triggerId', async (_req: Request, res: Response) => {
+  return res.status(501).json({
+    success: false,
+    code: 'TENANT_WEBHOOK_NOT_CONNECTED',
+    error: 'AutoPilot webhook dispatch is disabled. A tenant-scoped webhook receiver and Human Approval Gateway integration are required before enabling it.'
   });
 });
 
