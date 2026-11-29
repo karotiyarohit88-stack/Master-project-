@@ -9,7 +9,7 @@ import crypto from 'crypto';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { GoogleGenAI, FunctionCallingConfigMode } from '@google/genai';
-import { applyPendingPostgresMigrations, checkPostgresConnection, ensureOtpChallengeSchema, getPostgresMigrationStatus } from './database.ts';
+import { applyPendingPostgresMigrations, checkPostgresConnection, ensureCoreAuthSchema, getPostgresMigrationStatus } from './database.ts';
 import { createAuthGuards, createAuthRouter, createCsrfMutationGuard } from './auth.ts';
 import { createAgentTaskRouter } from './taskQueue.ts';
 import { createSchedulesRouter } from './server/schedules.ts';
@@ -59,7 +59,8 @@ app.use('/api', createRateLimitMiddleware({
 app.use(express.json({ limit: '8mb' }));
 
 // Minimal unauthenticated liveness endpoint for infrastructure probes only.
-app.get(['/health', '/healthz'], (_req, res) => res.status(200).json({ status: 'ok' }));
+app.get('/healthz', (_req, res) => res.status(200).json({ status: 'ok' }));
+app.get('/health', (_req, res) => res.status(200).json({ status: 'ok' }));
 
 // Application authentication endpoints; legacy business routes remain unchanged in Phase 1.
 app.use('/api/auth', createAuthRouter());
@@ -4889,7 +4890,7 @@ async function start() {
     console.log(`Master Project AI Agent server running at http://0.0.0.0:${port}`);
     // Keep HTTP liveness available immediately; repair the OTP table asynchronously.
     if (process.env.DATABASE_URL || process.env.POSTGRES_URL) {
-      void ensureOtpChallengeSchema().then(() => {
+      void ensureCoreAuthSchema().then(() => {
         console.log('[AUTH_SCHEMA_READY] OTP challenge storage is available.');
       }).catch((error) => {
         const code = (error as { code?: unknown })?.code;
