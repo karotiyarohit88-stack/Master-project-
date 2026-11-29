@@ -198,8 +198,8 @@ export function createUnifiedWorkspaceRouter(options: {
       const result = await pool.query(
         `INSERT INTO aaksh_social_profiles (user_id, tenant_id, username, display_name, bio, avatar_url, is_public)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
-         ON CONFLICT (user_id) DO UPDATE SET
-           tenant_id = EXCLUDED.tenant_id, username = EXCLUDED.username,
+         ON CONFLICT (tenant_id, user_id) DO UPDATE SET
+           username = EXCLUDED.username,
            display_name = EXCLUDED.display_name, bio = EXCLUDED.bio,
            avatar_url = EXCLUDED.avatar_url, is_public = EXCLUDED.is_public, updated_at = NOW()
          RETURNING username, display_name, bio, avatar_url, is_public`,
