@@ -47,6 +47,7 @@ export const ConnectionsCenter: React.FC = () => {
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const [hindiNotification, setHindiNotification] = useState<string | null>(null);
   const [adminTokenInput, setAdminTokenInput] = useState<string>('');
+  const [paidApiTestApproved, setPaidApiTestApproved] = useState(false);
   const adminHeaders = () => ({
     'x-aaksh-admin-token': adminTokenInput.trim(),
     ...getCsrfHeaders()
@@ -160,13 +161,17 @@ export const ConnectionsCenter: React.FC = () => {
 
   // Safely Test Connection
   const handleTestConnection = async (provider: string) => {
+    if (!paidApiTestApproved) {
+      setTestResult({ provider, success: false, message: 'Please approve this single provider test first. It may contact an external service or incur API usage charges.' });
+      return;
+    }
     setTestingProvider(provider);
     setTestResult(null);
     try {
       const res = await fetch('/api/connections/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...adminHeaders() },
-        body: JSON.stringify({ provider })
+        body: JSON.stringify({ provider, paidApiApproved: true })
       });
       const data = await res.json();
       setTestResult({
@@ -183,17 +188,22 @@ export const ConnectionsCenter: React.FC = () => {
       });
     } finally {
       setTestingProvider(null);
+      setPaidApiTestApproved(false);
     }
   };
 
   // Test Registry Capability Item
   const handleTestCapability = async (id: string, type: 'google_app' | 'media' | 'app_building') => {
+    if ((id === 'image_gen_edit' || id === 'gemini_tts' || id === 'voice_studio') && !paidApiTestApproved) {
+      setHindiNotification('इस provider test के लिए पहले एक बार की स्पष्ट अनुमति दें।');
+      return;
+    }
     setTestingProvider(id);
     try {
       const res = await fetch('/api/registry/test-connection', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...adminHeaders() },
-        body: JSON.stringify({ id, type })
+        body: JSON.stringify({ id, type, paidApiApproved: paidApiTestApproved })
       });
       const data = await res.json();
       if (res.ok) {
@@ -204,6 +214,7 @@ export const ConnectionsCenter: React.FC = () => {
       console.error(e);
     } finally {
       setTestingProvider(null);
+      setPaidApiTestApproved(false);
     }
   };
 
@@ -290,6 +301,11 @@ export const ConnectionsCenter: React.FC = () => {
             Required only for saving/testing connection settings. Kept in this page's memory and cleared when the page is closed. Configure the same secret on the server; never paste API provider keys here.
           </p>
         </div>
+
+        <label className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
+          <input type="checkbox" checked={paidApiTestApproved} onChange={event => setPaidApiTestApproved(event.target.checked)} className="mt-0.5" />
+          <span><strong>One-time provider test approval:</strong> I approve the next single connection/capability test. It may contact an external provider and may incur API usage charges. Approval resets after the request.</span>
+        </label>
 
         {/* Tab Navigation */}
         <div className="mt-4 flex items-center gap-1.5 border-b border-slate-100 pb-2 overflow-x-auto">
