@@ -2548,6 +2548,10 @@ ${isConsequential ? '#### 3. Safety Authorization:\nThis operation is consequent
       ]
     });
 
+    if (req.body?.paidApiApproved !== true) {
+      return res.status(428).json({ error: 'Explicit approval is required for each Gemini chat or Vision request. Provider usage may incur charges.', code: 'PAID_API_APPROVAL_REQUIRED' });
+    }
+
     // Search-aware AI Chat. Credentials are resolved only from this authenticated tenant's encrypted secrets.
     const wantsWebSearch = /\b(search|web|online|google|latest|current|today|news|research|price|weather|who is|what happened)\b|सर्च|खोज|ताज़ा|आज|वेब|मौसम|भाव/i.test(prompt);
     let webSearchStatus: 'not_requested' | 'used' | 'not_configured' | 'unavailable' = wantsWebSearch ? 'not_configured' : 'not_requested';
