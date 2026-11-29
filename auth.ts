@@ -1,6 +1,6 @@
 import { Router, type Request, type Response, type RequestHandler } from 'express';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { getPostgresPool } from './database.ts';
+import { ensureOtpChallengeSchema, getPostgresPool } from './database.ts';
 import { createOtpChallengeMaterial, hashEmailOtp, sendEmailOtp } from './authOtp.ts';
 
 const SESSION_COOKIE = 'aaksh_session';
@@ -358,6 +358,7 @@ async function issueOtpChallenge(
   try {
     const pepper = options.otpPepper ?? process.env.AAKSH_OTP_PEPPER ?? '';
     const material = createOtpChallengeMaterial(pepper);
+    await ensureOtpChallengeSchema();
     stage = 'invalidate_previous_challenges';
     await pool.query(
       `UPDATE app_email_otp_challenges
