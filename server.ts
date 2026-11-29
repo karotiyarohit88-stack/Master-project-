@@ -3373,53 +3373,74 @@ app.get('/api/video/jobs', async (req: Request, res: Response) => {
 // AUTO PILOT & TRIGGER CENTER
 // -----------------------------------------------------------------------------
 
-// POST /api/autopilot/safety: Owner-controlled global automation safety switch.
+// POST /api/autopilot/safety: Owner-controlled process-wide emergency kill switch.
 app.post('/api/autopilot/safety', authGuards.requireCsrf, (req: Request, res: Response) => {
   const enabled = req.body?.safetyEnabled;
-  if (typeof enabled !== 'boolean') {
-    return res.status(400).json({ error: 'safetyEnabled must be a boolean.' });
-  }
+  if (typeof enabled !== 'boolean') return res.status(400).json({ error: 'safetyEnabled must be a boolean.' });
   serverStore.autopilot.safetyEnabled = enabled;
-  if (!enabled) serverStore.autopilot.isRunning = false;
   recordAudit({
     category: 'security',
     action: enabled ? 'AutoPilot Safety Enabled' : 'AutoPilot Safety Disabled',
     status: enabled ? 'success' : 'warning',
     details: enabled
-      ? 'Owner enabled AutoPilot controls after authenticated session.'
-      : 'AutoPilot mutations locked; ordinary chat remains available.'
+      ? 'Owner enabled the process-wide AutoPilot safety switch; tenant workflows remain individually controlled.'
+      : 'Process-wide AutoPilot emergency switch disabled; all automation mutations are locked.'
   });
-  res.json({ success: true, safetyEnabled: serverStore.autopilot.safetyEnabled, isRunning: serverStore.autopilot.isRunning });
+  return res.json({ success: true, safetyEnabled: enabled, mode: enabled ? 'owner_approval_gated' : 'safe_chat_only' });
 });
 
-// GET /api/autopilot/config
-app.get('/api/autopilot/config', (req: Request, res: Response) => {
-  res.json({
-    config: serverStore.autopilot,
-    webhookUrl: `/api/autopilot/webhook/${serverStore.autopilot.webhookId}`,
-    webhookSecretMasked: maskSecret(serverStore.autopilot.webhookSecret)
+// GET /api/autopilot/config: retrieve only the active tenant's durable configuration.
+app.get('/api/autopilot/config', requireOwnerForSecrets, async (req: Request, res: Response) => {
+  const tenant = res.locals.tenantContext as { ownerId: string; tenantId: string };
+  const config = await getTenantAutoPilotConfig(tenant.ownerId, tenant.tenantId);
+  return res.json({
+    config: { ...config, safetyEnabled: serverStore.autopilot.safetyEnabled, isRunning: config.isRunning && serverStore.autopilot.safetyEnabled },
+    webhookUrl: '',
+    webhookSecretMasked: '',
+    webhookAvailable: false
   });
 });
 
-// POST /api/autopilot/config: Update auto pilot configuration
-app.post('/api/autopilot/config', (req: Request, res: Response) => {
-  const { topic, frequency, platform, language, workflow, isRunning } = req.body;
+// POST /api/autopilot/config: update only this tenant's configuration.
+app.post('/api/autopilot/config', requireOwnerForSecrets, authGuards.requireCsrf, async (req: Request, res: Response) => {
+  const tenant = res.locals.tenantContext as { ownerId: string; tenantId: string };
+  const { topic, frequency, platform, language, workflow, isRunning } = req.body || {};
+  const config = await getTenantAutoPilotConfig(tenant.ownerId, tenant.tenantId);
 
-  if (topic) serverStore.autopilot.topic = topic.trim();
-  if (frequency) serverStore.autopilot.frequency = frequency;
-  if (platform) serverStore.autopilot.platform = platform;
-  if (language) serverStore.autopilot.language = language;
-  if (workflow) serverStore.autopilot.workflow = workflow;
-  if (isRunning !== undefined) serverStore.autopilot.isRunning = Boolean(isRunning);
-
+  if (topic !== undefined) {
+    if (typeof topic !== 'string' || !topic.trim() || topic.trim().length > 500) return res.status(400).json({ error: 'Topic must be between 1 and 500 characters.' });
+    config.topic = topic.trim();
+  }
+  if (frequency !== undefined) {
+    if (!['manual_only', 'every_6_hours', 'every_12_hours', 'daily', 'weekly'].includes(frequency)) return res.status(400).json({ error: 'Unsupported AutoPilot frequency.' });
+    config.frequency = frequency as typeof config.frequency;
+  }
+  if (platform !== undefined) {
+    if (!['youtube_shorts', 'tiktok', 'instagram_reels', 'x_twitter', 'linkedin'].includes(platform)) return res.status(400).json({ error: 'Unsupported or unconnected target platform.' });
+    config.platform = platform as typeof config.platform;
+  }
+  if (language !== undefined) {
+    if (typeof language !== 'string' || !language.trim() || language.trim().length > 40) return res.status(400).json({ error: 'Language must be between 1 and 40 characters.' });
+    config.language = language.trim();
+  }
+  if (workflow !== undefined) {
+    if (typeof workflow !== 'string' || !workflow.trim() || workflow.trim().length > 100) return res.status(400).json({ error: 'Workflow name is invalid.' });
+    config.workflow = workflow as typeof config.workflow;
+  }
+  if (isRunning !== undefined) {
+    if (typeof isRunning !== 'boolean') return res.status(400).json({ error: 'isRunning must be a boolean.' });
+    if (isRunning && !serverStore.autopilot.safetyEnabled) return res.status(423).json({ error: 'The global AutoPilot safety switch is OFF.' });
+    config.isRunning = isRunning;
+  }
+  config.safetyEnabled = serverStore.autopilot.safetyEnabled;
+  await upsertOwnerOperationalRecord(tenant.ownerId, tenant.tenantId, 'autopilot_config', config);
   recordAudit({
     category: 'autopilot',
-    action: 'Auto Pilot Configuration Updated',
+    action: 'Tenant AutoPilot Configuration Updated',
     status: 'info',
-    details: `Updated parameters: Topic="${serverStore.autopilot.topic}", Frequency=${serverStore.autopilot.frequency}, Active=${serverStore.autopilot.isRunning}.`
+    details: 'Updated tenant AutoPilot settings. Enabled=' + config.isRunning + ', target=' + config.platform + '.'
   });
-
-  res.json({ success: true, config: serverStore.autopilot });
+  return res.json({ success: true, config: { ...config, isRunning: config.isRunning && serverStore.autopilot.safetyEnabled } });
 });
 
 // POST /api/autopilot/trigger/manual: Manual trigger
