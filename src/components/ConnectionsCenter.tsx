@@ -446,7 +446,7 @@ export const ConnectionsCenter: React.FC = () => {
 
                 <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 text-[11px]">
                   <span className="text-slate-400 font-mono text-[10px]">
-                    {app.lastTested ? `परीक्षण: ${new Date(app.lastTested).toLocaleTimeString()}` : 'अपरिक्षित'}
+                    {app.lastTested ? `परीक्षण: ${new Date(app.lastTested).toLocaleTimeString()}` : 'अभी परीक्षण नहीं हुआ'}
                   </span>
                   <div className="flex items-center gap-2">
                     <button
@@ -520,7 +520,7 @@ export const ConnectionsCenter: React.FC = () => {
 
                   <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                     <span className="text-slate-400 font-mono text-[10px]">
-                      {item.lastTested ? `सत्यापित: ${new Date(item.lastTested).toLocaleTimeString()}` : 'सत्यापन योग्य'}
+                      {item.lastTested ? `सत्यापित: ${new Date(item.lastTested).toLocaleTimeString()}` : 'अभी परीक्षण नहीं हुआ'}
                     </span>
                     <button
                       type="button"
@@ -583,7 +583,7 @@ export const ConnectionsCenter: React.FC = () => {
 
                   <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                     <span className="text-slate-400 font-mono text-[10px]">
-                      {item.lastTested ? `परीक्षण: ${new Date(item.lastTested).toLocaleTimeString()}` : 'सत्यापित'}
+                      {item.lastTested ? `परीक्षण: ${new Date(item.lastTested).toLocaleTimeString()}` : 'अभी परीक्षण नहीं हुआ'}
                     </span>
                     <button
                       type="button"
@@ -619,9 +619,9 @@ export const ConnectionsCenter: React.FC = () => {
                 </div>
               </div>
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
-                connections?.gemini.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
+                connections?.gemini.status === 'connected' ? 'bg-blue-100 text-blue-800' : connections?.gemini.configured ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.gemini.configured ? 'Connected' : 'Missing Key'}
+                {connections?.gemini.status === 'connected' ? 'Tested & Connected' : connections?.gemini.configured ? 'Configured · Test Needed' : 'Missing Key'}
               </span>
             </div>
 
@@ -685,9 +685,9 @@ export const ConnectionsCenter: React.FC = () => {
                 </div>
               </div>
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
-                connections?.n8n.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                connections?.n8n.status === 'connected' ? 'bg-blue-100 text-blue-800' : connections?.n8n.configured ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.n8n.configured ? 'Configured' : 'Local Demo Mode'}
+                {connections?.n8n.status === 'connected' ? 'Tested & Connected' : connections?.n8n.configured ? 'Configured · Test Needed' : 'Local Demo Mode'}
               </span>
             </div>
 
@@ -749,9 +749,9 @@ export const ConnectionsCenter: React.FC = () => {
                 </div>
               </div>
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
-                connections?.video.status === 'connected' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
+                connections?.video.status === 'connected' ? 'bg-blue-100 text-blue-800' : connections?.video.configured ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700'
               }`}>
-                {connections?.video.status === 'connected' ? 'Connected' : 'Prototype Adapter'}
+                {connections?.video.status === 'connected' ? 'Tested & Connected' : connections?.video.configured ? 'Configured · Test Needed' : 'Prototype Adapter'}
               </span>
             </div>
 
@@ -817,9 +817,9 @@ export const ConnectionsCenter: React.FC = () => {
                 </div>
               </div>
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
-                connections?.elevenlabs.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                connections?.elevenlabs.status === 'connected' ? 'bg-blue-100 text-blue-800' : connections?.elevenlabs.configured ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.elevenlabs.configured ? 'Connected' : 'Unconfigured'}
+                {connections?.elevenlabs.status === 'connected' ? 'Tested & Connected' : connections?.elevenlabs.configured ? 'Configured · Test Needed' : 'Unconfigured'}
               </span>
             </div>
 
@@ -942,9 +942,9 @@ export const ConnectionsCenter: React.FC = () => {
                 </div>
               </div>
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
-                connections?.sheets.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                connections?.sheets.status === 'connected' ? 'bg-blue-100 text-blue-800' : connections?.sheets.configured ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.sheets.configured ? 'Connected' : 'Local Memory'}
+                {connections?.sheets.status === 'connected' ? 'Tested & Connected' : connections?.sheets.configured ? 'Configured · Test Needed' : 'Local Memory'}
               </span>
             </div>
 
@@ -1020,9 +1020,9 @@ export const ConnectionsCenter: React.FC = () => {
                 </div>
               </div>
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
-                connections?.github?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                connections?.github?.status === 'connected' ? 'bg-blue-100 text-blue-800' : connections?.github?.configured ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.github?.configured ? 'Connected' : 'Sandbox Mode'}
+                {connections?.github?.status === 'connected' ? 'Tested & Connected' : connections?.github?.configured ? 'Token Saved · Test Needed' : 'Sandbox Mode'}
               </span>
             </div>
 
