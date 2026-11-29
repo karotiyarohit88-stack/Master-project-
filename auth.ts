@@ -1,6 +1,6 @@
 import { Router, type Request, type Response, type RequestHandler } from 'express';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { ensureOtpChallengeSchema, getPostgresPool } from './database.ts';
+import { ensureCoreAuthSchema, getPostgresPool } from './database.ts';
 import { createOtpChallengeMaterial, hashEmailOtp, sendEmailOtp } from './authOtp.ts';
 
 const SESSION_COOKIE = 'aaksh_session';
@@ -358,7 +358,7 @@ async function issueOtpChallenge(
   try {
     const pepper = options.otpPepper ?? process.env.AAKSH_OTP_PEPPER ?? '';
     const material = createOtpChallengeMaterial(pepper);
-    await ensureOtpChallengeSchema();
+    if (options.pool === undefined) await ensureCoreAuthSchema();
     stage = 'invalidate_previous_challenges';
     await pool.query(
       `UPDATE app_email_otp_challenges
@@ -393,6 +393,19 @@ export function createAuthRouter(options: AuthRouterOptions = {}) {
     : options.pool;
   const adminToken = options.adminToken ?? process.env.AAKSH_ADMIN_TOKEN ?? '';
   const requireSession = createRequireSession(pool);
+
+  // Ensure the complete auth/workspace schema before any auth endpoint runs.
+  // Test-injected pools remain isolated from production DDL.
+  if (options.pool === undefined && pool) {
+    router.use(async (_req: Request, res: Response, next) => {
+      try {
+        await ensureCoreAuthSchema();
+        next();
+      } catch {
+        res.status(503).json({ error: 'Authentication database schema is temporarily unavailable.' });
+      }
+    });
+  }
 
 
   router.post('/bootstrap-owner', async (req: Request, res: Response) => {
