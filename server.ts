@@ -1856,18 +1856,19 @@ app.post('/api/connections/test', requireOwnerForSecrets, authGuards.requireCsrf
       });
       clearTimeout(timeoutId);
 
+      const pingSucceeded = pingResp.ok;
       recordAudit({
         category: 'webhook',
         action: 'Test Connection: n8n Webhook',
-        status: 'success',
-        details: `n8n webhook responded with HTTP ${pingResp.status}.`,
+        status: pingSucceeded ? 'success' : 'error',
+        details: `n8n test endpoint responded with HTTP ${pingResp.status}.`,
         ip: clientIp
       });
 
-      return res.json({
-        success: true,
-        status: 'connected',
-        message: `n8n endpoint verified. Server responded with HTTP status ${pingResp.status}.`
+      return res.status(pingSucceeded ? 200 : 502).json({
+        success: pingSucceeded,
+        status: pingSucceeded ? 'connected' : 'error',
+        message: `n8n test endpoint responded with HTTP status ${pingResp.status}.`
       });
     } catch (err: any) {
       return res.json({
@@ -1911,43 +1912,38 @@ app.post('/api/connections/test', requireOwnerForSecrets, authGuards.requireCsrf
   }
 
   if (provider === 'video') {
-    if (serverStore.video.providerName === 'Prototype Adapter') {
-      return res.json({
-        success: true,
-        status: 'connected',
-        message: 'Prototype Video Adapter active. Clean provider interface ready for live video API credentials.'
-      });
-    }
     if (!getOwnerSecret('video')) {
-      return res.status(403).json({ error: `Owner-scoped API key for ${serverStore.video.providerName} is not configured.` });
+      return res.status(403).json({ success: false, status: 'unconfigured', error: `Owner-scoped API key for ${serverStore.video.providerName} is not configured.` });
     }
-    return res.json({
-      success: true,
-      status: 'connected',
-      message: `Connection to ${serverStore.video.providerName} verified via endpoint ${serverStore.video.endpoint}.`
+    return res.status(501).json({
+      success: false,
+      status: 'configured_not_tested',
+      code: 'PROVIDER_TEST_NOT_IMPLEMENTED',
+      message: `The ${serverStore.video.providerName} adapter has credentials configured, but no provider-specific health request is implemented. It is not marked connected.`
     });
   }
 
   if (provider === 'sheets') {
-    if (!serverStore.sheets.spreadsheetId) {
+    if (!serverStore.sheets.spreadsheetId || !getOwnerSecret('sheets')) {
       return res.json({
         success: false,
         status: 'unconfigured',
-        message: 'Google Sheets ID not configured. Operating in server memory cache mode.'
+        message: 'Google Sheets spreadsheet ID and encrypted service-account credential are both required.'
       });
     }
-    return res.json({
-      success: true,
-      status: 'connected',
-      message: `Google Sheets configuration validated for Sheet "${serverStore.sheets.sheetName}". Ready for task telemetry sync.`
+    return res.status(501).json({
+      success: false,
+      status: 'configured_not_tested',
+      code: 'PROVIDER_TEST_NOT_IMPLEMENTED',
+      message: 'Google Sheets settings are present, but a live Sheets API read/write test is not implemented. Configuration is not reported as connected.'
     });
   }
 
   if (provider === 'github') {
     if (!getOwnerSecret('github')) {
       return res.json({
-        success: true,
-        status: 'connected',
+        success: false,
+        status: 'sandbox_mode',
         mode: 'demo_sandbox',
         message: 'Running in Demo Sandbox mode with local project repository mirror. Add a Personal Access Token with "repo" scope for live GitHub API push.'
       });
