@@ -105,6 +105,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const n8nConfigured = Boolean(connectionsData?.n8n?.configured);
   const elevenlabsConfigured = Boolean(connectionsData?.elevenlabs?.configured);
   const githubConfigured = Boolean(connectionsData?.github?.status === 'connected' && connectionsData?.github?.authMethod === 'token');
+  const githubTokenConfigured = Boolean(connectionsData?.github?.configured && connectionsData?.github?.authMethod === 'token');
+  const geminiTested = connectionsData?.gemini?.status === 'connected';
   const sheetsConfigured = Boolean(connectionsData?.sheets?.configured);
   const publishingConfigured = Boolean(connectionsData?.publishing?.configured);
 
@@ -229,10 +231,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="text-[10px] text-slate-500 block">{translateUi('AI Model Engine', language)}</span>
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span className="font-bold text-slate-800">{connectionsData?.gemini?.configured ? (connectionsData?.gemini?.model || serverHealth?.model || 'Configured') : 'Model status unavailable'}</span>
+              <span className={`w-2 h-2 rounded-full ${geminiTested ? 'bg-blue-600' : connectionsData?.gemini?.configured ? 'bg-amber-500' : 'bg-slate-400'}`} />
+              <span className="font-bold text-slate-800">{connectionsData?.gemini?.model || serverHealth?.model || 'Gemini model not selected'}</span>
             </div>
-            <p className="text-[10px] text-slate-400">Multi-Turn + Code Analysis</p>
+            <p className="text-[10px] text-slate-500">{geminiTested ? 'Live provider test passed' : connectionsData?.gemini?.configured ? 'Key configured · connection test required' : 'Gemini key not configured'}</p>
           </div>
 
           {/* GitHub Explorer */}
@@ -241,7 +243,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div className="flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${githubConfigured ? 'bg-emerald-500' : 'bg-amber-500'}`} />
               <span className="font-bold text-slate-800 truncate">
-                {githubConfigured ? 'Connected (PAT)' : 'Demo Sandbox'}
+                {githubConfigured ? 'Connected (PAT)' : githubTokenConfigured ? 'Token saved · test needed' : 'Demo Sandbox'}
               </span>
             </div>
             <p className="text-[10px] text-slate-400 truncate">karotiyarohit88/master...</p>
@@ -525,8 +527,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
                   <Cpu className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">
-                  {configuredCount} / 6 Active
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-bold">
+                  {configuredCount} / 6 Configured
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
