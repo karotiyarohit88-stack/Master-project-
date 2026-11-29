@@ -2962,6 +2962,18 @@ app.post('/api/research', requireOwnerForSecrets, createRateLimitMiddleware({ wi
   const tenantId = (res.locals.tenantContext as { tenantId?: string } | undefined)?.tenantId || '';
   const prompt = sanitizeUntrustedText(req.body?.prompt, 5_000).trim();
   if (!prompt) return res.status(400).json({ error: 'A research prompt is required (maximum 5,000 characters).' });
+  if (req.body?.paidApiApproved !== true) {
+    return res.status(428).json({
+      error: 'Explicit Owner approval is required for this Gemini and Live Search API request.',
+      code: 'PAID_API_APPROVAL_REQUIRED'
+    });
+  }
+  recordAudit({
+    category: 'ai',
+    action: 'Owner approved one RAG and Live Search API request',
+    status: 'info',
+    details: `Owner-approved research request received (${prompt.length} characters); no external publishing action was authorized.`
+  });
 
   // Both credentials are resolved only from this request's encrypted Owner+Tenant secret context.
   const searchApiKey = getOwnerSecret('search');
