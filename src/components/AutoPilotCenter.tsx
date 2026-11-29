@@ -1467,17 +1467,18 @@ export const AutoPilotCenter: React.FC<{
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Lock className="w-4 h-4 text-amber-700" />
-                        <h4 className="font-bold text-amber-950">Human Approval Gate (Recommended)</h4>
+                        <h4 className="font-bold text-amber-950">Human Approval Gate (Always Required)</h4>
                       </div>
                       <input
                         type="checkbox"
-                        checked={formRequireApproval}
-                        onChange={(e) => setFormRequireApproval(e.target.checked)}
-                        className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                        checked={true}
+                        disabled
+                        aria-label="Human Approval Gate is always required"
+                        className="w-4 h-4 rounded text-blue-600"
                       />
                     </div>
                     <p className="text-[11px] text-amber-900/80">
-                      When enabled, this workflow will automatically pause and require your explicit authorization token before publishing or dispatching externally.
+                      This gate cannot be disabled. Every external publishing or dispatch action pauses for your explicit human authorization.
                     </p>
                   </div>
 
