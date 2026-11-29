@@ -180,7 +180,19 @@ export const ConnectionsCenter: React.FC = () => {
         success: data.success,
         message: data.message
       });
-      setHindiNotification(`कनेक्शन परीक्षण [${provider}]: ${data.success ? 'सफल और सक्रिय है' : 'त्रुटि/पुनः कॉन्फ़िगरेशन की आवश्यकता है'}`);
+      setConnections(previous => {
+        if (!previous || !(provider in previous)) return previous;
+        const current = (previous as any)[provider] || {};
+        return {
+          ...previous,
+          [provider]: {
+            ...current,
+            status: data.status || (data.success ? 'connected' : current.status),
+            lastTested: data.success ? new Date().toISOString() : current.lastTested
+          }
+        } as AllConnectionsStatus;
+      });
+      setHindiNotification(data.message || `कनेक्शन परीक्षण [${provider}]: ${data.success ? 'सफल' : 'असफल'}`);
     } catch (e: any) {
       setTestResult({
         provider,
