@@ -50,7 +50,7 @@ const navigationGroups: { title: string; items: { id: AppView; label: string; ic
 ];
 
 export const Header: React.FC<HeaderProps> = ({
-  onOpenDrawer, onNewChat, onOpenGuide, onOpenSettings,
+  onOpenDrawer, onNewChat, onOpenSettings,
   conversationCount, serverHealth, activeView, onSelectView
 }) => {
   const language = useUiLanguage();
