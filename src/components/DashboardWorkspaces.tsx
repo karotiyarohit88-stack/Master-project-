@@ -1,0 +1,80 @@
+import React from 'react';
+import {
+  Activity, ArrowRight, BarChart3, Bot, Code2, Film, ImagePlus,
+  Mic2, MonitorPlay, Smartphone, Video, WandSparkles, Workflow
+} from 'lucide-react';
+import type { AppView } from '../types';
+
+type HubProps = { onNavigate: (view: AppView) => void };
+
+const Card = ({ title, description, icon: Icon, tone, status, onClick }: {
+  title: string; description: string; icon: React.ElementType;
+  tone: string; status?: string; onClick?: () => void;
+}) => (
+  <button type="button" onClick={onClick} disabled={!onClick}
+    className={`group flex min-h-40 flex-col justify-between rounded-3xl border p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-default ${tone}`}>
+    <div className="flex items-start justify-between gap-3">
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/80 shadow-sm">
+        <Icon className="h-6 w-6" />
+      </span>
+      {status && <span className="rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-bold">{status}</span>}
+    </div>
+    <div className="mt-6">
+      <h3 className="text-base font-bold">{title}</h3>
+      <p className="mt-1 text-sm opacity-75">{description}</p>
+      {onClick && <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold">Open <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" /></span>}
+    </div>
+  </button>
+);
+
+export const AgentDashboard: React.FC<HubProps> = ({ onNavigate }) => (
+  <main className="min-w-0 flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6">
+    <div className="mx-auto max-w-6xl">
+      <p className="text-sm font-bold uppercase tracking-[0.16em] text-blue-700">Aakash Intelligence</p>
+      <h1 className="mt-2 text-2xl font-extrabold text-slate-950 sm:text-3xl">AI Agent & Live Conversation</h1>
+      <p className="mt-2 max-w-2xl text-sm text-slate-600">One authenticated agent workspace for chat, tenant memory, research context and approval-gated tools.</p>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Card title="AI Agent Chat" description="Conversational AI with tenant memory, planning and approved tools." icon={Bot} tone="border-blue-200 bg-gradient-to-br from-blue-100 to-white text-blue-950" onClick={() => onNavigate('chat')} status="Available" />
+        <Card title="RAG & Knowledge" description="Open the AAKSH workspace to manage shared work and knowledge-linked tasks." icon={Workflow} tone="border-violet-200 bg-gradient-to-br from-violet-100 to-white text-violet-950" onClick={() => onNavigate('aaksh')} status="API dependent" />
+        <Card title="Live Video Call" description="Live media transport and signaling are not configured in this repository yet." icon={Video} tone="border-amber-200 bg-gradient-to-br from-amber-100 to-white text-amber-950" status="NOT CONNECTED" />
+      </div>
+      <div className="mt-6 rounded-2xl border border-blue-100 bg-white p-4 text-sm text-slate-600">
+        <strong className="text-slate-900">Safety:</strong> Agent tools remain authenticated and tenant-scoped. External actions still require the existing Human Approval Gateway.
+      </div>
+    </div>
+  </main>
+);
+
+export const StudioDashboard: React.FC<HubProps> = ({ onNavigate }) => (
+  <main className="min-w-0 flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6">
+    <div className="mx-auto max-w-6xl">
+      <p className="text-sm font-bold uppercase tracking-[0.16em] text-fuchsia-700">Create & Publish</p>
+      <h1 className="mt-2 text-2xl font-extrabold text-slate-950 sm:text-3xl">AI Generator & Media Studio</h1>
+      <p className="mt-2 max-w-2xl text-sm text-slate-600">Create media with existing provider-backed tools, then prepare a draft for the shared approval queue.</p>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card title="Image & Poster Studio" description="Open camera/media workspace and send images to Vision chat." icon={ImagePlus} tone="border-fuchsia-200 bg-gradient-to-br from-fuchsia-100 to-white text-fuchsia-950" onClick={() => onNavigate('camera')} status="Available" />
+        <Card title="Video Generator" description="Create scripts and submit video jobs through configured adapters." icon={Film} tone="border-indigo-200 bg-gradient-to-br from-indigo-100 to-white text-indigo-950" onClick={() => onNavigate('video')} status="Provider dependent" />
+        <Card title="Voice Studio" description="Voice generation and playback using configured providers." icon={Mic2} tone="border-cyan-200 bg-gradient-to-br from-cyan-100 to-white text-cyan-950" onClick={() => onNavigate('voice')} status="Provider dependent" />
+        <Card title="Publish a Draft" description="Prepare content for review; public dispatch remains approval-gated." icon={MonitorPlay} tone="border-orange-200 bg-gradient-to-br from-orange-100 to-white text-orange-950" onClick={() => onNavigate('publishing')} status="Approval required" />
+      </div>
+    </div>
+  </main>
+);
+
+export const MarketingBuildersDashboard: React.FC<HubProps> = ({ onNavigate }) => (
+  <main className="min-w-0 flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6">
+    <div className="mx-auto max-w-6xl">
+      <p className="text-sm font-bold uppercase tracking-[0.16em] text-orange-700">Grow & Build</p>
+      <h1 className="mt-2 text-2xl font-extrabold text-slate-950 sm:text-3xl">Marketing & Builders</h1>
+      <p className="mt-2 max-w-2xl text-sm text-slate-600">Use the existing analytics and GitHub tools. Dedicated app and website generation builders are clearly marked as not yet implemented.</p>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Card title="Marketing Analytics" description="View available platform and operational analytics." icon={BarChart3} tone="border-orange-200 bg-gradient-to-br from-orange-100 to-white text-orange-950" onClick={() => onNavigate('analytics')} status="Existing module" />
+        <Card title="Programming & Code Lab" description="Inspect repositories, branches and code through GitHub Explorer." icon={Code2} tone="border-blue-200 bg-gradient-to-br from-blue-100 to-white text-blue-950" onClick={() => onNavigate('github')} status="Existing module" />
+        <Card title="AAKSH Project Workspace" description="Manage tenant-scoped work items and shared approval tasks." icon={Activity} tone="border-violet-200 bg-gradient-to-br from-violet-100 to-white text-violet-950" onClick={() => onNavigate('aaksh')} status="Existing module" />
+        <Card title="Android App Builder" description="Dedicated build, signing and release pipeline is not implemented yet." icon={Smartphone} tone="border-rose-200 bg-gradient-to-br from-rose-100 to-white text-rose-950" status="PLANNED" />
+        <Card title="Website Builder" description="Dedicated visual website builder is not implemented yet." icon={WandSparkles} tone="border-emerald-200 bg-gradient-to-br from-emerald-100 to-white text-emerald-950" status="PLANNED" />
+        <Card title="Automation Workflows" description="Manage scheduled workflows and approval-gated runs." icon={Workflow} tone="border-cyan-200 bg-gradient-to-br from-cyan-100 to-white text-cyan-950" onClick={() => onNavigate('autopilot')} status="Existing module" />
+      </div>
+    </div>
+  </main>
+);
