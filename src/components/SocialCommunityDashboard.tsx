@@ -59,12 +59,15 @@ export const SocialCommunityDashboard: React.FC = () => {
         request('/api/aaksh/social/feed'),
         request('/api/aaksh/social/profile/me')
       ]);
-      const merged = new Map<string, Post>();
-      (publicData.posts || []).forEach((post: any) => merged.set(post.id, {
-        ...post, visibility: 'public', likedByMe: false
-      }));
-      (workspaceData.posts || []).forEach((post: Post) => merged.set(post.id, post));
-      setPosts([...merged.values()].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+      setPosts(previous => {
+        const previousById = new Map(previous.map(post => [post.id, post]));
+        const merged = new Map<string, Post>();
+        (publicData.posts || []).forEach((post: any) => merged.set(post.id, {
+          ...post, visibility: 'public', likedByMe: previousById.get(post.id)?.likedByMe || false
+        }));
+        (workspaceData.posts || []).forEach((post: Post) => merged.set(post.id, post));
+        return [...merged.values()].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      });
       const current = profileData.profile as Profile | null;
       setProfile(current);
       if (current) {
@@ -128,7 +131,10 @@ export const SocialCommunityDashboard: React.FC = () => {
       const endpoint = post.visibility === 'public'
         ? `/api/aaksh/social/posts/${post.id}/public-like`
         : `/api/aaksh/social/posts/${post.id}/like`;
-      await request(endpoint, {});
+      const result = await request(endpoint, {});
+      setPosts(current => current.map(item => item.id === post.id
+        ? { ...item, likedByMe: Boolean(result.liked), likes: Number(result.likes ?? item.likes) }
+        : item));
       await refresh();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Like could not be updated.');
