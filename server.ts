@@ -3725,9 +3725,10 @@ app.post('/api/autopilot/workflows', async (req: Request, res: Response) => {
     targetPlatform = 'youtube_shorts',
     language = 'English',
     tools = ['gemini_ai'],
-    requireApprovalBeforePublish = true,
     maxRetries = 1
   } = req.body;
+  // External social publishing is always approval-gated; client input cannot disable this control.
+  const requireApprovalBeforePublish = true;
 
   if (!name || typeof name !== 'string' || !name.trim()) {
     return res.status(400).json({ error: 'Workflow name is required.' });
@@ -3856,14 +3857,14 @@ app.put('/api/autopilot/workflows/:id', async (req: Request, res: Response) => {
   const wf = await getOwnerOperationalRecord<AutoPilotWorkflow>(tenant.ownerId, tenant.tenantId, 'autopilot_workflow', id);
   if (!wf) return res.status(404).json({ error: 'Workflow not found.' });
 
-  const { name, description, topic, targetPlatform, language, requireApprovalBeforePublish, maxRetries, triggerType, triggerConfig, tools } = req.body;
+  const { name, description, topic, targetPlatform, language, maxRetries, triggerType, triggerConfig, tools } = req.body;
 
   if (name) wf.name = name.trim();
   if (description !== undefined) wf.description = description.trim();
   if (topic) wf.topic = topic.trim();
   if (targetPlatform) wf.targetPlatform = targetPlatform;
   if (language) wf.language = language;
-  if (requireApprovalBeforePublish !== undefined) wf.requireApprovalBeforePublish = Boolean(requireApprovalBeforePublish);
+  wf.requireApprovalBeforePublish = true;
   if (maxRetries !== undefined) wf.maxRetries = Number(maxRetries);
   if (triggerType) wf.triggerType = triggerType;
   if (triggerConfig) wf.triggerConfig = triggerConfig;
@@ -3952,7 +3953,8 @@ app.post('/api/autopilot/workflows/:id/run', async (req: Request, res: Response)
   }
 
   // Determine if human approval is required before finishing
-  const requiresApproval = wf.requireApprovalBeforePublish && wf.tools.includes('social_publisher');
+  const requiresApproval = wf.tools.includes('social_publisher');
+  wf.requireApprovalBeforePublish = true;
   let stagedDraftId: string | undefined = undefined;
 
   if (requiresApproval) {
