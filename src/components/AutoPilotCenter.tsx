@@ -65,7 +65,6 @@ export const AutoPilotCenter: React.FC<{
     webhookSecret: ''
   });
   const [webhookUrl, setWebhookUrl] = useState<string>('');
-  const [webhookSecretMasked, setWebhookSecretMasked] = useState<string>('');
   const [toolsStatus, setToolsStatus] = useState<Record<string, any>>({});
 
   // Modals
@@ -89,8 +88,6 @@ export const AutoPilotCenter: React.FC<{
   const [isTriggering, setIsTriggering] = useState<boolean>(false);
   const [isPreparingContent, setIsPreparingContent] = useState<boolean>(false);
   const [manualTopic, setManualTopic] = useState<string>('');
-  const [copiedWebhook, setCopiedWebhook] = useState<boolean>(false);
-  const [copiedCurl, setCopiedCurl] = useState<boolean>(false);
   const [pendingVoiceConfig, setPendingVoiceConfig] = useState<AutoPilotConfig | null>(null);
   const [voiceCommandStatus, setVoiceCommandStatus] = useState<string>('');
   const [isListeningForCommand, setIsListeningForCommand] = useState<boolean>(false);
@@ -122,7 +119,6 @@ export const AutoPilotCenter: React.FC<{
         const cfgData = await cfgRes.json();
         setConfig(cfgData.config);
         setWebhookUrl(cfgData.webhookAvailable ? window.location.origin + cfgData.webhookUrl : '');
-        setWebhookSecretMasked(cfgData.webhookAvailable ? cfgData.webhookSecretMasked : '');
       }
       if (toolsRes.ok) {
         const toolsData = await toolsRes.json();
