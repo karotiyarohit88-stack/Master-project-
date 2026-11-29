@@ -55,14 +55,14 @@ export const AutoPilotCenter: React.FC<{
   const [executions, setExecutions] = useState<WorkflowExecutionRecord[]>([]);
   const [tasks, setTasks] = useState<AutoPilotJob[]>([]);
   const [config, setConfig] = useState<AutoPilotConfig>({
-    isRunning: true,
-    topic: 'Next-Gen AI & Tech Architecture',
-    frequency: 'every_6_hours',
+    isRunning: false,
+    topic: '',
+    frequency: 'manual_only',
     platform: 'youtube_shorts',
     language: 'English',
     workflow: 'script_voice_video_approve',
-    webhookId: 'hook_master_01',
-    webhookSecret: 'sec_master_01'
+    webhookId: '',
+    webhookSecret: ''
   });
   const [webhookUrl, setWebhookUrl] = useState<string>('');
   const [webhookSecretMasked, setWebhookSecretMasked] = useState<string>('');
@@ -145,10 +145,11 @@ export const AutoPilotCenter: React.FC<{
 
 
   const prepareScheduledContent = async () => {
+    if (!(manualTopic.trim() || config.topic.trim())) { setActionMessage({ type: 'warning', text: 'Enter a topic before preparing scheduled content.' }); return; }
     if (!safetyControlsEnabled) { setActionMessage({ type: 'warning', text: 'Safe Chat-Only Mode is active. Enable Safety & Security first.' }); return; }
     setIsPreparingContent(true);
     try {
-      const response = await fetch('/api/autopilot/content-pipeline/prepare', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json', ...getCsrfHeaders()}, body:JSON.stringify({source:'manual',topic:'Political News Funny / Satire'}) });
+      const response = await fetch('/api/autopilot/content-pipeline/prepare', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json', ...getCsrfHeaders()}, body:JSON.stringify({source:'manual',topic:manualTopic.trim() || config.topic.trim()}) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) { setActionMessage({type:response.status===423?'warning':'error',text:data.error||'Content package could not be prepared. Check AutoPilot status and retry.'}); return; }
       setActionMessage({type:'success',text:'Short + 15-minute 3D cartoon prompts staged for human approval. n8n: '+(data.n8nDelivery?.status||'not configured')+'.'});
