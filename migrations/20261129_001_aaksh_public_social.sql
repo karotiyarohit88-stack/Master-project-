@@ -8,7 +8,7 @@ ALTER TABLE aaksh_social_posts
   ADD COLUMN IF NOT EXISTS media_url TEXT;
 
 CREATE TABLE IF NOT EXISTS aaksh_social_profiles (
-  user_id UUID PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
   tenant_id UUID NOT NULL REFERENCES app_tenants(id) ON DELETE CASCADE,
   username TEXT NOT NULL CHECK (username ~ '^[a-z0-9_]{3,30}$'),
   display_name TEXT NOT NULL CHECK (length(trim(display_name)) BETWEEN 1 AND 80),
@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS aaksh_social_profiles (
   is_public BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (tenant_id, user_id),
   CONSTRAINT aaksh_social_profiles_username_unique UNIQUE (username)
 );
 
