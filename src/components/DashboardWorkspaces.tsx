@@ -102,11 +102,13 @@ export const StudioDashboard: React.FC<HubProps> = ({ onNavigate }) => (
       <p className="text-sm font-bold uppercase tracking-[0.16em] text-fuchsia-700">Create & Publish</p>
       <h1 className="mt-2 text-2xl font-extrabold text-slate-950 sm:text-3xl">AI Generator & Media Studio</h1>
       <p className="mt-2 max-w-2xl text-sm text-slate-600">Create media with existing provider-backed tools, then prepare a draft for the shared approval queue.</p>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card title="Image & Poster Studio" description="Open camera/media workspace and send images to Vision chat." icon={ImagePlus} tone="border-fuchsia-200 bg-gradient-to-br from-fuchsia-100 to-white text-fuchsia-950" onClick={() => onNavigate('camera')} status="Available" />
-        <Card title="Video Generator" description="Create scripts and submit video jobs through configured adapters." icon={Film} tone="border-indigo-200 bg-gradient-to-br from-indigo-100 to-white text-indigo-950" onClick={() => onNavigate('video')} status="Provider dependent" />
-        <Card title="Voice Studio" description="Voice generation and playback using configured providers." icon={Mic2} tone="border-cyan-200 bg-gradient-to-br from-cyan-100 to-white text-cyan-950" onClick={() => onNavigate('voice')} status="Provider dependent" />
-        <Card title="Publish a Draft" description="Prepare content for review; public dispatch remains approval-gated." icon={MonitorPlay} tone="border-orange-200 bg-gradient-to-br from-orange-100 to-white text-orange-950" onClick={() => onNavigate('publishing')} status="Approval required" />
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Card title="Photo & Vision Capture" description="Capture a local camera snapshot and send it to the authenticated Vision chat." icon={ImagePlus} tone="border-fuchsia-200 bg-gradient-to-br from-fuchsia-100 to-white text-fuchsia-950" onClick={() => onNavigate('camera')} status="Available" />
+        <Card title="Image & Poster Generation" description="A dedicated Gemini image-generation and asset library adapter is not implemented yet." icon={WandSparkles} tone="border-violet-200 bg-gradient-to-br from-violet-100 to-white text-violet-950" status="PLANNED" />
+        <Card title="Photo Editing" description="Non-destructive crop, layers and AI editing tools are not implemented yet." icon={ImagePlus} tone="border-pink-200 bg-gradient-to-br from-pink-100 to-white text-pink-950" status="PLANNED" />
+        <Card title="Video Generator" description="Generate scripts and submit video jobs; final rendering depends on a real configured provider adapter." icon={Film} tone="border-indigo-200 bg-gradient-to-br from-indigo-100 to-white text-indigo-950" onClick={() => onNavigate('video')} status="Provider dependent" />
+        <Card title="Voice Studio" description="Voice generation uses ElevenLabs when configured; prototype fallback is labeled separately." icon={Mic2} tone="border-cyan-200 bg-gradient-to-br from-cyan-100 to-white text-cyan-950" onClick={() => onNavigate('voice')} status="Provider dependent" />
+        <Card title="Publish a Draft" description="Send supported generated assets into the review queue; public dispatch remains approval-gated." icon={MonitorPlay} tone="border-orange-200 bg-gradient-to-br from-orange-100 to-white text-orange-950" onClick={() => onNavigate('publishing')} status="Approval required" />
       </div>
     </div>
   </main>
