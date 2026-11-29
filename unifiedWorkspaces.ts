@@ -164,6 +164,55 @@ export function createUnifiedWorkspaceRouter(options: {
     }
   }
 
+  // Profiles are tenant-owned; only explicitly public profiles appear in public endpoints.
+  socialRouter.get('/profile/me', async (_req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    try {
+      const result = await pool.query(
+        `SELECT username, display_name, bio, avatar_url, is_public
+           FROM aaksh_social_profiles WHERE user_id = $1 AND tenant_id = $2`,
+        [ctx.session.id, ctx.tenant.tenantId]
+      );
+      return res.json({ success: true, profile: result.rows[0] || null });
+    } catch { return error(res, 503, 'Social profile storage is unavailable.'); }
+  });
+
+  socialRouter.post('/profile', async (req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    const username = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
+    const displayName = typeof req.body?.displayName === 'string' ? req.body.displayName.trim() : '';
+    const bio = typeof req.body?.bio === 'string' ? req.body.bio.trim() : '';
+    const avatarUrl = typeof req.body?.avatarUrl === 'string' && req.body.avatarUrl.trim() ? req.body.avatarUrl.trim() : null;
+    const isPublic = req.body?.isPublic === true;
+    if (!/^[a-z0-9_]{3,30}$/.test(username)) return error(res, 400, 'Username must be 3–30 lowercase letters, numbers, or underscores.');
+    if (!validText(displayName, 80) || bio.length > 500) return error(res, 400, 'Display name or bio is invalid.');
+    if (avatarUrl) {
+      try { const parsed = new URL(avatarUrl); if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw new Error(); }
+      catch { return error(res, 400, 'Avatar URL must be a valid HTTPS URL.'); }
+    }
+    try {
+      const result = await pool.query(
+        `INSERT INTO aaksh_social_profiles (user_id, tenant_id, username, display_name, bio, avatar_url, is_public)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (user_id) DO UPDATE SET
+           tenant_id = EXCLUDED.tenant_id, username = EXCLUDED.username,
+           display_name = EXCLUDED.display_name, bio = EXCLUDED.bio,
+           avatar_url = EXCLUDED.avatar_url, is_public = EXCLUDED.is_public, updated_at = NOW()
+         RETURNING username, display_name, bio, avatar_url, is_public`,
+        [ctx.session.id, ctx.tenant.tenantId, username, displayName, bio, avatarUrl, isPublic]
+      );
+      return res.json({ success: true, profile: result.rows[0] });
+    } catch (cause) {
+      const code = (cause as { code?: string })?.code;
+      if (code === '23505') return error(res, 409, 'That public username is already in use.');
+      return error(res, 503, 'Social profile could not be saved.');
+    }
+  });
+
   // AAKSH Social Feed persists in the same PostgreSQL database and tenant boundary.
   socialRouter.get('/feed', async (_req, res) => {
     const ctx = context(res);
@@ -171,17 +220,31 @@ export function createUnifiedWorkspaceRouter(options: {
     if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
     try {
       const result = await pool.query(
-        `SELECT p.id, p.author_user_id, p.body, p.created_at,
-                (SELECT COUNT(*)::int FROM aaksh_social_likes l WHERE l.tenant_id = p.tenant_id AND l.post_id = p.id) AS likes_count,
-                (SELECT COUNT(*)::int FROM aaksh_social_comments c WHERE c.tenant_id = p.tenant_id AND c.post_id = p.id) AS comments_count,
-                EXISTS (SELECT 1 FROM aaksh_social_likes l WHERE l.tenant_id = p.tenant_id AND l.post_id = p.id AND l.user_id = $2) AS liked_by_me
+        `SELECT p.id, p.author_user_id, p.body, p.created_at, p.visibility, p.media_url,
+                profile.username, profile.display_name,
+                CASE WHEN p.visibility = 'public'
+                  THEN (SELECT COUNT(*)::int FROM aaksh_social_public_likes l WHERE l.post_id = p.id)
+                  ELSE (SELECT COUNT(*)::int FROM aaksh_social_likes l WHERE l.tenant_id = p.tenant_id AND l.post_id = p.id)
+                END AS likes_count,
+                CASE WHEN p.visibility = 'public'
+                  THEN (SELECT COUNT(*)::int FROM aaksh_social_public_comments c WHERE c.post_id = p.id)
+                  ELSE (SELECT COUNT(*)::int FROM aaksh_social_comments c WHERE c.tenant_id = p.tenant_id AND c.post_id = p.id)
+                END AS comments_count,
+                CASE WHEN p.visibility = 'public'
+                  THEN EXISTS (SELECT 1 FROM aaksh_social_public_likes l WHERE l.post_id = p.id AND l.user_id = $2)
+                  ELSE EXISTS (SELECT 1 FROM aaksh_social_likes l WHERE l.tenant_id = p.tenant_id AND l.post_id = p.id AND l.user_id = $2)
+                END AS liked_by_me
            FROM aaksh_social_posts p
+           LEFT JOIN aaksh_social_profiles profile
+             ON profile.user_id = p.author_user_id AND profile.tenant_id = p.tenant_id
           WHERE p.tenant_id = $1 AND p.deleted_at IS NULL
           ORDER BY p.created_at DESC LIMIT 50`,
         [ctx.tenant.tenantId, ctx.session.id]
       );
       return res.json({ success: true, posts: result.rows.map((post: any) => ({
         id: post.id, userId: post.author_user_id, text: post.body,
+        username: post.username || null, displayName: post.display_name || null,
+        visibility: post.visibility || 'workspace', mediaUrl: post.media_url || null,
         likes: post.likes_count, commentsCount: post.comments_count,
         likedByMe: post.liked_by_me, createdAt: post.created_at
       })) });
@@ -195,22 +258,54 @@ export function createUnifiedWorkspaceRouter(options: {
     if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
     if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
     const body = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    const visibility = req.body?.visibility === 'public' ? 'public' : 'workspace';
+    const mediaUrl = typeof req.body?.mediaUrl === 'string' && req.body.mediaUrl.trim() ? req.body.mediaUrl.trim() : null;
     if (!body || body.length > 5000) return error(res, 400, 'Post text must be between 1 and 5000 characters.');
+    if (mediaUrl) {
+      try {
+        const parsed = new URL(mediaUrl);
+        if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw new Error('invalid media URL');
+      } catch { return error(res, 400, 'Media URL must be a valid HTTPS URL.'); }
+    }
     try {
+      if (visibility === 'public') {
+        const profile = await pool.query(
+          'SELECT user_id FROM aaksh_social_profiles WHERE user_id = $1 AND tenant_id = $2 AND is_public = TRUE',
+          [ctx.session.id, ctx.tenant.tenantId]
+        );
+        if (!profile.rows[0]) return error(res, 409, 'Create and enable a public profile before sharing a public post.');
+      }
       const result = await pool.query(
-        `INSERT INTO aaksh_social_posts (tenant_id, author_user_id, body)
-         VALUES ($1, $2, $3)
-         RETURNING id, author_user_id, body, created_at`,
-        [ctx.tenant.tenantId, ctx.session.id, body]
+        `INSERT INTO aaksh_social_posts (tenant_id, author_user_id, body, visibility, media_url)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING id, author_user_id, body, visibility, media_url, created_at`,
+        [ctx.tenant.tenantId, ctx.session.id, body, visibility, mediaUrl]
       );
       const post = result.rows[0];
       return res.status(201).json({ success: true, post: {
         id: post.id, userId: post.author_user_id, text: post.body,
+        visibility: post.visibility, mediaUrl: post.media_url || null,
         likes: 0, commentsCount: 0, likedByMe: false, createdAt: post.created_at
       } });
     } catch {
       return error(res, 503, 'Social post could not be saved.');
     }
+  });
+
+  socialRouter.post('/posts/:postId/public-like', async (req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.params.postId)) return error(res, 400, 'Post ID is invalid.');
+    try {
+      const post = await pool.query("SELECT id FROM aaksh_social_posts WHERE id = $1 AND visibility = 'public' AND deleted_at IS NULL", [req.params.postId]);
+      if (!post.rows[0]) return error(res, 404, 'Public post not found.');
+      const removed = await pool.query('DELETE FROM aaksh_social_public_likes WHERE post_id = $1 AND user_id = $2 RETURNING post_id', [req.params.postId, ctx.session.id]);
+      const liked = !removed.rows[0];
+      if (liked) await pool.query('INSERT INTO aaksh_social_public_likes (post_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [req.params.postId, ctx.session.id]);
+      const count = await pool.query('SELECT COUNT(*)::int AS count FROM aaksh_social_public_likes WHERE post_id = $1', [req.params.postId]);
+      return res.json({ success: true, liked, likes: count.rows[0]?.count || 0 });
+    } catch { return error(res, 503, 'Public like could not be updated.'); }
   });
 
   socialRouter.post('/posts/:postId/like', async (req, res) => {
@@ -243,6 +338,42 @@ export function createUnifiedWorkspaceRouter(options: {
     } catch {
       return error(res, 503, 'Like could not be updated.');
     }
+  });
+
+  socialRouter.get('/posts/:postId/public-comments', async (req, res) => {
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.params.postId)) return error(res, 400, 'Post ID is invalid.');
+    try {
+      const result = await pool.query(
+        `SELECT c.id, c.body, c.created_at, profile.username, profile.display_name
+           FROM aaksh_social_public_comments c
+           JOIN aaksh_social_profiles profile ON profile.user_id = c.author_user_id AND profile.is_public = TRUE
+          WHERE c.post_id = $1 AND EXISTS (SELECT 1 FROM aaksh_social_posts p WHERE p.id = c.post_id AND p.visibility = 'public' AND p.deleted_at IS NULL)
+          ORDER BY c.created_at ASC LIMIT 200`,
+        [req.params.postId]
+      );
+      return res.json({ success: true, comments: result.rows.map((row: any) => ({ id: row.id, text: row.body, username: row.username, displayName: row.display_name, createdAt: row.created_at })) });
+    } catch { return error(res, 503, 'Public comments are unavailable.'); }
+  });
+
+  socialRouter.post('/posts/:postId/public-comments', async (req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.params.postId)) return error(res, 400, 'Post ID is invalid.');
+    const body = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    if (!body || body.length > 2000) return error(res, 400, 'Comment must be between 1 and 2000 characters.');
+    try {
+      const result = await pool.query(
+        `INSERT INTO aaksh_social_public_comments (post_id, author_user_id, body)
+         SELECT p.id, $2, $3 FROM aaksh_social_posts p
+          WHERE p.id = $1 AND p.visibility = 'public' AND p.deleted_at IS NULL
+         RETURNING id, body, created_at`,
+        [req.params.postId, ctx.session.id, body]
+      );
+      if (!result.rows[0]) return error(res, 404, 'Public post not found.');
+      return res.status(201).json({ success: true, comment: { id: result.rows[0].id, text: result.rows[0].body, createdAt: result.rows[0].created_at } });
+    } catch { return error(res, 503, 'Public comment could not be saved.'); }
   });
 
   socialRouter.get('/posts/:postId/comments', async (req, res) => {
