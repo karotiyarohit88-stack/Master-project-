@@ -209,6 +209,8 @@ export const ConnectionsCenter: React.FC = () => {
       if (res.ok) {
         setHindiNotification(`क्षमता परीक्षण [${data.item.name}]: स्थिति "${data.item.status}" के रूप में सत्यापित की गई।`);
         fetchData();
+      } else {
+        setHindiNotification(data.message || data.error || 'इस क्षमता के लिए वास्तविक provider test उपलब्ध नहीं है; status को verified नहीं किया गया।');
       }
     } catch (e) {
       console.error(e);
