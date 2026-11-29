@@ -358,7 +358,6 @@ const capabilityRegistryStore = {
       status: 'Connected' as const,
       requiredScopes: ['https://www.googleapis.com/auth/spreadsheets', 'https://www.googleapis.com/auth/drive.readonly'],
       supportedActions: ['Read Rows', 'Append Log Row', 'Create Spreadsheet', 'Sync AutoPilot Data'],
-      lastTested: new Date().toISOString(),
       docsUrl: 'https://developers.google.com/sheets/api'
     },
     {
@@ -461,7 +460,6 @@ const capabilityRegistryStore = {
       status: 'Working — verified' as const,
       provider: 'Google Gemini Imagen 3 / AI Studio Tool',
       supportedActions: ['Generate Image Prompt', 'Edit Image Asset', 'Export High-Res PNG'],
-      lastTested: new Date().toISOString()
     },
     {
       id: 'voice_studio',
@@ -1540,21 +1538,19 @@ app.get('/api/connections', requireOwnerForSecrets, async (req: Request, res: Re
       configured: hasGemini,
       model: serverStore.gemini.model,
       provider: serverStore.gemini.provider,
-      status: hasGemini ? 'connected' : 'missing_key',
-      lastTested: new Date().toISOString()
+      status: hasGemini ? 'configured_not_tested' : 'missing_key'
     },
     openai: {
       configured: Boolean(getOwnerSecret('openai')),
       model: serverStore.openai.model,
       provider: serverStore.openai.provider,
-      status: Boolean(getOwnerSecret('openai')) ? 'connected' : 'unconfigured',
-      lastTested: new Date().toISOString()
+      status: Boolean(getOwnerSecret('openai')) ? 'configured_not_tested' : 'unconfigured'
     },
     n8n: {
       configured: Boolean(getOwnerSecret('n8n_webhook') || getOwnerSecret('n8n')),
       endpoint: getOwnerSecret('n8n_webhook') ? maskSecret(getOwnerSecret('n8n_webhook')) : '',
       hasAuthHeader: Boolean(getOwnerSecret('n8n')),
-      status: (getOwnerSecret('n8n_webhook') || getOwnerSecret('n8n')) ? 'connected' : 'unconfigured',
+      status: (getOwnerSecret('n8n_webhook') || getOwnerSecret('n8n')) ? 'configured_not_tested' : 'unconfigured',
       message: (getOwnerSecret('n8n_webhook') || getOwnerSecret('n8n')) ? 'Ready for webhook triggers' : 'Using Local Fallback Mode (Demo)'
     },
     video: {
@@ -1562,13 +1558,13 @@ app.get('/api/connections', requireOwnerForSecrets, async (req: Request, res: Re
       providerName: serverStore.video.providerName,
       endpoint: serverStore.video.endpoint,
       hasApiKey: Boolean(getOwnerSecret('video')),
-      status: getOwnerSecret('video') ? 'connected' : 'mock_adapter'
+      status: getOwnerSecret('video') ? 'configured_not_tested' : 'mock_adapter'
     },
     elevenlabs: {
       configured: Boolean(getOwnerSecret('elevenlabs')),
       hasApiKey: Boolean(getOwnerSecret('elevenlabs')),
       selectedVoiceId: serverStore.elevenlabs.selectedVoiceId,
-      status: getOwnerSecret('elevenlabs') ? 'connected' : 'unconfigured',
+      status: getOwnerSecret('elevenlabs') ? 'configured_not_tested' : 'unconfigured',
       availableVoices: serverStore.elevenlabs.availableVoices
     },
     publishing: {
@@ -1576,15 +1572,15 @@ app.get('/api/connections', requireOwnerForSecrets, async (req: Request, res: Re
       enabledPlatforms: serverStore.publishing.enabledPlatforms,
       webhookEndpoint: getOwnerSecret('publishing_webhook') ? maskSecret(getOwnerSecret('publishing_webhook')) : '',
       hasCredentials: Boolean(getOwnerSecret('publishing')),
-      status: 'ready'
+      status: (getOwnerSecret('publishing_webhook') || getOwnerSecret('publishing')) ? 'configured_not_tested' : 'unconfigured'
     },
     sheets: {
-      configured: Boolean(serverStore.sheets.spreadsheetId),
+      configured: Boolean(serverStore.sheets.spreadsheetId && getOwnerSecret('sheets')),
       spreadsheetIdMasked: serverStore.sheets.spreadsheetId ? maskSecret(serverStore.sheets.spreadsheetId) : '',
       sheetName: serverStore.sheets.sheetName,
       syncEnabled: serverStore.sheets.syncEnabled,
       hasServiceAccountOrKey: Boolean(getOwnerSecret('sheets')),
-      status: serverStore.sheets.spreadsheetId ? 'connected' : 'unconfigured',
+      status: serverStore.sheets.spreadsheetId && getOwnerSecret('sheets') ? 'configured_not_tested' : 'unconfigured',
       recordsCount: sheetsRecords.length,
       lastSynced: sheetsRecords[0]?.timestamp
     },
@@ -1592,7 +1588,7 @@ app.get('/api/connections', requireOwnerForSecrets, async (req: Request, res: Re
       configured: Boolean(serverStore.workspace.clientId || getOwnerSecret('workspace_oauth_token')),
       hasClientId: Boolean(serverStore.workspace.clientId),
       hasClientSecret: Boolean(getOwnerSecret('workspace_client_secret')),
-      status: (serverStore.workspace.clientId || getOwnerSecret('workspace_oauth_token')) ? 'connected' : 'unconfigured'
+      status: (serverStore.workspace.clientId || getOwnerSecret('workspace_oauth_token')) ? 'configured_not_tested' : 'unconfigured'
     },
     database: {
       provider: 'PostgreSQL',
@@ -1611,7 +1607,7 @@ app.get('/api/connections', requireOwnerForSecrets, async (req: Request, res: Re
       owner: serverStore.github.owner,
       repo: serverStore.github.repo,
       branch: serverStore.github.branch,
-      status: serverStore.github.status,
+      status: getOwnerSecret('github') ? 'configured_not_tested' : serverStore.github.status,
       authMethod: serverStore.github.authMethod,
       userLogin: serverStore.github.userLogin,
       rateLimitRemaining: serverStore.github.rateLimitRemaining,
@@ -1662,7 +1658,7 @@ app.post('/api/connections/save', requireOwnerForSecrets, authGuards.requireCsrf
       if (config.token && config.token !== '••••••') {
         await saveSecretForOwner(ownerId, tenantId, 'GitHub Personal Access Token', 'github', config.token.trim());
         serverStore.github.authMethod = 'token';
-        serverStore.github.status = 'connected';
+        serverStore.github.status = 'sandbox_mode';
       }
       if (config.owner) serverStore.github.owner = config.owner.trim();
       if (config.repo) serverStore.github.repo = config.repo.trim();
@@ -1756,7 +1752,7 @@ app.post('/api/connections/test', requireOwnerForSecrets, async (req: Request, r
       return res.json({
         success: false,
         status: 'error',
-        message: `Gemini API test: ${err?.message || 'High demand spike'}. Note: Offline simulation fallback is active for testing.`
+        message: `Gemini API test failed: ${err?.message || 'Provider request failed'}. No simulated connection was reported.`
       });
     }
   }
