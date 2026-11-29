@@ -190,7 +190,7 @@ export interface GeminiConnectionStatus {
   configured: boolean;
   model: string;
   provider: string;
-  status: 'connected' | 'missing_key' | 'error';
+  status: 'connected' | 'configured_not_tested' | 'missing_key' | 'error';
   lastTested?: string;
 }
 
@@ -198,7 +198,7 @@ export interface N8nConnectionStatus {
   configured: boolean;
   endpoint: string;
   hasAuthHeader: boolean;
-  status: 'connected' | 'unconfigured' | 'error';
+  status: 'connected' | 'configured_not_tested' | 'unconfigured' | 'error';
   lastTested?: string;
   message?: string;
 }
@@ -208,7 +208,7 @@ export interface VideoConnectionStatus {
   providerName: 'Runway Gen-3' | 'Luma Dream Machine' | 'Replicate CogVideo' | 'Custom Webhook' | 'Prototype Adapter';
   endpoint: string;
   hasApiKey: boolean;
-  status: 'connected' | 'unconfigured' | 'mock_adapter';
+  status: 'connected' | 'configured_not_tested' | 'unconfigured' | 'mock_adapter';
   lastTested?: string;
 }
 
@@ -216,7 +216,7 @@ export interface ElevenLabsConnectionStatus {
   configured: boolean;
   hasApiKey: boolean;
   selectedVoiceId: string;
-  status: 'connected' | 'unconfigured';
+  status: 'connected' | 'configured_not_tested' | 'unconfigured';
   availableVoices: { id: string; name: string; description: string }[];
   lastTested?: string;
 }
@@ -232,7 +232,7 @@ export interface PublishingConnectionStatus {
   };
   webhookEndpoint: string;
   hasCredentials: boolean;
-  status: 'ready' | 'unconfigured';
+  status: 'ready' | 'configured_not_tested' | 'unconfigured';
 }
 
 export interface GoogleSheetsConnectionStatus {
@@ -250,14 +250,14 @@ export interface OpenAIConnectionStatus {
   configured: boolean;
   model: string;
   keyMasked?: string;
-  status: 'connected' | 'unconfigured' | 'error';
+  status: 'connected' | 'configured_not_tested' | 'unconfigured' | 'error';
 }
 
 export interface WorkspaceOAuthConnectionStatus {
   configured: boolean;
   clientIdMasked?: string;
   scopesCount: number;
-  status: 'connected' | 'interactive_required' | 'unconfigured';
+  status: 'connected' | 'configured_not_tested' | 'interactive_required' | 'unconfigured';
 }
 
 export interface DatabaseConnectionStatus {
@@ -440,7 +440,7 @@ export interface AuditLogEntry {
 // GitHub Code Explorer Types
 export interface GitHubConnectionStatus {
   configured: boolean;
-  status: 'connected' | 'unconfigured' | 'rate_limited' | 'error' | 'sandbox_mode';
+  status: 'connected' | 'configured_not_tested' | 'unconfigured' | 'rate_limited' | 'error' | 'sandbox_mode';
   authMethod: 'token' | 'oauth' | 'demo';
   userLogin: string;
   avatarUrl: string;
