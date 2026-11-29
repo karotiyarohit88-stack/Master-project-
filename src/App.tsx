@@ -989,8 +989,9 @@ I am your central AI assistant and command center. You can manage engineering ta
         {activeView === 'github' && (
           <GitHubCodeExplorer
             onAskChatWithFile={(prompt, gitContext) => {
+              setInput(prompt);
+              setPendingGitContext(gitContext);
               setActiveView('chat');
-              handleSendMessage(prompt, undefined, gitContext);
             }}
           />
         )}
