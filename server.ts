@@ -2117,6 +2117,10 @@ app.post('/api/registry/update', requireOwnerForSecrets, authGuards.requireCsrf,
   if (!id || !status) {
     return res.status(400).json({ error: 'ID and status are required.' });
   }
+  const manuallyAllowedStatuses = ['Planned', 'Needs configuration', 'Unavailable', 'Error'];
+  if (!manuallyAllowedStatuses.includes(status)) {
+    return res.status(400).json({ error: 'Connected/verified status can only be set by a provider-specific live test.', code: 'STATUS_REQUIRES_LIVE_TEST' });
+  }
 
   let foundItem: any = capabilityRegistryStore.googleApps.find(g => g.id === id)
     || capabilityRegistryStore.mediaCapabilities.find(m => m.id === id)
@@ -2127,7 +2131,7 @@ app.post('/api/registry/update', requireOwnerForSecrets, authGuards.requireCsrf,
   }
 
   foundItem.status = status;
-  foundItem.lastTested = new Date().toISOString();
+  delete foundItem.lastTested;
   if (Array.isArray(requiredScopes)) {
     foundItem.requiredScopes = requiredScopes;
   }
