@@ -347,6 +347,24 @@ const serverStore = {
   }
 };
 
+// AutoPilot configuration is stored per authenticated Owner + tenant.
+// The process-wide safety flag below is only an emergency kill switch, never tenant configuration.
+type TenantAutoPilotConfig = typeof serverStore.autopilot & { id: string };
+async function getTenantAutoPilotConfig(ownerId: string, tenantId: string): Promise<TenantAutoPilotConfig> {
+  const saved = await getOwnerOperationalRecord<TenantAutoPilotConfig>(ownerId, tenantId, 'autopilot_config', 'config');
+  if (saved) return { ...saved, safetyEnabled: serverStore.autopilot.safetyEnabled };
+  const initial: TenantAutoPilotConfig = {
+    ...serverStore.autopilot,
+    id: 'config',
+    isRunning: false,
+    webhookId: 'disabled_' + crypto.randomBytes(8).toString('hex'),
+    webhookSecret: '',
+    safetyEnabled: serverStore.autopilot.safetyEnabled
+  };
+  await upsertOwnerOperationalRecord(ownerId, tenantId, 'autopilot_config', initial);
+  return initial;
+}
+
 // Persistent Capability Registry Store (Memory Store + Mirror)
 const capabilityRegistryStore = {
   lastUpdated: new Date().toISOString(),
