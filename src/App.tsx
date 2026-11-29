@@ -737,7 +737,8 @@ I am your central AI assistant and command center. You can manage engineering ta
 
   // Retry command
   const handleRetry = (content: string) => {
-    handleSendMessage(content);
+    setInput(content);
+    setActiveView('chat');
   };
 
   return (
@@ -782,9 +783,7 @@ I am your central AI assistant and command center. You can manage engineering ta
             onLaunchTaskWithPrompt={(prompt) => {
               initNewSession(false);
               setActiveView('chat');
-              setTimeout(() => {
-                handleSendMessage(prompt);
-              }, 120);
+              setInput(prompt);
             }}
           />
         )}
@@ -850,7 +849,7 @@ I am your central AI assistant and command center. You can manage engineering ta
                   <div className="grid grid-cols-1 xs:grid-cols-2 gap-2 mt-4 max-w-md w-full min-w-0 px-1">
                     <button
                       type="button"
-                      onClick={() => handleSendMessage('Build UI: Create a clean, mobile-responsive React + Tailwind CSS dashboard cards layout')}
+                      onClick={() => setInput('Build UI: Create a clean, mobile-responsive React + Tailwind CSS dashboard cards layout')}
                       className="p-2.5 sm:p-3 rounded-xl bg-white border border-emerald-100 hover:border-emerald-300 hover:bg-emerald-50/50 text-left transition-all shadow-2xs cursor-pointer min-w-0"
                     >
                       <Layout className="w-4 h-4 text-emerald-600 mb-1" />
@@ -859,7 +858,7 @@ I am your central AI assistant and command center. You can manage engineering ta
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleSendMessage('Search Information: Explain the best architecture for event-driven microservices')}
+                      onClick={() => setInput('Search Information: Explain the best architecture for event-driven microservices')}
                       className="p-2.5 sm:p-3 rounded-xl bg-white border border-emerald-100 hover:border-emerald-300 hover:bg-emerald-50/50 text-left transition-all shadow-2xs cursor-pointer min-w-0"
                     >
                       <Search className="w-4 h-4 text-emerald-600 mb-1" />
@@ -868,7 +867,7 @@ I am your central AI assistant and command center. You can manage engineering ta
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleSendMessage('Review Project: Review the Master Project AI Agent codebase and recommend 3 optimizations')}
+                      onClick={() => setInput('Review Project: Review the Master Project AI Agent codebase and recommend 3 optimizations')}
                       className="p-2.5 sm:p-3 rounded-xl bg-white border border-emerald-100 hover:border-emerald-300 hover:bg-emerald-50/50 text-left transition-all shadow-2xs cursor-pointer min-w-0"
                     >
                       <FileCode2 className="w-4 h-4 text-emerald-600 mb-1" />
@@ -877,7 +876,7 @@ I am your central AI assistant and command center. You can manage engineering ta
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleSendMessage('Create Agent: Draft a mission specification for an automated Database Migration Worker Agent')}
+                      onClick={() => setInput('Create Agent: Draft a mission specification for an automated Database Migration Worker Agent')}
                       className="p-2.5 sm:p-3 rounded-xl bg-white border border-emerald-100 hover:border-emerald-300 hover:bg-emerald-50/50 text-left transition-all shadow-2xs cursor-pointer min-w-0"
                     >
                       <Bot className="w-4 h-4 text-emerald-600 mb-1" />
@@ -919,7 +918,7 @@ I am your central AI assistant and command center. You can manage engineering ta
               {showBlueprints && (
                 <div className="mb-1.5 w-full min-w-0">
                   <PromptBlueprints
-                    onSelectPrompt={(p) => handleSendMessage(p)}
+                    onSelectPrompt={(p) => setInput(p)}
                     disabled={isLoading}
                   />
                 </div>
@@ -974,7 +973,7 @@ I am your central AI assistant and command center. You can manage engineering ta
         {/* VIEW 5: Voice Studio */}
         {activeView === 'voice' && <VoiceStudioCenter />}
 
-        {activeView === 'camera' && <CameraMediaStudio onAnalyze={(image) => handleSendMessage('Please analyze this live camera snapshot and explain what is visible.', image)} />}
+        {activeView === 'camera' && <CameraMediaStudio onAnalyze={(image) => handleSendMessage('Please analyze this live camera snapshot and explain what is visible.', image, undefined, true)} />}
 
         {/* VIEW 6: Publishing Queue & Approvals */}
         {activeView === 'publishing' && <PublishingCenter />}
@@ -999,7 +998,7 @@ I am your central AI assistant and command center. You can manage engineering ta
       {/* Floating Help Chat Widget */}
       <FloatingChatWidget
         currentMessages={currentMessages}
-        onSendMessage={(text, img) => handleSendMessage(text, img)}
+        onSendMessage={(text, img, approved) => handleSendMessage(text, img, undefined, Boolean(approved))}
         isLoading={isLoading}
         onOpenFullChat={() => setActiveView('chat')}
         onNewChat={() => {
