@@ -223,9 +223,9 @@ export const ConnectionsCenter: React.FC = () => {
   const getStatusBadgeClass = (status: CapabilityStatus) => {
     switch (status) {
       case 'Working — verified':
-        return 'bg-emerald-100 text-emerald-800 border-emerald-300 font-bold';
+        return 'bg-blue-100 text-blue-800 border-blue-300 font-bold';
       case 'Connected':
-        return 'bg-teal-100 text-teal-800 border-teal-300 font-bold';
+        return 'bg-indigo-100 text-indigo-800 border-indigo-300 font-bold';
       case 'Testing':
         return 'bg-sky-100 text-sky-800 border-sky-300 font-medium';
       case 'Needs configuration':
@@ -259,10 +259,10 @@ export const ConnectionsCenter: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col h-full max-w-5xl w-full mx-auto p-2.5 sm:p-4 overflow-y-auto min-w-0">
       {/* Top Banner */}
-      <div className="bg-white border border-emerald-100 rounded-2xl p-4 sm:p-5 shadow-2xs mb-4 min-w-0">
+      <div className="bg-white border border-blue-100 rounded-2xl p-4 sm:p-5 shadow-2xs mb-4 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0">
               <Cpu className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -316,7 +316,7 @@ export const ConnectionsCenter: React.FC = () => {
             onClick={() => setActiveTab('google_workspace')}
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 flex-shrink-0 ${
               activeTab === 'google_workspace' 
-                ? 'bg-emerald-600 text-white shadow-2xs' 
+                ? 'bg-blue-600 text-white shadow-2xs' 
                 : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
             }`}
           >
@@ -329,7 +329,7 @@ export const ConnectionsCenter: React.FC = () => {
             onClick={() => setActiveTab('capabilities')}
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 flex-shrink-0 ${
               activeTab === 'capabilities' 
-                ? 'bg-emerald-600 text-white shadow-2xs' 
+                ? 'bg-blue-600 text-white shadow-2xs' 
                 : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
             }`}
           >
@@ -342,7 +342,7 @@ export const ConnectionsCenter: React.FC = () => {
             onClick={() => setActiveTab('connections')}
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 flex-shrink-0 ${
               activeTab === 'connections' 
-                ? 'bg-emerald-600 text-white shadow-2xs' 
+                ? 'bg-blue-600 text-white shadow-2xs' 
                 : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
             }`}
           >
@@ -353,8 +353,8 @@ export const ConnectionsCenter: React.FC = () => {
 
         {/* Hindi Notification Banner */}
         {hindiNotification && (
-          <div className="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+          <div className="mt-3 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-blue-600 flex-shrink-0" />
             <span className="font-medium">{hindiNotification}</span>
           </div>
         )}
@@ -363,11 +363,11 @@ export const ConnectionsCenter: React.FC = () => {
         {testResult && (
           <div className={`mt-3 p-3 rounded-xl border text-xs flex items-start gap-2 ${
             testResult.success
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+              ? 'bg-blue-50 border-blue-300 text-blue-900'
               : 'bg-amber-50 border-amber-300 text-amber-950'
           }`}>
             {testResult.success ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
             ) : (
               <AlertTriangle className="w-4 h-4 text-amber-700 flex-shrink-0 mt-0.5" />
             )}
@@ -381,8 +381,8 @@ export const ConnectionsCenter: React.FC = () => {
         )}
 
         {/* Security Rule Callout */}
-        <div className="mt-3 p-3 rounded-xl bg-slate-900 text-emerald-400 font-mono text-[11px] flex items-center gap-2.5">
-          <Lock className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+        <div className="mt-3 p-3 rounded-xl bg-slate-900 text-blue-400 font-mono text-[11px] flex items-center gap-2.5">
+          <Lock className="w-4 h-4 text-blue-400 flex-shrink-0" />
           <span className="truncate">
             <strong>सुरक्षित गोपनीयता:</strong> सर्वर-साइड गोपनीयता अलगाव सक्रिय है। कोई भी API Key या टोकन ब्राउज़र में उजागर नहीं होता है।
           </span>
@@ -392,14 +392,14 @@ export const ConnectionsCenter: React.FC = () => {
       {/* TAB 1: GOOGLE WORKSPACE APPS REGISTRY */}
       {activeTab === 'google_workspace' && (
         <div className="space-y-4">
-          <div className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="bg-blue-50/60 border border-blue-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-slate-900">Google Apps Integration Registry (10 Services)</h3>
               <p className="text-xs text-slate-600 mt-0.5">
                 Google Workspace सेवाओं की स्थिति, आवश्यक OAuth अनुमति Scopes, समर्थित कार्य और अंतिम परीक्षण रिपोर्ट।
               </p>
             </div>
-            <span className="text-[11px] font-mono font-medium px-2.5 py-1 bg-white rounded-lg border border-emerald-200 text-emerald-800">
+            <span className="text-[11px] font-mono font-medium px-2.5 py-1 bg-white rounded-lg border border-blue-200 text-blue-800">
               अंतिम सिंक: {registry?.lastUpdated ? new Date(registry.lastUpdated).toLocaleTimeString() : 'अभी'}
             </span>
           </div>
@@ -409,7 +409,7 @@ export const ConnectionsCenter: React.FC = () => {
               <div key={app.id} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0">
                       {renderGoogleAppIcon(app.iconName)}
                     </div>
                     <div className="min-w-0">
@@ -453,7 +453,7 @@ export const ConnectionsCenter: React.FC = () => {
                       type="button"
                       onClick={() => handleTestCapability(app.id, 'google_app')}
                       disabled={testingProvider === app.id}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-medium transition-colors cursor-pointer flex items-center gap-1"
+                      className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-medium transition-colors cursor-pointer flex items-center gap-1"
                     >
                       <Radio className="w-3 h-3" />
                       <span>{testingProvider === app.id ? 'परीक्षण...' : 'परीक्षण करें'}</span>
@@ -483,7 +483,7 @@ export const ConnectionsCenter: React.FC = () => {
           {/* AI & Media Section */}
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-emerald-600" />
+              <Sparkles className="w-4 h-4 text-blue-600" />
               <h3 className="text-sm font-bold text-slate-900">AI तथा Media क्षमताएँ (AI & Media Capabilities)</h3>
             </div>
 
@@ -526,9 +526,9 @@ export const ConnectionsCenter: React.FC = () => {
                       type="button"
                       onClick={() => handleTestCapability(item.id, 'media')}
                       disabled={testingProvider === item.id}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1"
+                      className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1"
                     >
-                      <Radio className="w-3 h-3 text-emerald-600" />
+                      <Radio className="w-3 h-3 text-blue-600" />
                       <span>{testingProvider === item.id ? 'जाँच जारी...' : 'परीक्षण करें'}</span>
                     </button>
                   </div>
@@ -540,7 +540,7 @@ export const ConnectionsCenter: React.FC = () => {
           {/* App-Building Capabilities */}
           <div className="space-y-3 pt-2">
             <div className="flex items-center gap-2">
-              <Smartphone className="w-4 h-4 text-emerald-600" />
+              <Smartphone className="w-4 h-4 text-blue-600" />
               <h3 className="text-sm font-bold text-slate-900">App-Building क्षमताएँ (Games, 3D, Scientific & Android)</h3>
             </div>
 
@@ -562,7 +562,7 @@ export const ConnectionsCenter: React.FC = () => {
                       <span className="font-semibold text-slate-700 block text-[11px] mb-1">तकनिकी ढांचा (Technologies):</span>
                       <div className="flex flex-wrap gap-1">
                         {item.technologies.map((tech, tIdx) => (
-                          <span key={tIdx} className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-[10px] font-medium border border-emerald-200">
+                          <span key={tIdx} className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 text-[10px] font-medium border border-blue-200">
                             {tech}
                           </span>
                         ))}
@@ -589,9 +589,9 @@ export const ConnectionsCenter: React.FC = () => {
                       type="button"
                       onClick={() => handleTestCapability(item.id, 'app_building')}
                       disabled={testingProvider === item.id}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1"
+                      className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1"
                     >
-                      <Radio className="w-3 h-3 text-emerald-600" />
+                      <Radio className="w-3 h-3 text-blue-600" />
                       <span>{testingProvider === item.id ? 'जाँच जारी...' : 'सत्यापित करें'}</span>
                     </button>
                   </div>
@@ -610,7 +610,7 @@ export const ConnectionsCenter: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5 min-w-0">
             <div className="flex items-center justify-between min-w-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0">
                   <Bot className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -631,7 +631,7 @@ export const ConnectionsCenter: React.FC = () => {
                 <select
                   value={geminiModel}
                   onChange={(e) => setGeminiModel(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium focus:border-emerald-500 focus:outline-none cursor-pointer"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium focus:border-blue-500 focus:outline-none cursor-pointer"
                 >
                   <option value="gemini-3.8-flash">gemini-3.8-flash (Recommended)</option>
                   <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Fastest)</option>
@@ -645,7 +645,7 @@ export const ConnectionsCenter: React.FC = () => {
                   placeholder={connections?.gemini.configured ? '•••••••••••••••• (Active)' : 'Enter GEMINI_API_KEY'}
                   value={geminiKeyInput}
                   onChange={(e) => setGeminiKeyInput(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none font-mono text-[11px]"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none font-mono text-[11px]"
                 />
                 <p className="text-[10px] text-slate-400">Defaults to AI Studio runtime environment secret.</p>
               </div>
@@ -658,13 +658,13 @@ export const ConnectionsCenter: React.FC = () => {
                 disabled={testingProvider === 'gemini'}
                 className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
               >
-                <Radio className="w-3.5 h-3.5 text-emerald-600" />
+                <Radio className="w-3.5 h-3.5 text-blue-600" />
                 <span>{testingProvider === 'gemini' ? 'Testing...' : 'Test Connection'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSave('gemini', { apiKey: geminiKeyInput, model: geminiModel })}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save</span>
@@ -676,7 +676,7 @@ export const ConnectionsCenter: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5 min-w-0">
             <div className="flex items-center justify-between min-w-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0">
                   <Workflow className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -699,7 +699,7 @@ export const ConnectionsCenter: React.FC = () => {
                   placeholder={connections?.n8n.endpoint || 'https://n8n.your-instance.com/webhook/...'}
                   value={n8nUrlInput}
                   onChange={(e) => setN8nUrlInput(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none font-mono text-[11px]"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none font-mono text-[11px]"
                 />
               </div>
 
@@ -710,7 +710,7 @@ export const ConnectionsCenter: React.FC = () => {
                   placeholder={connections?.n8n.hasAuthHeader ? '•••••••••••••••• (Saved)' : 'Bearer Token'}
                   value={n8nTokenInput}
                   onChange={(e) => setN8nTokenInput(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none font-mono text-[11px]"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none font-mono text-[11px]"
                 />
               </div>
             </div>
@@ -722,13 +722,13 @@ export const ConnectionsCenter: React.FC = () => {
                 disabled={testingProvider === 'n8n'}
                 className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
               >
-                <Radio className="w-3.5 h-3.5 text-emerald-600" />
+                <Radio className="w-3.5 h-3.5 text-blue-600" />
                 <span>{testingProvider === 'n8n' ? 'Pinging...' : 'Safe Ping'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSave('n8n', { webhookUrl: n8nUrlInput, authToken: n8nTokenInput })}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save</span>
@@ -740,7 +740,7 @@ export const ConnectionsCenter: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5 min-w-0">
             <div className="flex items-center justify-between min-w-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0">
                   <Film className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -761,7 +761,7 @@ export const ConnectionsCenter: React.FC = () => {
                 <select
                   value={videoProvider}
                   onChange={(e) => setVideoProvider(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium focus:border-emerald-500 focus:outline-none cursor-pointer"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium focus:border-blue-500 focus:outline-none cursor-pointer"
                 >
                   <option value="Prototype Adapter">Prototype Adapter (Local Preview)</option>
                   <option value="Runway Gen-3">Runway Gen-3 API</option>
@@ -778,7 +778,7 @@ export const ConnectionsCenter: React.FC = () => {
                   placeholder={connections?.video.hasApiKey ? '•••••••••••••••• (Saved)' : 'Enter Provider API Key'}
                   value={videoKeyInput}
                   onChange={(e) => setVideoKeyInput(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none font-mono text-[11px]"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none font-mono text-[11px]"
                 />
               </div>
             </div>
@@ -790,13 +790,13 @@ export const ConnectionsCenter: React.FC = () => {
                 disabled={testingProvider === 'video'}
                 className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
               >
-                <Radio className="w-3.5 h-3.5 text-emerald-600" />
+                <Radio className="w-3.5 h-3.5 text-blue-600" />
                 <span>{testingProvider === 'video' ? 'Testing...' : 'Test Adapter'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSave('video', { providerName: videoProvider, endpoint: videoEndpointInput, apiKey: videoKeyInput })}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save</span>
@@ -808,7 +808,7 @@ export const ConnectionsCenter: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5 min-w-0">
             <div className="flex items-center justify-between min-w-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0">
                   <Mic className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -831,7 +831,7 @@ export const ConnectionsCenter: React.FC = () => {
                   placeholder={connections?.elevenlabs.hasApiKey ? '•••••••••••••••• (Saved)' : 'Enter ElevenLabs API Key'}
                   value={elevenLabsKeyInput}
                   onChange={(e) => setElevenLabsKeyInput(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none font-mono text-[11px]"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none font-mono text-[11px]"
                 />
               </div>
 
@@ -840,7 +840,7 @@ export const ConnectionsCenter: React.FC = () => {
                 <select
                   value={elevenLabsVoiceInput}
                   onChange={(e) => setElevenLabsVoiceInput(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium focus:border-emerald-500 focus:outline-none cursor-pointer"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium focus:border-blue-500 focus:outline-none cursor-pointer"
                 >
                   <option value="21m00Tcm4TlvDq8ikWAM">Rachel (Calm Narrator)</option>
                   <option value="AZnzlk1XvdvUeBnXmlld">Domi (Dynamic Creator)</option>
@@ -858,13 +858,13 @@ export const ConnectionsCenter: React.FC = () => {
                 disabled={testingProvider === 'elevenlabs'}
                 className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
               >
-                <Radio className="w-3.5 h-3.5 text-emerald-600" />
+                <Radio className="w-3.5 h-3.5 text-blue-600" />
                 <span>{testingProvider === 'elevenlabs' ? 'Verifying...' : 'Test ElevenLabs'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSave('elevenlabs', { apiKey: elevenLabsKeyInput, selectedVoiceId: elevenLabsVoiceInput })}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save</span>
@@ -876,7 +876,7 @@ export const ConnectionsCenter: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5 min-w-0">
             <div className="flex items-center justify-between min-w-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0">
                   <Share2 className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -884,7 +884,7 @@ export const ConnectionsCenter: React.FC = () => {
                   <p className="text-[10px] text-slate-500 truncate">Social platform publishing adapters</p>
                 </div>
               </div>
-              <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex-shrink-0">
+              <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold flex-shrink-0">
                 Ready
               </span>
             </div>
@@ -898,7 +898,7 @@ export const ConnectionsCenter: React.FC = () => {
                       type="checkbox"
                       checked={enabled}
                       onChange={(e) => setPlatforms({ ...platforms, [platform]: e.target.checked })}
-                      className="accent-emerald-600 rounded"
+                      className="accent-blue-600 rounded"
                     />
                     <span className="capitalize font-medium text-slate-800">{platform}</span>
                   </label>
@@ -912,7 +912,7 @@ export const ConnectionsCenter: React.FC = () => {
                   placeholder="https://social-gateway.internal/publish"
                   value={publishingWebhookInput}
                   onChange={(e) => setPublishingWebhookInput(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none font-mono text-[11px]"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none font-mono text-[11px]"
                 />
               </div>
             </div>
@@ -921,7 +921,7 @@ export const ConnectionsCenter: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleSave('publishing', { enabledPlatforms: platforms, webhookEndpoint: publishingWebhookInput, apiKey: publishingKeyInput })}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save Channels</span>
@@ -933,7 +933,7 @@ export const ConnectionsCenter: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5 min-w-0">
             <div className="flex items-center justify-between min-w-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0">
                   <Database className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -956,7 +956,7 @@ export const ConnectionsCenter: React.FC = () => {
                   placeholder={connections?.sheets.spreadsheetIdMasked || '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms'}
                   value={sheetIdInput}
                   onChange={(e) => setSheetIdInput(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none font-mono text-[11px]"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none font-mono text-[11px]"
                 />
               </div>
 
@@ -967,7 +967,7 @@ export const ConnectionsCenter: React.FC = () => {
                     type="text"
                     value={sheetNameInput}
                     onChange={(e) => setSheetNameInput(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none text-[11px]"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none text-[11px]"
                   />
                 </div>
 
@@ -977,7 +977,7 @@ export const ConnectionsCenter: React.FC = () => {
                     id="syncSheetsToggle"
                     checked={sheetSyncEnabled}
                     onChange={(e) => setSheetSyncEnabled(e.target.checked)}
-                    className="accent-emerald-600 rounded cursor-pointer"
+                    className="accent-blue-600 rounded cursor-pointer"
                   />
                   <label htmlFor="syncSheetsToggle" className="font-medium text-slate-700 cursor-pointer">
                     Sync Telemetry
@@ -993,13 +993,13 @@ export const ConnectionsCenter: React.FC = () => {
                 disabled={testingProvider === 'sheets'}
                 className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
               >
-                <Radio className="w-3.5 h-3.5 text-emerald-600" />
+                <Radio className="w-3.5 h-3.5 text-blue-600" />
                 <span>{testingProvider === 'sheets' ? 'Verifying...' : 'Validate Sheet'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSave('sheets', { spreadsheetId: sheetIdInput, sheetName: sheetNameInput, syncEnabled: sheetSyncEnabled })}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save</span>
@@ -1012,7 +1012,7 @@ export const ConnectionsCenter: React.FC = () => {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-xl bg-slate-900 text-white flex items-center justify-center">
-                  <GitBranch className="w-3.5 h-3.5 text-emerald-400" />
+                  <GitBranch className="w-3.5 h-3.5 text-blue-400" />
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-xs sm:text-sm font-bold text-slate-900 truncate">7. GitHub Repository Integration</h3>
@@ -1034,7 +1034,7 @@ export const ConnectionsCenter: React.FC = () => {
                   placeholder={connections?.github?.tokenMasked || 'ghp_••••••••••••••••••••••••••••••••••••'}
                   value={githubTokenInput}
                   onChange={(e) => setGithubTokenInput(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none font-mono text-[11px]"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none font-mono text-[11px]"
                 />
               </div>
 
@@ -1045,7 +1045,7 @@ export const ConnectionsCenter: React.FC = () => {
                     type="text"
                     value={githubOwnerInput}
                     onChange={(e) => setGithubOwnerInput(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none text-[11px]"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none text-[11px]"
                   />
                 </div>
 
@@ -1055,7 +1055,7 @@ export const ConnectionsCenter: React.FC = () => {
                     type="text"
                     value={githubRepoInput}
                     onChange={(e) => setGithubRepoInput(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none text-[11px]"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none text-[11px]"
                   />
                 </div>
 
@@ -1065,7 +1065,7 @@ export const ConnectionsCenter: React.FC = () => {
                     type="text"
                     value={githubBranchInput}
                     onChange={(e) => setGithubBranchInput(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none text-[11px]"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none text-[11px]"
                   />
                 </div>
               </div>
@@ -1078,7 +1078,7 @@ export const ConnectionsCenter: React.FC = () => {
                 disabled={testingProvider === 'github'}
                 className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
               >
-                <Radio className="w-3.5 h-3.5 text-emerald-600" />
+                <Radio className="w-3.5 h-3.5 text-blue-600" />
                 <span>{testingProvider === 'github' ? 'Verifying...' : 'Test Connection'}</span>
               </button>
               <button
@@ -1089,7 +1089,7 @@ export const ConnectionsCenter: React.FC = () => {
                   repo: githubRepoInput, 
                   branch: githubBranchInput 
                 })}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save</span>
@@ -1101,7 +1101,7 @@ export const ConnectionsCenter: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5 min-w-0">
             <div className="flex items-center justify-between min-w-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0">
                   <Bot className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -1110,7 +1110,7 @@ export const ConnectionsCenter: React.FC = () => {
                 </div>
               </div>
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
-                connections?.openai?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                connections?.openai?.configured ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'
               }`}>
                 {connections?.openai?.configured ? 'Connected' : 'Unconfigured'}
               </span>
@@ -1122,7 +1122,7 @@ export const ConnectionsCenter: React.FC = () => {
                 <select
                   value={openAiModel}
                   onChange={(e) => setOpenAiModel(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium focus:border-emerald-500 focus:outline-none cursor-pointer"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium focus:border-blue-500 focus:outline-none cursor-pointer"
                 >
                   <option value="gpt-4o-mini">gpt-4o-mini (Fast & Efficient)</option>
                   <option value="gpt-4o">gpt-4o (High Intelligence)</option>
@@ -1137,7 +1137,7 @@ export const ConnectionsCenter: React.FC = () => {
                   placeholder={connections?.openai?.keyMasked || 'sk-proj-••••••••••••••••••••••••'}
                   value={openAiKeyInput}
                   onChange={(e) => setOpenAiKeyInput(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none font-mono text-[11px]"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none font-mono text-[11px]"
                 />
               </div>
             </div>
@@ -1149,13 +1149,13 @@ export const ConnectionsCenter: React.FC = () => {
                 disabled={testingProvider === 'openai'}
                 className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
               >
-                <Radio className="w-3.5 h-3.5 text-emerald-600" />
+                <Radio className="w-3.5 h-3.5 text-blue-600" />
                 <span>{testingProvider === 'openai' ? 'Verifying...' : 'Test Connection'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSave('openai', { apiKey: openAiKeyInput, model: openAiModel })}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save</span>
@@ -1167,7 +1167,7 @@ export const ConnectionsCenter: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5 min-w-0">
             <div className="flex items-center justify-between min-w-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0">
                   <Table className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -1176,7 +1176,7 @@ export const ConnectionsCenter: React.FC = () => {
                 </div>
               </div>
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
-                connections?.workspace?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                connections?.workspace?.configured ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'
               }`}>
                 {connections?.workspace?.configured ? 'Client Ready' : 'Interactive Authorization'}
               </span>
@@ -1190,7 +1190,7 @@ export const ConnectionsCenter: React.FC = () => {
                   placeholder={connections?.workspace?.clientIdMasked || '••••••••.apps.googleusercontent.com'}
                   value={workspaceClientIdInput}
                   onChange={(e) => setWorkspaceClientIdInput(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none font-mono text-[11px]"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none font-mono text-[11px]"
                 />
               </div>
               <p className="text-[10px] text-slate-500">
@@ -1205,13 +1205,13 @@ export const ConnectionsCenter: React.FC = () => {
                 disabled={testingProvider === 'workspace'}
                 className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
               >
-                <Radio className="w-3.5 h-3.5 text-emerald-600" />
+                <Radio className="w-3.5 h-3.5 text-blue-600" />
                 <span>{testingProvider === 'workspace' ? 'Verifying...' : 'Check OAuth Status'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSave('workspace', { clientId: workspaceClientIdInput })}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save Client ID</span>
@@ -1223,7 +1223,7 @@ export const ConnectionsCenter: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5 min-w-0">
             <div className="flex items-center justify-between min-w-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0">
                   <Database className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -1232,7 +1232,7 @@ export const ConnectionsCenter: React.FC = () => {
                 </div>
               </div>
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
-                connections?.database?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                connections?.database?.configured ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'
               }`}>
                 {connections?.database?.configured ? 'Connected' : 'In-Memory Persistence'}
               </span>
@@ -1244,7 +1244,7 @@ export const ConnectionsCenter: React.FC = () => {
                 <select
                   value={databaseProvider}
                   onChange={(e) => setDatabaseProvider(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium focus:border-emerald-500 focus:outline-none cursor-pointer"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium focus:border-blue-500 focus:outline-none cursor-pointer"
                 >
                   <option value="firebase">Firebase Firestore (NoSQL)</option>
                   <option value="cloudsql">Cloud SQL / PostgreSQL (Relational)</option>
@@ -1259,7 +1259,7 @@ export const ConnectionsCenter: React.FC = () => {
                   placeholder={connections?.database?.urlMasked || 'https://firestore.googleapis.com/v1/...'}
                   value={databaseUrlInput}
                   onChange={(e) => setDatabaseUrlInput(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none font-mono text-[11px]"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none font-mono text-[11px]"
                 />
               </div>
             </div>
@@ -1271,13 +1271,13 @@ export const ConnectionsCenter: React.FC = () => {
                 disabled={testingProvider === 'database'}
                 className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
               >
-                <Radio className="w-3.5 h-3.5 text-emerald-600" />
+                <Radio className="w-3.5 h-3.5 text-blue-600" />
                 <span>{testingProvider === 'database' ? 'Pinging...' : 'Test Database'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleSave('database', { url: databaseUrlInput, provider: databaseProvider })}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save Config</span>
