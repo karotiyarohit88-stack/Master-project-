@@ -37,6 +37,7 @@ export const VideoGeneratorCenter: React.FC = () => {
   const [providerStatus, setProviderStatus] = useState<VideoConnectionStatus | null>(null);
   const [elevenLabsStatus, setElevenLabsStatus] = useState<ElevenLabsConnectionStatus | null>(null);
   const [notification, setNotification] = useState<{ type: 'success' | 'error' | 'warning'; message: string } | null>(null);
+  const [providerActionApproved, setProviderActionApproved] = useState(false);
 
   // Fetch provider status & past jobs
   const fetchJobsAndStatus = async () => {
@@ -69,6 +70,7 @@ export const VideoGeneratorCenter: React.FC = () => {
 
   // 1. Generate Script via Gemini
   const handleGenerateScript = async () => {
+    if (!providerActionApproved) { setNotification({ type: 'warning', message: 'Approve this one provider request first. Gemini usage may incur charges.' }); return; }
     if (!topic.trim()) return;
     setIsGeneratingScript(true);
     setNotification(null);
@@ -81,7 +83,8 @@ export const VideoGeneratorCenter: React.FC = () => {
           topic: topic.trim(),
           duration,
           language,
-          aspectRatio
+          aspectRatio,
+          paidApiApproved: true
         })
       });
 
@@ -100,12 +103,14 @@ export const VideoGeneratorCenter: React.FC = () => {
       setNotification({ type: 'error', message: e?.message || 'Error communicating with script generator.' });
     } finally {
       setIsGeneratingScript(false);
+      setProviderActionApproved(false);
       setTimeout(() => setNotification(null), 4000);
     }
   };
 
   // 2. Synthesize Voice Audio via ElevenLabs / Fallback
   const handleGenerateVoice = async () => {
+    if (!providerActionApproved) { setNotification({ type: 'warning', message: 'Approve this one provider request first. Voice API usage may incur charges.' }); return; }
     if (!script.trim()) {
       setNotification({ type: 'warning', message: 'Please generate or write a script first.' });
       return;
@@ -121,7 +126,8 @@ export const VideoGeneratorCenter: React.FC = () => {
         headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
         body: JSON.stringify({
           text: script,
-          voiceId: selectedVoice
+          voiceId: selectedVoice,
+          paidApiApproved: true
         })
       });
 
@@ -144,12 +150,14 @@ export const VideoGeneratorCenter: React.FC = () => {
       setNotification({ type: 'error', message: e?.message || 'Voice generation failed.' });
     } finally {
       setIsGeneratingVoice(false);
+      setProviderActionApproved(false);
       setTimeout(() => setNotification(null), 4500);
     }
   };
 
   // 3. Submit Script and Assets to Video Provider Adapter
   const handleRenderVideo = async () => {
+    if (!providerActionApproved) { setNotification({ type: 'warning', message: 'Approve this one provider request first. Video provider usage may incur charges.' }); return; }
     if (!topic.trim() || !script.trim()) {
       setNotification({ type: 'warning', message: 'Topic and script are required to render video.' });
       return;
@@ -169,7 +177,8 @@ export const VideoGeneratorCenter: React.FC = () => {
           duration,
           aspectRatio,
           voiceId: selectedVoice,
-          scenes
+          scenes,
+          paidApiApproved: true
         })
       });
 
@@ -194,6 +203,7 @@ export const VideoGeneratorCenter: React.FC = () => {
       setNotification({ type: 'error', message: e?.message || 'Video render request failed.' });
     } finally {
       setIsRendering(false);
+      setProviderActionApproved(false);
     }
   };
 
@@ -243,6 +253,10 @@ export const VideoGeneratorCenter: React.FC = () => {
         )}
       </div>
 
+      <label className="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
+        <input type="checkbox" checked={providerActionApproved} onChange={event => setProviderActionApproved(event.target.checked)} className="mt-0.5" />
+        <span><strong>One-time media API approval:</strong> I approve the next script, voice, or video provider request. It may incur usage charges. Approval resets after one action.</span>
+      </label>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-w-0">
         {/* Left Column: Generator Form (7 cols) */}
         <div className="lg:col-span-7 space-y-4 min-w-0">
