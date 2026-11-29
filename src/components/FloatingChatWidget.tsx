@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { 
   MessageSquare, 
   X, 
-  Send, 
   ArrowUp, 
   Bot, 
   Maximize2, 
@@ -440,7 +439,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-40"
                 aria-label="Send message"
               >
-                <ArrowUp className="h-5 w-5 stroke-[2.5]"
+                <ArrowUp className="h-5 w-5 stroke-[2.5]" />
               </button>
             </form>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
@@ -448,7 +447,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
                 <input type="checkbox" checked={paidApiApproved} onChange={event => { setPaidApiApproved(event.target.checked); setApprovalError(''); }} />
                 Approve this one Gemini request (may incur charges)
               </label>
-              {speechSupported && <button type="button" onClick={toggleMic} disabled={isLoading || !voiceAssistantEnabled || !safetyControlsEnabled} className={\`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold disabled:opacity-40 \${isListening ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-50 text-slate-700'}\`}>{isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}{isListening ? 'Listening' : 'Speak'}</button>}
+              {speechSupported && <button type="button" onClick={toggleMic} disabled={isLoading || !voiceAssistantEnabled || !safetyControlsEnabled} className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold disabled:opacity-40 ${isListening ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-50 text-slate-700'}`}>{isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}{isListening ? 'Listening' : 'Speak'}</button>}
               {approvalError && <span role="alert" className="text-[10px] text-amber-700">{approvalError}</span>}
             </div>
           </div>
