@@ -200,10 +200,10 @@ export const VideoGeneratorCenter: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col h-full max-w-5xl w-full mx-auto p-2.5 sm:p-4 overflow-y-auto min-w-0">
       {/* Top Banner */}
-      <div className="bg-white border border-emerald-100 rounded-2xl p-4 sm:p-5 shadow-2xs mb-4 min-w-0">
+      <div className="bg-white border border-blue-100 rounded-2xl p-4 sm:p-5 shadow-2xs mb-4 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0">
               <Film className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -216,7 +216,7 @@ export const VideoGeneratorCenter: React.FC = () => {
 
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 flex items-center gap-1.5">
-              <Cpu className="w-3 h-3 text-emerald-600" />
+              <Cpu className="w-3 h-3 text-blue-600" />
               <span>Adapter: <strong>{providerStatus?.providerName || 'Prototype'}</strong></span>
             </span>
             <button
@@ -233,7 +233,7 @@ export const VideoGeneratorCenter: React.FC = () => {
         {/* Notifications */}
         {notification && (
           <div className={`mt-3 p-2.5 rounded-xl text-xs flex items-center gap-2 ${
-            notification.type === 'success' ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' :
+            notification.type === 'success' ? 'bg-blue-50 border border-blue-200 text-blue-800' :
             notification.type === 'warning' ? 'bg-amber-50 border border-amber-200 text-amber-900' :
             'bg-amber-50 border border-amber-200 text-amber-900'
           }`}>
@@ -247,8 +247,8 @@ export const VideoGeneratorCenter: React.FC = () => {
         {/* Left Column: Generator Form (7 cols) */}
         <div className="lg:col-span-7 space-y-4 min-w-0">
           <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4 min-w-0">
-            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-emerald-600" />
+            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-blue-600" />
               1. Video Parameters & Topic
             </h3>
 
@@ -260,7 +260,7 @@ export const VideoGeneratorCenter: React.FC = () => {
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="e.g. Microservices vs Monolith Architecture"
-                className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none bg-slate-50"
+                className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 focus:outline-none bg-slate-50"
               />
               <div className="flex gap-1.5 flex-wrap pt-1">
                 {['Event-Driven Microservices', 'Quantum Computing in 2026', 'Zero-Trust Security Blueprint'].map((suggestion) => (
@@ -268,7 +268,7 @@ export const VideoGeneratorCenter: React.FC = () => {
                     key={suggestion}
                     type="button"
                     onClick={() => setTopic(suggestion)}
-                    className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-600 transition-colors cursor-pointer"
+                    className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-800 text-slate-600 transition-colors cursor-pointer"
                   >
                     + {suggestion}
                   </button>
@@ -289,7 +289,7 @@ export const VideoGeneratorCenter: React.FC = () => {
                       onClick={() => setDuration(d)}
                       className={`py-1.5 text-xs font-medium rounded-lg border text-center transition-all cursor-pointer ${
                         duration === d
-                          ? 'bg-emerald-600 text-white border-emerald-600 font-bold'
+                          ? 'bg-blue-600 text-white border-blue-600 font-bold'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
                       }`}
                     >
@@ -305,7 +305,7 @@ export const VideoGeneratorCenter: React.FC = () => {
                 <select
                   value={aspectRatio}
                   onChange={(e: any) => setAspectRatio(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-medium focus:border-emerald-500 focus:outline-none cursor-pointer"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-medium focus:border-blue-500 focus:outline-none cursor-pointer"
                 >
                   <option value="9:16">9:16 (Shorts / Reels)</option>
                   <option value="16:9">16:9 (Widescreen)</option>
@@ -319,7 +319,7 @@ export const VideoGeneratorCenter: React.FC = () => {
                 <select
                   value={selectedVoice}
                   onChange={(e) => setSelectedVoice(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-medium focus:border-emerald-500 focus:outline-none cursor-pointer"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-medium focus:border-blue-500 focus:outline-none cursor-pointer"
                 >
                   <option value="21m00Tcm4TlvDq8ikWAM">Rachel (Calm Narrator)</option>
                   <option value="AZnzlk1XvdvUeBnXmlld">Domi (Dynamic Creator)</option>
@@ -337,9 +337,9 @@ export const VideoGeneratorCenter: React.FC = () => {
                 type="button"
                 onClick={handleGenerateScript}
                 disabled={isGeneratingScript || !topic.trim()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
               >
-                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                <Sparkles className="w-3.5 h-3.5 text-blue-600" />
                 <span>{isGeneratingScript ? 'Writing with Gemini...' : 'Generate Script with Gemini'}</span>
               </button>
             </div>
@@ -350,7 +350,7 @@ export const VideoGeneratorCenter: React.FC = () => {
               value={script}
               onChange={(e) => setScript(e.target.value)}
               placeholder="Script narration will appear here, or you can write a custom voiceover text..."
-              className="w-full text-xs font-mono p-3 rounded-xl border border-slate-200 focus:border-emerald-500 focus:outline-none bg-slate-50 leading-relaxed"
+              className="w-full text-xs font-mono p-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:outline-none bg-slate-50 leading-relaxed"
             />
 
             {/* Scene Breakdowns if available */}
@@ -360,7 +360,7 @@ export const VideoGeneratorCenter: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
                   {scenes.map((s, idx) => (
                     <div key={idx} className="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                      <span className="font-bold text-emerald-800">Scene {s.sceneNumber} (~{s.durationEstimateSec}s)</span>
+                      <span className="font-bold text-blue-800">Scene {s.sceneNumber} (~{s.durationEstimateSec}s)</span>
                       <p className="text-slate-500 text-[10px] line-clamp-2">{s.visualCue}</p>
                     </div>
                   ))}
@@ -372,7 +372,7 @@ export const VideoGeneratorCenter: React.FC = () => {
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2.5">
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                  <Mic className="w-3.5 h-3.5 text-emerald-600" />
+                  <Mic className="w-3.5 h-3.5 text-blue-600" />
                   Voiceover Audio Synthesis
                 </p>
                 <p className="text-[11px] text-slate-500 truncate">
@@ -387,9 +387,9 @@ export const VideoGeneratorCenter: React.FC = () => {
                   type="button"
                   onClick={handleGenerateVoice}
                   disabled={isGeneratingVoice || !script.trim()}
-                  className="w-full sm:w-auto px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50 text-slate-700 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1"
+                  className="w-full sm:w-auto px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-blue-300 hover:bg-blue-50 text-slate-700 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1"
                 >
-                  <Mic className="w-3 h-3 text-emerald-600" />
+                  <Mic className="w-3 h-3 text-blue-600" />
                   <span>{isGeneratingVoice ? 'Synthesizing...' : 'Synthesize Audio'}</span>
                 </button>
               </div>
@@ -397,7 +397,7 @@ export const VideoGeneratorCenter: React.FC = () => {
 
             {/* Audio Preview if generated */}
             {voiceAudioUrl && (
-              <div className="p-2.5 rounded-xl bg-emerald-50/50 border border-emerald-200 flex items-center gap-2">
+              <div className="p-2.5 rounded-xl bg-blue-50/50 border border-blue-200 flex items-center gap-2">
                 <audio controls src={voiceAudioUrl} className="w-full h-8" />
               </div>
             )}
@@ -417,7 +417,7 @@ export const VideoGeneratorCenter: React.FC = () => {
                 type="button"
                 onClick={handleRenderVideo}
                 disabled={isRendering || !script.trim()}
-                className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
               >
                 <Film className="w-4 h-4" />
                 <span>{isRendering ? 'Enqueuing...' : 'Submit to Video Generator'}</span>
@@ -430,8 +430,8 @@ export const VideoGeneratorCenter: React.FC = () => {
         <div className="lg:col-span-5 space-y-4 min-w-0">
           <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3 min-w-0">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-emerald-600" />
+              <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
+                <Layers className="w-4 h-4 text-blue-600" />
                 Render Jobs ({jobs.length})
               </h3>
               <span className="text-[10px] text-slate-400 font-mono">Live Status</span>
@@ -443,11 +443,11 @@ export const VideoGeneratorCenter: React.FC = () => {
               </div>
             ) : (
               jobs.map((job) => (
-                <div key={job.id} className="p-3 rounded-xl border border-slate-200 hover:border-emerald-200 transition-colors bg-slate-50/60 space-y-2.5 min-w-0">
+                <div key={job.id} className="p-3 rounded-xl border border-slate-200 hover:border-blue-200 transition-colors bg-slate-50/60 space-y-2.5 min-w-0">
                   <div className="flex items-center justify-between gap-2 min-w-0">
                     <span className="text-xs font-bold text-slate-900 truncate flex-1">{job.topic}</span>
                     <span className={`text-[9px] uppercase font-mono px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
-                      job.status === 'completed' ? 'bg-emerald-100 text-emerald-800' :
+                      job.status === 'completed' ? 'bg-blue-100 text-blue-800' :
                       job.status === 'processing' ? 'bg-amber-100 text-amber-800 animate-pulse' :
                       job.status === 'waiting_credentials' ? 'bg-amber-100 text-amber-900' :
                       job.status === 'queued' ? 'bg-slate-200 text-slate-800' :
@@ -465,7 +465,7 @@ export const VideoGeneratorCenter: React.FC = () => {
                   {/* Progress bar */}
                   {job.status !== 'completed' && job.status !== 'waiting_credentials' && (
                     <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
-                      <div className="h-full bg-emerald-500 transition-all duration-300" style={{ width: `${job.progress}%` }} />
+                      <div className="h-full bg-blue-500 transition-all duration-300" style={{ width: `${job.progress}%` }} />
                     </div>
                   )}
 
@@ -492,7 +492,7 @@ export const VideoGeneratorCenter: React.FC = () => {
                           href={job.videoUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-emerald-700 hover:text-emerald-800 font-medium flex items-center gap-1"
+                          className="text-blue-700 hover:text-blue-800 font-medium flex items-center gap-1"
                         >
                           <ExternalLink className="w-3 h-3" />
                           <span>Direct Video Asset</span>
