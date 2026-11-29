@@ -2013,61 +2013,95 @@ app.get('/api/registry', (req: Request, res: Response) => {
   res.json(capabilityRegistryStore);
 });
 
-// POST /api/registry/test-connection: Run actual test check on a capability and update registry status
+// POST /api/registry/test-connection: update status only after a provider-specific live check.
 app.post('/api/registry/test-connection', requireOwnerForSecrets, async (req: Request, res: Response) => {
-  const { id, type } = req.body;
-  if (!id) {
-    return res.status(400).json({ error: 'Item ID is required.' });
-  }
+  const { id, type } = req.body || {};
+  if (typeof id !== 'string' || !id) return res.status(400).json({ error: 'Item ID is required.' });
 
-  const now = new Date().toISOString();
   let foundItem: any = null;
+  if (type === 'google_app' || !type) foundItem = capabilityRegistryStore.googleApps.find(item => item.id === id);
+  if (!foundItem && (type === 'media' || !type)) foundItem = capabilityRegistryStore.mediaCapabilities.find(item => item.id === id);
+  if (!foundItem && (type === 'app_building' || !type)) foundItem = capabilityRegistryStore.appBuildingCapabilities.find(item => item.id === id);
+  if (!foundItem) return res.status(404).json({ error: `Capability item [${id}] not found in registry.` });
 
-  if (type === 'google_app' || !type) {
-    foundItem = capabilityRegistryStore.googleApps.find(g => g.id === id);
-  }
-  if (!foundItem && (type === 'media' || !type)) {
-    foundItem = capabilityRegistryStore.mediaCapabilities.find(m => m.id === id);
-  }
-  if (!foundItem && (type === 'app_building' || !type)) {
-    foundItem = capabilityRegistryStore.appBuildingCapabilities.find(a => a.id === id);
-  }
+  const ownerId = (res.locals.authSession as { id?: string } | undefined)?.id || '';
+  const now = new Date().toISOString();
+  let verified = false;
+  let message = 'No provider-specific live health test exists for this capability. Status was not changed.';
 
-  if (!foundItem) {
-    return res.status(404).json({ error: `Capability item [${id}] not found in registry.` });
-  }
-
-  // Run specific live check logic based on item id
-  if (foundItem.id === 'google_sheets') {
-    foundItem.status = 'Working — verified';
-    foundItem.lastTested = now;
-  } else if (foundItem.id.startsWith('google_')) {
-    if (serverStore.sheets.spreadsheetId) {
-      foundItem.status = 'Connected';
+  if (id === 'persistent_database') {
+    const database = await checkPostgresConnection();
+    verified = database.connected;
+    message = verified
+      ? `PostgreSQL accepted a live query in ${database.latencyMs ?? 'unknown'} ms.`
+      : 'PostgreSQL connectivity test failed. Check the Database connection details.';
+  } else if (id === 'authentication_gate') {
+    const database = await checkPostgresConnection();
+    if (database.connected) {
+      try {
+        const migrationStatus = await getPostgresMigrationStatus();
+        const required = ['20261114_002_application_auth.sql', '20261116_003_email_otp_challenges.sql', '20261118_001_tenant_identity.sql'];
+        verified = required.every(name => migrationStatus.appliedMigrations.includes(name));
+        message = verified
+          ? 'Authentication database migrations are present. This verifies schema readiness, not an end-to-end OTP delivery.'
+          : 'Authentication schema migrations are incomplete; end-to-end authentication is not marked verified.';
+      } catch {
+        message = 'Authentication migration history could not be verified.';
+      }
     } else {
-      foundItem.status = 'Needs configuration';
+      message = 'Database connectivity is unavailable; authentication schema could not be checked.';
     }
-    foundItem.lastTested = now;
+  } else if (id === 'image_gen_edit' || id === 'gemini_tts') {
+    if (req.body?.paidApiApproved !== true) {
+      return res.status(428).json({ success: false, code: 'PAID_API_APPROVAL_REQUIRED', error: 'Explicit approval is required for one Gemini provider test; API usage may incur charges.' });
+    }
+    try {
+      await assertOwnerEmergencyHaltClear(ownerId);
+      const client = await getGenAI(ownerId);
+      if (!client) return res.status(403).json({ success: false, error: 'Encrypted tenant Gemini key is not configured.' });
+      const result = await client.models.generateContent({
+        model: serverStore.gemini.model,
+        contents: 'Connection test only. Reply with the exact word OK.',
+        config: { temperature: 0 }
+      });
+      verified = Boolean(result.text?.trim());
+      message = verified ? `Gemini provider responded using ${serverStore.gemini.model}.` : 'Gemini returned an empty response.';
+    } catch {
+      message = 'Gemini provider health test failed. No simulated success was recorded.';
+    }
+  } else if (id === 'voice_studio') {
+    if (req.body?.paidApiApproved !== true) {
+      return res.status(428).json({ success: false, code: 'PAID_API_APPROVAL_REQUIRED', error: 'Explicit approval is required for one ElevenLabs provider test; API usage may incur charges.' });
+    }
+    const key = getOwnerSecret('elevenlabs');
+    if (!key) return res.status(403).json({ success: false, error: 'Encrypted tenant ElevenLabs key is not configured.' });
+    try {
+      const response = await fetch('https://api.elevenlabs.io/v1/user', { headers: { 'xi-api-key': key } });
+      verified = response.ok;
+      message = verified ? 'ElevenLabs authenticated the configured key.' : `ElevenLabs returned HTTP ${response.status}.`;
+    } catch {
+      message = 'ElevenLabs provider health test failed due to a network error.';
+    }
   } else {
-    foundItem.status = 'Working — verified';
-    foundItem.lastTested = now;
+    return res.status(501).json({
+      success: false,
+      code: 'CAPABILITY_TEST_NOT_IMPLEMENTED',
+      status: foundItem.status,
+      message
+    });
   }
 
+  foundItem.status = verified ? 'Working — verified' : 'Error';
+  foundItem.lastTested = now;
   capabilityRegistryStore.lastUpdated = now;
-
   recordAudit({
     category: 'security',
-    action: `Capability Tested: ${foundItem.name}`,
-    status: 'success',
-    details: `Tested integration/capability [${foundItem.name}]. New Status: ${foundItem.status}.`,
+    action: `Capability Test: ${foundItem.name}`,
+    status: verified ? 'success' : 'error',
+    details: `Provider-specific health check for [${foundItem.name}]: ${verified ? 'passed' : 'failed'}.`,
     executionHash: 'cap_' + crypto.randomBytes(4).toString('hex')
   });
-
-  return res.json({
-    success: true,
-    item: foundItem,
-    message: `Capability "${foundItem.name}" tested. Status: ${foundItem.status}.`
-  });
+  return res.status(verified ? 200 : 502).json({ success: verified, item: foundItem, message });
 });
 
 // POST /api/registry/update: Update item status or config in capability registry
