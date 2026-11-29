@@ -3,6 +3,7 @@ import {
   MessageSquare, 
   X, 
   Send, 
+  ArrowUp, 
   Bot, 
   Maximize2, 
   Minimize2,
@@ -25,7 +26,7 @@ import { ChatMessage } from './ChatMessage';
 
 interface FloatingChatWidgetProps {
   currentMessages: ChatMessageItem[];
-  onSendMessage: (text: string, imageAttachment?: string) => void;
+  onSendMessage: (text: string, imageAttachment?: string, paidApiApproved?: boolean) => void;
   isLoading: boolean;
   onOpenFullChat: () => void;
   onNewChat?: () => void;
@@ -57,6 +58,8 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [input, setInput] = useState<string>('');
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [paidApiApproved, setPaidApiApproved] = useState(false);
+  const [approvalError, setApprovalError] = useState('');
   const [isListening, setIsListening] = useState<boolean>(false);
   const [speechSupported, setSpeechSupported] = useState<boolean>(false);
   
@@ -191,7 +194,10 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if ((!input.trim() && !imagePreview) || isLoading) return;
-    onSendMessage(input, imagePreview || undefined);
+    if (!paidApiApproved) { setApprovalError('Approve this one Gemini request before sending.'); return; }
+    onSendMessage(input, imagePreview || undefined, true);
+    setPaidApiApproved(false);
+    setApprovalError('');
     setInput('');
     setImagePreview(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -215,8 +221,8 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
           <span className="text-[10px] sm:text-[11px] font-bold text-white tracking-tight leading-none mt-0.5">
             Help Chat
           </span>
-          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-400 border-2 border-white rounded-full animate-ping" />
-          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-400 border-2 border-white rounded-full" />
+          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-blue-400 border-2 border-white rounded-full animate-ping" />
+          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-blue-400 border-2 border-white rounded-full" />
         </button>
       </div>
 
@@ -233,7 +239,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
           {/* Header */}
           <div className="p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] bg-[#0b7a3e] text-white flex justify-between items-center shadow-xs flex-shrink-0 gap-2 min-w-0">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-white p-0.5 border border-emerald-300 flex-shrink-0">
+              <div className="w-8 h-8 rounded-full bg-white p-0.5 border border-blue-300 flex-shrink-0">
                 <img 
                   src={settings?.assistantAvatarDataUrl || "/assets/aistudio/1791973196299_d0ac9fe0.png"} 
                   className="w-full h-full object-cover rounded-full" 
@@ -242,19 +248,19 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
               </div>
               <div className="min-w-0">
                 <h3 className="font-bold text-sm truncate">Help Chat — Master AI Agent</h3>
-                <p className="text-[10px] text-emerald-100 font-mono truncate">Techar Aaksh • Live Execution & Outputs</p>
+                <p className="text-[10px] text-blue-100 font-mono truncate">Techar Aaksh • Live Execution & Outputs</p>
               </div>
             </div>
 
             <div data-safety-controls-slot="true" className="flex items-center gap-1 flex-shrink-0" aria-label="Voice assistant and AutoPilot safety controls">
               {onSafetyControlsToggle && (
-                <button type="button" onClick={onSafetyControlsToggle} aria-pressed={safetyControlsEnabled} title={safetyControlsEnabled ? 'Turn Safety & Security OFF — return to Safe Chat-Only Mode' : 'Turn Safety & Security ON — allow approved voice and AutoPilot controls'} className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-bold border transition-colors ${safetyControlsEnabled ? 'bg-white text-emerald-800 border-white' : 'bg-amber-100 text-amber-900 border-amber-200'}`}>
+                <button type="button" onClick={onSafetyControlsToggle} aria-pressed={safetyControlsEnabled} title={safetyControlsEnabled ? 'Turn Safety & Security OFF — return to Safe Chat-Only Mode' : 'Turn Safety & Security ON — allow approved voice and AutoPilot controls'} className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-bold border transition-colors ${safetyControlsEnabled ? 'bg-white text-blue-800 border-white' : 'bg-amber-100 text-amber-900 border-amber-200'}`}>
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>Safety {safetyControlsEnabled ? 'ON' : 'OFF'}</span>
                 </button>
               )}
               {onVoiceAssistantToggle && (
-                <button type="button" onClick={onVoiceAssistantToggle} disabled={!safetyControlsEnabled} aria-pressed={Boolean(voiceAssistantEnabled && safetyControlsEnabled)} title={!safetyControlsEnabled ? 'Enable Safety & Security first' : 'Voice Assistant ON/OFF'} className={`px-2 py-1.5 rounded-lg text-[10px] font-bold border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${voiceAssistantEnabled && safetyControlsEnabled ? 'bg-white text-emerald-800 border-white' : 'bg-white/15 text-white border-white/30'}`}>
+                <button type="button" onClick={onVoiceAssistantToggle} disabled={!safetyControlsEnabled} aria-pressed={Boolean(voiceAssistantEnabled && safetyControlsEnabled)} title={!safetyControlsEnabled ? 'Enable Safety & Security first' : 'Voice Assistant ON/OFF'} className={`px-2 py-1.5 rounded-lg text-[10px] font-bold border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${voiceAssistantEnabled && safetyControlsEnabled ? 'bg-white text-blue-800 border-white' : 'bg-white/15 text-white border-white/30'}`}>
                   {voiceAssistantEnabled && safetyControlsEnabled ? 'Voice ON' : 'Voice OFF'}
                 </button>
               )}
@@ -280,7 +286,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
                   setIsOpen(false);
                   onOpenFullChat();
                 }}
-                className="p-1.5 hover:bg-emerald-700/80 rounded-lg transition-colors cursor-pointer text-emerald-100 hover:text-white"
+                className="p-1.5 hover:bg-blue-700/80 rounded-lg transition-colors cursor-pointer text-blue-100 hover:text-white"
                 title="Expand Full Screen Chat"
               >
                 <Maximize2 className="w-4 h-4" />
@@ -290,7 +296,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
               <button 
                 type="button"
                 onClick={() => setIsOpen(false)} 
-                className="p-1.5 hover:bg-emerald-700/80 rounded-lg transition-colors cursor-pointer text-emerald-100 hover:text-white"
+                className="p-1.5 hover:bg-blue-700/80 rounded-lg transition-colors cursor-pointer text-blue-100 hover:text-white"
                 title="Close Help Chat"
               >
                 <X className="w-5 h-5" />
@@ -299,14 +305,14 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
           </div>
 
           {/* Sub Header Notice & Language Selector */}
-          <div className="bg-emerald-50 border-b border-emerald-200/80 px-3 py-1.5 text-[11px] text-emerald-900 flex items-center justify-between font-mono flex-shrink-0 gap-2">
+          <div className="bg-blue-50 border-b border-blue-200/80 px-3 py-1.5 text-[11px] text-blue-900 flex items-center justify-between font-mono flex-shrink-0 gap-2">
             {onLanguageChange ? (
-              <div className="flex items-center gap-1 bg-white border border-emerald-300 rounded-lg px-2 py-0.5 text-emerald-900 font-medium text-[11px] truncate">
-                <Globe className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+              <div className="flex items-center gap-1 bg-white border border-blue-300 rounded-lg px-2 py-0.5 text-blue-900 font-medium text-[11px] truncate">
+                <Globe className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
                 <select
                   value={selectedLanguage}
                   onChange={(e) => onLanguageChange(e.target.value)}
-                  className="bg-transparent text-emerald-900 font-bold focus:outline-none cursor-pointer py-0.5 text-[11px]"
+                  className="bg-transparent text-blue-900 font-bold focus:outline-none cursor-pointer py-0.5 text-[11px]"
                   title="Select Language"
                 >
                   {SUPPORTED_LANGUAGES.map((lang) => (
@@ -319,14 +325,14 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
             ) : (
               <span className="truncate">Type commands to run workflows or query AI agent</span>
             )}
-            <span className={`font-bold flex-shrink-0 ${safetyControlsEnabled ? 'text-emerald-700' : 'text-amber-700'}`}>{safetyControlsEnabled ? '● Safety Enabled' : '● Safe Chat-Only Mode'}</span>
+            <span className={`font-bold flex-shrink-0 ${safetyControlsEnabled ? 'text-blue-700' : 'text-amber-700'}`}>{safetyControlsEnabled ? '● Safety Enabled' : '● Safe Chat-Only Mode'}</span>
           </div>
 
           {/* Chat Messages Area */}
           <div className="flex-1 p-3 overflow-y-auto space-y-3 min-h-0">
             {currentMessages.length === 0 ? (
               <div className="text-center py-12 text-slate-400 text-xs">
-                <Bot className="w-10 h-10 mx-auto mb-2 opacity-30 text-emerald-600" />
+                <Bot className="w-10 h-10 mx-auto mb-2 opacity-30 text-blue-600" />
                 Ask questions, generate posters, or type commands to start...
               </div>
             ) : (
@@ -343,8 +349,8 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
             )}
 
             {isLoading && (
-              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-emerald-200 text-xs font-mono text-slate-600 shadow-2xs animate-pulse">
-                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-blue-200 text-xs font-mono text-slate-600 shadow-2xs animate-pulse">
+                <div className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
                 <span>Master Agent processing request...</span>
               </div>
             )}
@@ -395,7 +401,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isLoading}
-                className="p-1.5 sm:p-2 text-slate-500 hover:text-emerald-600 transition-colors rounded-xl hover:bg-slate-100 cursor-pointer flex-shrink-0"
+                className="p-1.5 sm:p-2 text-slate-500 hover:text-blue-600 transition-colors rounded-xl hover:bg-slate-100 cursor-pointer flex-shrink-0"
                 title="Attach photo"
               >
                 <ImageIcon className="w-4 h-4" />
@@ -404,26 +410,12 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
                 type="button"
                 onClick={() => cameraInputRef.current?.click()}
                 disabled={isLoading}
-                className="p-2 text-slate-500 hover:text-emerald-600 transition-colors rounded-xl hover:bg-slate-100 cursor-pointer flex-shrink-0"
+                className="p-2 text-slate-500 hover:text-blue-600 transition-colors rounded-xl hover:bg-slate-100 cursor-pointer flex-shrink-0"
                 title="Take a photo with your camera"
                 aria-label="Take a photo with your camera"
               >
                 <Camera className="w-4 h-4" />
               </button>
-
-              {speechSupported && (
-                <button
-                  type="button"
-                  onClick={toggleMic}
-                  disabled={isLoading}
-                  className={`p-2 transition-colors rounded-xl cursor-pointer flex-shrink-0 ${
-                    isListening ? 'bg-amber-100 text-amber-700 animate-pulse' : 'text-slate-500 hover:text-emerald-600 hover:bg-slate-100'
-                  }`}
-                  title={!voiceAssistantEnabled ? 'Turn Voice Assistant ON first' : (isListening ? 'Stop listening' : 'Voice input')}
-                >
-                  {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                </button>
-              )}
 
               <textarea
                 ref={inputRef}
@@ -439,17 +431,26 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
                 disabled={isLoading}
                 placeholder={isListening ? 'Listening...' : 'Ask AI or type command...'}
                 aria-label="Help Chat message"
-                className="flex-1 min-w-0 max-h-28 resize-none overflow-y-auto border border-slate-300 rounded-2xl px-3 py-2.5 text-xs leading-relaxed focus:outline-none focus:border-emerald-500 bg-slate-50 font-sans"
+                className="flex-1 min-w-0 max-h-28 resize-none overflow-y-auto border border-slate-300 rounded-2xl px-3 py-2.5 text-xs leading-relaxed focus:outline-none focus:border-blue-500 bg-slate-50 font-sans"
               />
 
               <button 
                 type="submit"
                 disabled={(!input.trim() && !imagePreview) || isLoading}
-                className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white px-3 py-2.5 rounded-full text-xs font-semibold shadow-2xs transition-colors cursor-pointer flex-shrink-0"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-40"
+                aria-label="Send message"
               >
-                Send
+                <ArrowUp className="h-5 w-5 stroke-[2.5]"
               </button>
             </form>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+              <label className="flex min-h-9 items-center gap-2 text-[10px] font-medium text-slate-600">
+                <input type="checkbox" checked={paidApiApproved} onChange={event => { setPaidApiApproved(event.target.checked); setApprovalError(''); }} />
+                Approve this one Gemini request (may incur charges)
+              </label>
+              {speechSupported && <button type="button" onClick={toggleMic} disabled={isLoading || !voiceAssistantEnabled || !safetyControlsEnabled} className={\`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold disabled:opacity-40 \${isListening ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-50 text-slate-700'}\`}>{isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}{isListening ? 'Listening' : 'Speak'}</button>}
+              {approvalError && <span role="alert" className="text-[10px] text-amber-700">{approvalError}</span>}
+            </div>
           </div>
 
         </div>
