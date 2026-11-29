@@ -1149,6 +1149,7 @@ export const AutoPilotCenter: React.FC<{
                 <option value="instagram_reels">Instagram Reels (9:16)</option>
                 <option value="x_twitter">X / Twitter Clip (16:9)</option>
                 <option value="linkedin">LinkedIn Video (1:1)</option>
+                <option value="facebook" disabled>Facebook (adapter not connected)</option>
               </select>
             </div>
           </div>
