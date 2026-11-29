@@ -59,7 +59,7 @@ export const INITIAL_CAPABILITY_REGISTRY: SystemCapabilityRegistry = {
       name: 'Google Sheets',
       purpose: 'Read, append, and query automated workflow records and analytics data',
       iconName: 'Table',
-      status: 'Connected',
+      status: 'Needs configuration',
       requiredScopes: ['https://www.googleapis.com/auth/spreadsheets', 'https://www.googleapis.com/auth/drive.readonly'],
       supportedActions: ['Read Rows', 'Append Log Row', 'Create Spreadsheet', 'Sync AutoPilot Data'],
       lastTested: new Date().toISOString(),
@@ -171,7 +171,7 @@ export const INITIAL_CAPABILITY_REGISTRY: SystemCapabilityRegistry = {
       name: 'AI Image Generation & Editing',
       category: 'image',
       purpose: 'Generate futuristic graphics, banners, thumbnails, and edit existing assets',
-      status: 'Working — verified',
+      status: 'Needs configuration',
       provider: 'Google Gemini Imagen 3 / AI Studio Tool',
       supportedActions: ['Generate Image Prompt', 'Edit Image Asset', 'Export High-Res PNG'],
       lastTested: new Date().toISOString()
@@ -181,7 +181,7 @@ export const INITIAL_CAPABILITY_REGISTRY: SystemCapabilityRegistry = {
       name: 'Voice Studio & Multi-Speaker TTS',
       category: 'voice',
       purpose: 'Synthesize expressive voiceovers and support real-time voice conversations',
-      status: 'Working — verified',
+      status: 'Needs configuration',
       provider: 'ElevenLabs API / Web Speech API Fallback',
       supportedActions: ['Synthesize Speech', 'Voice Preview', 'Select Custom Voice', 'Multi-Speaker Narration'],
       lastTested: new Date().toISOString()
@@ -191,7 +191,7 @@ export const INITIAL_CAPABILITY_REGISTRY: SystemCapabilityRegistry = {
       name: 'Gemini Text-to-Speech & Live Audio',
       category: 'tts',
       purpose: 'Ultra-fast audio generation directly from Gemini model pipeline',
-      status: 'Working — verified',
+      status: 'Needs configuration',
       provider: 'Google Gemini 3.8 Flash',
       supportedActions: ['Text to Audio Buffer', 'Multi-lingual Voice Synthesis'],
       lastTested: new Date().toISOString()
@@ -212,7 +212,7 @@ export const INITIAL_CAPABILITY_REGISTRY: SystemCapabilityRegistry = {
       category: 'database',
       purpose: 'Relational & document database persistence for users, jobs, and logs',
       status: 'Needs configuration',
-      provider: 'In-memory server store only; durable database connection not verified',
+      provider: 'PostgreSQL connectivity is reported separately in Connections Center; no registry provider test has run.',
       supportedActions: ['Write Audit Log', 'Save Connection Credentials', 'Query Execution History'],
       lastTested: new Date().toISOString()
     },
@@ -222,7 +222,7 @@ export const INITIAL_CAPABILITY_REGISTRY: SystemCapabilityRegistry = {
       category: 'auth',
       purpose: 'Multi-role authentication and human approval security authorization',
       status: 'Needs configuration',
-      provider: 'Authentication implementation not present in inspected server routes',
+      provider: 'Email OTP, authenticated sessions and tenant authorization are implemented; runtime health must be tested separately.',
       supportedActions: ['Google Sign In', 'Verify Operator Token', '2-Step Approval Enforcer'],
       lastTested: new Date().toISOString()
     }
@@ -233,7 +233,7 @@ export const INITIAL_CAPABILITY_REGISTRY: SystemCapabilityRegistry = {
       name: 'Interactive Canvas & 2D Game Studio',
       category: 'games',
       purpose: 'Build and play web-based interactive games, simulations, and HTML5 canvas engines',
-      status: 'Working — verified',
+      status: 'Needs configuration',
       technologies: ['HTML5 Canvas', 'React 19 Hooks', 'Web Audio API'],
       supportedActions: ['Render Canvas Frame', 'Handle Game Loop', 'Collision Detection', 'Sound Trigger'],
       lastTested: new Date().toISOString()
@@ -243,7 +243,7 @@ export const INITIAL_CAPABILITY_REGISTRY: SystemCapabilityRegistry = {
       name: 'Three.js 3D Spatial Scenes & Shaders',
       category: 'threejs',
       purpose: 'Create immersive 3D graphics, interactive nodes, GLTF model viewers, and particle shaders',
-      status: 'Working — verified',
+      status: 'Needs configuration',
       technologies: ['Three.js', 'WebGL', 'GLSL Custom Shaders'],
       supportedActions: ['Render 3D Dashboard Node', 'Animate Geometry', 'Lighting & Orbit Controls'],
       lastTested: new Date().toISOString()
@@ -253,7 +253,7 @@ export const INITIAL_CAPABILITY_REGISTRY: SystemCapabilityRegistry = {
       name: 'Bioscience & Scientific Computing',
       category: 'bioscience',
       purpose: 'Query NCBI PubMed, rendered 3D PDB biological structures, and chemical formulas',
-      status: 'Working — verified',
+      status: 'Needs configuration',
       technologies: ['PubMed API', '3Dmol.js / PDB Viewer', 'Bioinformatics Parsers'],
       supportedActions: ['Search Scientific Literature', 'Render 3D Protein Structure', 'Parse FASTA Data'],
       lastTested: new Date().toISOString()
@@ -263,7 +263,7 @@ export const INITIAL_CAPABILITY_REGISTRY: SystemCapabilityRegistry = {
       name: 'Android App Builder & Mobile Package',
       category: 'android',
       purpose: 'Architect and bundle mobile-friendly web apps into PWA / Android WebViews with touch layout',
-      status: 'Working — verified',
+      status: 'Needs configuration',
       technologies: ['PWA Web Manifest', 'Service Worker', 'Responsive Touch UI'],
       supportedActions: ['Build Mobile UI', 'Generate PWA Manifest', 'Offline Asset Cache'],
       lastTested: new Date().toISOString()
