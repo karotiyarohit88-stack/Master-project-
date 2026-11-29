@@ -302,7 +302,7 @@ export function createUnifiedWorkspaceRouter(options: {
       if (!post.rows[0]) return error(res, 404, 'Public post not found.');
       const removed = await pool.query('DELETE FROM aaksh_social_public_likes WHERE post_id = $1 AND user_id = $2 RETURNING post_id', [req.params.postId, ctx.session.id]);
       const liked = !removed.rows[0];
-      if (liked) await pool.query('INSERT INTO aaksh_social_public_likes (post_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [req.params.postId, ctx.session.id]);
+      if (liked) await pool.query('INSERT INTO aaksh_social_public_likes (post_id, tenant_id, user_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [req.params.postId, ctx.tenant.tenantId, ctx.session.id]);
       const count = await pool.query('SELECT COUNT(*)::int AS count FROM aaksh_social_public_likes WHERE post_id = $1', [req.params.postId]);
       return res.json({ success: true, liked, likes: count.rows[0]?.count || 0 });
     } catch { return error(res, 503, 'Public like could not be updated.'); }
@@ -347,7 +347,7 @@ export function createUnifiedWorkspaceRouter(options: {
       const result = await pool.query(
         `SELECT c.id, c.body, c.created_at, profile.username, profile.display_name
            FROM aaksh_social_public_comments c
-           JOIN aaksh_social_profiles profile ON profile.user_id = c.author_user_id AND profile.is_public = TRUE
+           JOIN aaksh_social_profiles profile ON profile.user_id = c.author_user_id AND profile.tenant_id = c.tenant_id AND profile.is_public = TRUE
           WHERE c.post_id = $1 AND EXISTS (SELECT 1 FROM aaksh_social_posts p WHERE p.id = c.post_id AND p.visibility = 'public' AND p.deleted_at IS NULL)
           ORDER BY c.created_at ASC LIMIT 200`,
         [req.params.postId]
@@ -365,11 +365,11 @@ export function createUnifiedWorkspaceRouter(options: {
     if (!body || body.length > 2000) return error(res, 400, 'Comment must be between 1 and 2000 characters.');
     try {
       const result = await pool.query(
-        `INSERT INTO aaksh_social_public_comments (post_id, author_user_id, body)
-         SELECT p.id, $2, $3 FROM aaksh_social_posts p
+        `INSERT INTO aaksh_social_public_comments (post_id, tenant_id, author_user_id, body)
+         SELECT p.id, $2, $3, $4 FROM aaksh_social_posts p
           WHERE p.id = $1 AND p.visibility = 'public' AND p.deleted_at IS NULL
          RETURNING id, body, created_at`,
-        [req.params.postId, ctx.session.id, body]
+        [req.params.postId, ctx.tenant.tenantId, ctx.session.id, body]
       );
       if (!result.rows[0]) return error(res, 404, 'Public post not found.');
       return res.status(201).json({ success: true, comment: { id: result.rows[0].id, text: result.rows[0].body, createdAt: result.rows[0].created_at } });
