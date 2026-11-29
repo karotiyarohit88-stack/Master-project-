@@ -457,7 +457,7 @@ I am your central AI assistant and command center. You can manage engineering ta
   };
 
   // Send message flow
-  const handleSendMessage = async (promptText: string, imageAttachment?: string, gitContext?: { path: string; repo: string; branch: string; snippet?: string }) => {
+  const handleSendMessage = async (promptText: string, imageAttachment?: string, gitContext?: { path: string; repo: string; branch: string; snippet?: string }, paidApiApproved = false) => {
     const trimmed = promptText.trim();
     if ((!trimmed && !imageAttachment) || isLoading) return;
 
@@ -518,6 +518,7 @@ I am your central AI assistant and command center. You can manage engineering ta
             content: m.content.replace(/!\\[Uploaded Attachment\\]\\(data:[^)]+\\)/g, '[Earlier image attachment]')
           })),
           gitContext,
+          paidApiApproved,
           targetLanguage: settings.selectedLanguage || 'auto'
         })
       });
@@ -927,7 +928,7 @@ I am your central AI assistant and command center. You can manage engineering ta
               <ChatInput
                 input={input}
                 setInput={setInput}
-                onSend={(text, img) => handleSendMessage(text, img)}
+                onSend={(text, img, approved) => handleSendMessage(text, img, undefined, Boolean(approved))}
                 isLoading={isLoading}
                 sendOnEnter={settings.sendOnEnter}
                 selectedLanguage={settings.selectedLanguage || 'auto'}
