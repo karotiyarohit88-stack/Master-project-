@@ -602,7 +602,14 @@ I am your central AI assistant and command center. You can manage engineering ta
         content: data.agentResponse || 'Task completed.',
         timestamp: new Date().toISOString(),
         category: data.category || 'general',
-        status: 'Completed'
+        status: 'Completed',
+        integrationNote: data.webSearch?.status === 'used'
+          ? `Live Web Search: ${Number(data.webSearch.resultCount) || 0} source(s) supplied to Gemini.`
+          : data.webSearch?.status === 'not_configured'
+            ? 'Live Web Search: NOT CONNECTED — no encrypted search provider is configured.'
+            : data.webSearch?.status === 'unavailable'
+              ? 'Live Web Search: temporarily unavailable; current facts were not verified from live sources.'
+              : undefined
       };
 
       setCurrentTaskStatus('Completed');
