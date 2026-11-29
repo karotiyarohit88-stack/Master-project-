@@ -229,6 +229,7 @@ export interface PublishingConnectionStatus {
     x: boolean;
     instagram: boolean;
     linkedin: boolean;
+    facebook: boolean;
   };
   webhookEndpoint: string;
   hasCredentials: boolean;
