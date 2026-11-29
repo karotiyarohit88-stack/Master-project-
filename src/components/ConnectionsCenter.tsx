@@ -885,7 +885,7 @@ export const ConnectionsCenter: React.FC = () => {
                   <p className="text-[10px] text-slate-500 truncate">Generic webhook targets; native OAuth adapters are not verified</p>
                 </div>
               </div>
-              <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold flex-shrink-0">
+              <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold flex-shrink-0">
                 {connections?.publishing.configured ? 'Configured · Test needed' : 'Not configured'}
               </span>
             </div>
@@ -898,6 +898,7 @@ export const ConnectionsCenter: React.FC = () => {
                     <input
                       type="checkbox"
                       checked={enabled}
+                      disabled={platform === 'facebook'}
                       onChange={(e) => setPlatforms({ ...platforms, [platform]: e.target.checked })}
                       className="accent-blue-600 rounded"
                     />
