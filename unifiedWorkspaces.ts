@@ -213,6 +213,36 @@ export function createUnifiedWorkspaceRouter(options: {
     }
   });
 
+  // Authenticated public feed includes this user's like state without exposing private tenant posts.
+  socialRouter.get('/public-feed', async (_req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    try {
+      const result = await pool.query(
+        `SELECT p.id, p.body, p.media_url, p.created_at,
+                profile.username, profile.display_name, profile.avatar_url,
+                (SELECT COUNT(*)::int FROM aaksh_social_public_likes l WHERE l.post_id = p.id) AS likes_count,
+                (SELECT COUNT(*)::int FROM aaksh_social_public_comments c WHERE c.post_id = p.id) AS comments_count,
+                EXISTS (SELECT 1 FROM aaksh_social_public_likes l WHERE l.post_id = p.id AND l.user_id = $1) AS liked_by_me
+           FROM aaksh_social_posts p
+           JOIN aaksh_social_profiles profile
+             ON profile.user_id = p.author_user_id
+            AND profile.tenant_id = p.tenant_id
+            AND profile.is_public = TRUE
+          WHERE p.visibility = 'public' AND p.deleted_at IS NULL
+          ORDER BY p.created_at DESC LIMIT 50`,
+        [ctx.session.id]
+      );
+      return res.json({ success: true, posts: result.rows.map((row: any) => ({
+        id: row.id, text: row.body, mediaUrl: row.media_url || null,
+        username: row.username, displayName: row.display_name, avatarUrl: row.avatar_url || null,
+        visibility: 'public', likes: row.likes_count, commentsCount: row.comments_count,
+        likedByMe: Boolean(row.liked_by_me), createdAt: row.created_at
+      })) });
+    } catch { return error(res, 503, 'Public community feed is unavailable.'); }
+  });
+
   // AAKSH Social Feed persists in the same PostgreSQL database and tenant boundary.
   socialRouter.get('/feed', async (_req, res) => {
     const ctx = context(res);
