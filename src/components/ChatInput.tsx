@@ -34,6 +34,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [paidApiApproved, setPaidApiApproved] = useState(false);
   const [approvalError, setApprovalError] = useState('');
+  const [attachmentError, setAttachmentError] = useState('');
   const [isListening, setIsListening] = useState<boolean>(false);
   const [speechSupported, setSpeechSupported] = useState<boolean>(false);
   const recognitionRef = useRef<any>(null);
@@ -101,13 +102,26 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (!allowedTypes.includes(file.type)) {
+      setAttachmentError('Use a JPEG, PNG, WEBP, or GIF image.');
+      e.target.value = '';
+      return;
     }
+    if (file.size > 4_500_000) {
+      setAttachmentError('Image is too large. Choose an image smaller than 4.5 MB.');
+      e.target.value = '';
+      return;
+    }
+    setAttachmentError('');
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') setImagePreview(reader.result);
+      else setAttachmentError('Image could not be read. Please choose another file.');
+    };
+    reader.onerror = () => setAttachmentError('Image could not be read. Please choose another file.');
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = (e?: React.FormEvent) => {
@@ -135,12 +149,12 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
           {/* Language Selector Dropdown */}
           {onLanguageChange && (
-            <div className="flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl px-2 py-0.5 text-emerald-900 font-medium text-[11px] flex-shrink-0 transition-colors">
-              <Globe className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+            <div className="flex items-center gap-1 bg-blue-50 hover:bg-blue-100 border border-blue-300 rounded-xl px-2 py-0.5 text-blue-900 font-medium text-[11px] flex-shrink-0 transition-colors">
+              <Globe className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
               <select
                 value={selectedLanguage}
                 onChange={(e) => onLanguageChange(e.target.value)}
-                className="bg-transparent text-emerald-900 font-bold focus:outline-none cursor-pointer py-0.5 text-[11px]"
+                className="bg-transparent text-blue-900 font-bold focus:outline-none cursor-pointer py-0.5 text-[11px]"
                 title="Select Language"
               >
                 {SUPPORTED_LANGUAGES.map((lang) => (
@@ -157,9 +171,9 @@ export const ChatInput: React.FC<ChatInputProps> = ({
               <button
                 type="button"
                 onClick={() => onActionClick('help')}
-                className="px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 font-medium transition-colors cursor-pointer flex items-center gap-1 flex-shrink-0 text-[11px]"
+                className="px-2.5 py-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200/80 font-medium transition-colors cursor-pointer flex items-center gap-1 flex-shrink-0 text-[11px]"
               >
-                <HelpCircle className="w-3 h-3 text-emerald-600" />
+                <HelpCircle className="w-3 h-3 text-blue-600" />
                 <span>Help Me</span>
               </button>
 
@@ -175,7 +189,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
               <button
                 type="button"
                 onClick={() => onActionClick('run_task')}
-                className="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium transition-colors cursor-pointer flex items-center gap-1 flex-shrink-0 text-[11px] shadow-2xs"
+                className="px-2.5 py-1 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors cursor-pointer flex items-center gap-1 flex-shrink-0 text-[11px] shadow-2xs"
               >
                 <Sparkles className="w-3 h-3" />
                 <span>Run Task</span>
@@ -205,7 +219,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
       {/* Main Input Form Container */}
       <form onSubmit={handleSubmit} className="relative w-full max-w-full min-w-0">
-        <div className="relative flex flex-col bg-white border border-slate-300 focus-within:border-emerald-500 focus-within:ring-3 focus-within:ring-emerald-500/15 rounded-2xl p-2 shadow-xs transition-all w-full min-w-0">
+        <div className="relative flex flex-col bg-white border border-slate-300 focus-within:border-blue-500 focus-within:ring-3 focus-within:ring-blue-500/15 rounded-2xl p-2 shadow-xs transition-all w-full min-w-0">
           
           {/* Image Thumbnail Preview if Attached */}
           {imagePreview && (
@@ -287,6 +301,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             </label>
             {approvalError && <span role="alert" className="text-[11px] text-amber-700">{approvalError}</span>}
           </div>
+
+          {attachmentError && <p role="alert" className="mt-1 text-xs text-rose-700">{attachmentError}</p>}
 
           {/* Voice controls are on their own row and never compete with Send. */}
           {(speechSupported || onVoiceAssistantToggle) && (
