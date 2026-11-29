@@ -459,6 +459,9 @@ export const AutoPilotCenter: React.FC<{
 
   return (
     <div className="flex-1 flex flex-col h-full max-w-5xl w-full mx-auto p-2.5 sm:p-4 overflow-y-auto min-w-0">
+      <div className="mb-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
+        <strong>Execution status:</strong> Scheduled jobs currently support project-status checks and approval-gated research. The multi-platform media-generation and auto-post executor is not connected yet; workflow definitions can be saved, but running them will report NOT CONNECTED rather than simulate a completed job. Every external publish still requires human approval.
+      </div>
       <ScheduleManager />
       {/* Top Banner */}
       <div className="bg-white border border-blue-100 rounded-2xl p-4 sm:p-5 shadow-2xs mb-4 min-w-0">
@@ -471,7 +474,7 @@ export const AutoPilotCenter: React.FC<{
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 truncate">Auto Pilot & Trigger Center</h2>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold border border-blue-200 flex-shrink-0">
-                  {workflows.filter(w => w.enabled).length} Active Workflows
+                  {workflows.filter(w => w.enabled).length} Enabled Workflow Configs
                 </span>
               </div>
               <p className="text-xs text-slate-500 truncate">
@@ -522,8 +525,8 @@ export const AutoPilotCenter: React.FC<{
               <Plus className="w-4 h-4" />
               <span>+ Add Auto Pilot</span>
             </button>
-            <button type="button" onClick={prepareScheduledContent} disabled={!safetyControlsEnabled||isPreparingContent} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-800 border border-blue-200 text-xs font-semibold disabled:opacity-50" title="Prepare 09:00 and 21:00 IST YouTube content drafts">
-              <Sparkles className="w-3.5 h-3.5" /><span>{isPreparingContent?'Preparing...':'Prepare Satire Pipeline'}</span>
+            <button type="button" onClick={prepareScheduledContent} disabled={!safetyControlsEnabled||isPreparingContent} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-800 border border-blue-200 text-xs font-semibold disabled:opacity-50" title="Prepare a content draft for review">
+              <Sparkles className="w-3.5 h-3.5" /><span>{isPreparingContent?'Preparing...':'Prepare Content Draft'}</span>
             </button>
             <button
               type="button"
