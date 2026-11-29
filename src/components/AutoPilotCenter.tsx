@@ -475,7 +475,7 @@ export const AutoPilotCenter: React.FC<{
                 </span>
               </div>
               <p className="text-xs text-slate-500 truncate">
-                Configure workflows and the YouTube satire pipeline scheduled for 09:00 and 21:00 IST, with approval-gated n8n handoff
+                Configure recurring workflows; provider execution and social publishing are separately verified and remain approval-gated
               </p>
             </div>
           </div>
