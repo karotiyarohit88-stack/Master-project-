@@ -22,6 +22,7 @@ export const VoiceStudioCenter: React.FC = () => {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
   const [testApproved, setTestApproved] = useState(false);
+  const [synthesisApproved, setSynthesisApproved] = useState(false);
 
   const fetchStatus = async () => {
     try {
@@ -43,7 +44,8 @@ export const VoiceStudioCenter: React.FC = () => {
   }, []);
 
   const handleSynthesize = async () => {
-    if (!testText.trim()) return;
+    if (!synthesisApproved) { setStatusMessage({ type: 'error', text: 'Approve this one voice generation request first. Provider usage may incur charges.' }); return; }
+    if (!testText.trim()) { setSynthesisApproved(false); return; }
     setIsSynthesizing(true);
     setStatusMessage(null);
 
@@ -53,7 +55,8 @@ export const VoiceStudioCenter: React.FC = () => {
         headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
         body: JSON.stringify({
           text: testText.trim(),
-          voiceId: selectedVoiceId
+          voiceId: selectedVoiceId,
+          paidApiApproved: true
         })
       });
 
@@ -73,6 +76,7 @@ export const VoiceStudioCenter: React.FC = () => {
       setStatusMessage({ type: 'error', text: e?.message || 'Synthesis network disruption.' });
     } finally {
       setIsSynthesizing(false);
+      setSynthesisApproved(false);
     }
   };
 
@@ -221,6 +225,10 @@ export const VoiceStudioCenter: React.FC = () => {
                 {testText.length} characters • ~{Math.round(testText.split(' ').length / 2.5)}s duration
               </span>
 
+              <label className="flex items-center gap-2 text-[10px] font-semibold text-amber-900">
+                <input type="checkbox" checked={synthesisApproved} onChange={e => setSynthesisApproved(e.target.checked)} />
+                Approve one voice generation (may incur charges)
+              </label>
               <button
                 type="button"
                 onClick={handleSynthesize}
