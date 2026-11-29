@@ -3143,6 +3143,9 @@ app.post('/api/research', requireOwnerForSecrets, createRateLimitMiddleware({ wi
 
 // POST /api/video/generate-script: Use Gemini to generate video script with scenes
 app.post('/api/video/generate-script', async (req: Request, res: Response) => {
+  if (req.body?.paidApiApproved !== true) {
+    return res.status(428).json({ error: 'Explicit approval is required for each media provider request. Provider usage may incur charges.', code: 'PAID_API_APPROVAL_REQUIRED' });
+  }
   const { topic, duration = 30, language = 'English', aspectRatio = '9:16' } = req.body;
 
   if (!topic) {
@@ -3202,6 +3205,9 @@ Ensure high energy, crisp pacing, and professional technical accuracy.`;
 
 // POST /api/video/generate-voice: Voice audio through ElevenLabs or TTS
 app.post('/api/video/generate-voice', async (req: Request, res: Response) => {
+  if (req.body?.paidApiApproved !== true) {
+    return res.status(428).json({ error: 'Explicit approval is required for each media provider request. Provider usage may incur charges.', code: 'PAID_API_APPROVAL_REQUIRED' });
+  }
   const { text, voiceId } = req.body;
 
   if (!text) {
@@ -3257,6 +3263,9 @@ app.post('/api/video/generate-voice', async (req: Request, res: Response) => {
 
 // POST /api/video/render: Submit script and assets to configured Video Provider Adapter
 app.post('/api/video/render', async (req: Request, res: Response) => {
+  if (req.body?.paidApiApproved !== true) {
+    return res.status(428).json({ error: 'Explicit approval is required for each media provider request. Provider usage may incur charges.', code: 'PAID_API_APPROVAL_REQUIRED' });
+  }
   const { topic, script, language = 'English', duration = 30, aspectRatio = '9:16', voiceId = 'Rachel', scenes = [] } = req.body;
 
   if (!topic || !script) {
