@@ -5,7 +5,7 @@ import { SUPPORTED_LANGUAGES } from '../types';
 interface ChatInputProps {
   input: string;
   setInput: (value: string) => void;
-  onSend: (text: string, imageAttachment?: string) => void;
+  onSend: (text: string, imageAttachment?: string, paidApiApproved?: boolean) => void;
   isLoading: boolean;
   disabled?: boolean;
   sendOnEnter?: boolean;
@@ -32,6 +32,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [paidApiApproved, setPaidApiApproved] = useState(false);
+  const [approvalError, setApprovalError] = useState('');
   const [isListening, setIsListening] = useState<boolean>(false);
   const [speechSupported, setSpeechSupported] = useState<boolean>(false);
   const recognitionRef = useRef<any>(null);
@@ -111,7 +113,10 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if ((!input.trim() && !imagePreview) || isLoading || disabled) return;
-    onSend(input, imagePreview || undefined);
+    if (!paidApiApproved) { setApprovalError('Approve this one Gemini request before sending. It may incur API usage charges.'); return; }
+    onSend(input, imagePreview || undefined, true);
+    setPaidApiApproved(false);
+    setApprovalError('');
     setImagePreview(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -273,6 +278,14 @@ export const ChatInput: React.FC<ChatInputProps> = ({
                 ? <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                 : <ArrowUp className="h-6 w-6 stroke-[2.5]" />}
             </button>
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+            <label className="flex min-h-9 items-center gap-2 text-[11px] font-medium text-slate-600">
+              <input type="checkbox" checked={paidApiApproved} onChange={event => { setPaidApiApproved(event.target.checked); setApprovalError(''); }} />
+              Approve this one Gemini chat / Vision request (may incur charges)
+            </label>
+            {approvalError && <span role="alert" className="text-[11px] text-amber-700">{approvalError}</span>}
           </div>
 
           {/* Voice controls are on their own row and never compete with Send. */}
