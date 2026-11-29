@@ -34,7 +34,6 @@ import { ConversationDrawer } from './components/ConversationDrawer';
 import { TestingGuideModal } from './components/TestingGuideModal';
 import { SettingsModal } from './components/SettingsModal';
 import { TaskWorkflowModal, WorkflowStepItem } from './components/TaskWorkflowModal';
-import { generateSandboxSimulation } from './utils/fallbackAgent';
 
 // New Module Centers
 import { HomeDashboard } from './components/HomeDashboard';
@@ -57,6 +56,22 @@ import { CameraMediaStudio } from './components/CameraMediaStudio';
 const STORAGE_KEY = 'master_project_ai_agent_sessions_v1';
 const ACTIVE_SESSION_KEY = 'master_project_ai_agent_active_v1';
 const SETTINGS_KEY = 'master_project_ai_agent_settings_v1';
+
+async function readApiJson(response: Response): Promise<any> {
+  const contentType = response.headers.get('content-type') || '';
+  const rawBody = await response.text();
+  if (!contentType.toLowerCase().includes('application/json')) {
+    const detail = response.status === 404
+      ? 'The chat API route was not found. The server may be serving the web page instead of the API.'
+      : 'The server returned a non-JSON response. Check the API route and server logs.';
+    throw new Error(`${detail} (HTTP ${response.status})`);
+  }
+  try {
+    return rawBody ? JSON.parse(rawBody) : {};
+  } catch {
+    throw new Error(`The chat API returned invalid JSON (HTTP ${response.status}). Please retry.`);
+  }
+}
 
 const DEFAULT_SETTINGS: AppSettings = {
   sendOnEnter: true,
@@ -490,6 +505,7 @@ I am your central AI assistant and command center. You can manage engineering ta
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
         body: JSON.stringify({
           prompt: trimmed || 'Please analyze the attached image.',
@@ -504,7 +520,7 @@ I am your central AI assistant and command center. You can manage engineering ta
         })
       });
 
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       // Check if risky action detected -> Waiting for Approval
       if (data.status === 'waiting_approval') {
@@ -541,40 +557,7 @@ I am your central AI assistant and command center. You can manage engineering ta
 
       // Check if standard error occurred
       if (!response.ok || data.error) {
-        if (data.canUseFallback) {
-          setCurrentTaskStatus('Running');
-          await new Promise(r => setTimeout(r, 300));
-          
-          const cat: AICategory = data.category || 'programming';
-          const fallbackContent = generateSandboxSimulation(trimmed, cat);
-
-          const fallbackMessage: ChatMessageItem = {
-            id: assistantMessageId,
-            role: 'assistant',
-            content: `${fallbackContent}\n\n> ℹ️ **Prototype Engine Notice:** Active Gemini API response via sandbox simulation. Full server-side proxy active.`,
-            timestamp: new Date().toISOString(),
-            category: cat,
-            status: 'Completed',
-            integrationNote: trimmed.toLowerCase().includes('search') 
-              ? 'Web Search Integration: Simulated in Phase 1 (live search index not connected)' 
-              : undefined
-          };
-
-          setCurrentTaskStatus('Completed');
-          setConversations(prev => prev.map(conv => {
-            if (conv.id === activeSessionId) {
-              return {
-                ...conv,
-                updatedAt: new Date().toISOString(),
-                messages: [...conv.messages, fallbackMessage]
-              };
-            }
-            return conv;
-          }));
-
-          setIsLoading(false);
-          return;
-        }
+        // Provider failures stay visible; never replace a failed AI call with a fabricated answer.
 
         // Show exact error and troubleshooting steps
         setCurrentTaskStatus('Failed');
@@ -611,18 +594,13 @@ I am your central AI assistant and command center. You can manage engineering ta
       setCurrentTaskStatus('Running');
       await new Promise(r => setTimeout(r, 300));
 
-      const isSearchPrompt = trimmed.toLowerCase().includes('search');
-
       const successMessage: ChatMessageItem = {
         id: assistantMessageId,
         role: 'assistant',
         content: data.agentResponse || 'Task completed.',
         timestamp: new Date().toISOString(),
         category: data.category || 'general',
-        status: 'Completed',
-        integrationNote: isSearchPrompt
-          ? 'Live Web Search: Simulated knowledge response (external search crawler not connected in Phase 1)'
-          : undefined
+        status: 'Completed'
       };
 
       setCurrentTaskStatus('Completed');
