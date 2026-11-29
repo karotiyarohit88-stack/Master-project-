@@ -74,7 +74,8 @@ export const ConnectionsCenter: React.FC = () => {
     tiktok: true,
     x: true,
     instagram: true,
-    linkedin: false
+    linkedin: false,
+    facebook: false
   });
 
   const [sheetIdInput, setSheetIdInput] = useState<string>('');
@@ -872,7 +873,7 @@ export const ConnectionsCenter: React.FC = () => {
             </div>
           </div>
 
-          {/* 5. Social Publishing Integrations */}
+          {/* 5. Social Publishing Webhook */}
           <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5 min-w-0">
             <div className="flex items-center justify-between min-w-0">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -881,16 +882,16 @@ export const ConnectionsCenter: React.FC = () => {
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-xs sm:text-sm font-bold text-slate-900 truncate">5. Social Publishing Integrations</h3>
-                  <p className="text-[10px] text-slate-500 truncate">Social platform publishing adapters</p>
+                  <p className="text-[10px] text-slate-500 truncate">Generic webhook targets; native OAuth adapters are not verified</p>
                 </div>
               </div>
               <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold flex-shrink-0">
-                Ready
+                {connections?.publishing.configured ? 'Configured · Test needed' : 'Not configured'}
               </span>
             </div>
 
             <div className="space-y-2 text-xs">
-              <label className="font-semibold text-slate-700 block">Active Target Channels</label>
+              <label className="font-semibold text-slate-700 block">Webhook Target Channels (not native connection status)</label>
               <div className="grid grid-cols-2 gap-2">
                 {Object.entries(platforms).map(([platform, enabled]) => (
                   <label key={platform} className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
@@ -900,7 +901,7 @@ export const ConnectionsCenter: React.FC = () => {
                       onChange={(e) => setPlatforms({ ...platforms, [platform]: e.target.checked })}
                       className="accent-blue-600 rounded"
                     />
-                    <span className="capitalize font-medium text-slate-800">{platform}</span>
+                    <span className="capitalize font-medium text-slate-800">{platform === 'facebook' ? 'Facebook · adapter unavailable' : platform}</span>
                   </label>
                 ))}
               </div>
