@@ -2377,7 +2377,6 @@ ${generatedProposal.intendedChanges.map(c => `- ${c}`).join('\n')}
       codeProposal: generatedProposal,
       isRiskyAction: false,
       agentResponse: replyText,
-      webSearch: { status: webSearchStatus, resultCount: webSearchResultCount }
     });
   }
 
@@ -2628,6 +2627,7 @@ ${isConsequential ? '#### 3. Safety Authorization:\nThis operation is consequent
       taskCard: generatedTaskCard,
       isRiskyAction: false,
       agentResponse: replyText,
+      webSearch: { status: webSearchStatus, resultCount: webSearchResultCount }
     });
   } catch (error: any) {
     const errorCode = typeof error?.code === 'string' ? error.code.slice(0, 48) : 'CHAT_REQUEST_FAILED';
@@ -2969,7 +2969,7 @@ app.post('/api/research', requireOwnerForSecrets, createRateLimitMiddleware({ wi
     });
   }
   recordAudit({
-    category: 'ai',
+    category: 'chat',
     action: 'Owner approved one RAG and Live Search API request',
     status: 'info',
     details: `Owner-approved research request received (${prompt.length} characters); no external publishing action was authorized.`
