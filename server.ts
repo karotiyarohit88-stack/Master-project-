@@ -1690,11 +1690,18 @@ app.post('/api/connections/save', requireOwnerForSecrets, authGuards.requireCsrf
 });
 
 // POST /api/connections/test: Safely test connection reachability
-app.post('/api/connections/test', requireOwnerForSecrets, async (req: Request, res: Response) => {
+app.post('/api/connections/test', requireOwnerForSecrets, authGuards.requireCsrf, async (req: Request, res: Response) => {
   const { provider } = req.body;
 
   if (!provider) {
     return res.status(400).json({ error: 'Provider is required.' });
+  }
+  if (req.body?.paidApiApproved !== true) {
+    return res.status(428).json({
+      success: false,
+      code: 'PROVIDER_TEST_APPROVAL_REQUIRED',
+      message: 'Explicit approval is required for each provider test request. Some tests may incur API usage charges or contact an external service.'
+    });
   }
 
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
@@ -2014,7 +2021,7 @@ app.get('/api/registry', (req: Request, res: Response) => {
 });
 
 // POST /api/registry/test-connection: update status only after a provider-specific live check.
-app.post('/api/registry/test-connection', requireOwnerForSecrets, async (req: Request, res: Response) => {
+app.post('/api/registry/test-connection', requireOwnerForSecrets, authGuards.requireCsrf, async (req: Request, res: Response) => {
   const { id, type } = req.body || {};
   if (typeof id !== 'string' || !id) return res.status(400).json({ error: 'Item ID is required.' });
 
@@ -2105,7 +2112,7 @@ app.post('/api/registry/test-connection', requireOwnerForSecrets, async (req: Re
 });
 
 // POST /api/registry/update: Update item status or config in capability registry
-app.post('/api/registry/update', requireOwnerForSecrets, (req: Request, res: Response) => {
+app.post('/api/registry/update', requireOwnerForSecrets, authGuards.requireCsrf, (req: Request, res: Response) => {
   const { id, status, requiredScopes } = req.body;
   if (!id || !status) {
     return res.status(400).json({ error: 'ID and status are required.' });
