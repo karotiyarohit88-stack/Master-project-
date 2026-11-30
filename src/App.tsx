@@ -54,6 +54,7 @@ import { WorkerAgentsCenter } from './components/WorkerAgentsCenter';
 import { AAKSHWorkspaceCenter } from './components/AAKSHWorkspaceCenter';
 import { FloatingChatWidget } from './components/FloatingChatWidget';
 import { CameraMediaStudio } from './components/CameraMediaStudio';
+import { AIVideoCallCenter } from './components/AIVideoCallCenter';
 
 const STORAGE_KEY = 'master_project_ai_agent_sessions_v1';
 const ACTIVE_SESSION_KEY = 'master_project_ai_agent_active_v1';
@@ -1022,6 +1023,8 @@ I am your central AI assistant and command center. You can manage engineering ta
         {activeView === 'voice' && <VoiceStudioCenter />}
 
         {activeView === 'camera' && <CameraMediaStudio onAnalyze={(image) => handleSendMessage('Please analyze this live camera snapshot and explain what is visible.', image)} />}
+
+        {activeView === 'videoCall' && <AIVideoCallCenter messages={currentMessages} onSendMessage={(text) => handleSendMessage(text)} isLoading={isLoading} settings={settings} />}
 
         {/* VIEW 6: Publishing Queue & Approvals */}
         {activeView === 'publishing' && <PublishingCenter />}
