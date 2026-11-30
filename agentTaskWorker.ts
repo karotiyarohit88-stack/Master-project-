@@ -12,6 +12,7 @@ export type LeasedAgentTask = {
   id: string;
   tenant_id: string;
   owner_id: string;
+  tenant_owner_id: string;
   task_type: string;
   original_prompt: string;
   normalized_task: string | null;
@@ -84,45 +85,71 @@ export async function claimNextAgentTask(
         [task.id, task.tenant_id, task.owner_id, 'Worker lease expired after the maximum attempt count.', JSON.stringify({ attempts: task.attempts })]
       );
     }
-    const result = await client.query(
-      `WITH candidate AS (
-         SELECT id
-           FROM agent_tasks
-          WHERE tenant_id IS NOT NULL
-            -- Missing or active emergency-halt state makes the task ineligible.
-            AND EXISTS (
-              SELECT 1
-                FROM owner_emergency_halt halt
-               WHERE halt.owner_id = agent_tasks.owner_id
-                 AND halt.halted = FALSE
-            )
-            AND task_type = ANY($3::text[])
-            AND available_at <= NOW()
-            AND attempts < max_attempts
-            AND (requires_approval = FALSE OR (approved_by IS NOT NULL AND approved_at IS NOT NULL))
+    // Lock a bounded batch of candidate tasks, then check each tenant Owner's
+    // halt state under that Owner's RLS context before leasing any task.
+    const candidates = await client.query(
+      \`WITH candidate AS (
+         SELECT task.id, task.tenant_id, task.owner_id,
+                tenant.owner_user_id AS tenant_owner_id
+           FROM agent_tasks task
+           JOIN app_tenants tenant ON tenant.id = task.tenant_id
+          WHERE task.tenant_id IS NOT NULL
+            AND task.task_type = ANY($1::text[])
+            AND task.available_at <= NOW()
+            AND task.attempts < task.max_attempts
+            AND (task.requires_approval = FALSE OR (task.approved_by IS NOT NULL AND task.approved_at IS NOT NULL))
             AND (
-              status IN ('queued', 'retry_wait')
-              OR (status = 'running' AND lease_expires_at <= NOW())
+              task.status IN ('queued', 'retry_wait')
+              OR (task.status = 'running' AND task.lease_expires_at <= NOW())
             )
-          ORDER BY priority ASC, available_at ASC, created_at ASC
-          FOR UPDATE SKIP LOCKED
-          LIMIT 1
+          ORDER BY task.priority ASC, task.available_at ASC, task.created_at ASC
+          FOR UPDATE OF task SKIP LOCKED
+          LIMIT 32
        )
-       UPDATE agent_tasks task
-          SET status = 'running',
-              attempts = task.attempts + 1,
-              lease_owner = $1,
-              lease_expires_at = NOW() + make_interval(secs => $2),
-              started_at = COALESCE(task.started_at, NOW()),
-              updated_at = NOW()
-         FROM candidate
-        WHERE task.id = candidate.id AND task.tenant_id IS NOT NULL
-       RETURNING task.id, task.tenant_id, task.owner_id, task.task_type,
-                 task.original_prompt, task.normalized_task, task.payload,
-                 task.attempts, task.max_attempts, task.lease_owner, task.lease_expires_at`,
-      [workerId, leaseSeconds, taskTypes]
+       SELECT id, tenant_id, owner_id, tenant_owner_id FROM candidate\`,
+      [taskTypes]
     );
-    const task = result.rows[0] as LeasedAgentTask | undefined;
+
+    let task: LeasedAgentTask | undefined;
+    for (const candidate of candidates.rows) {
+      const tenantOwnerId = String(candidate.tenant_owner_id || '');
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(tenantOwnerId)) {
+        continue;
+      }
+
+      // owner_emergency_halt has FORCE ROW LEVEL SECURITY. Set the tenant
+      // Owner context before reading it; missing state fails closed.
+      await client.query("SELECT set_config('app.owner_id', $1, true)", [tenantOwnerId]);
+      const halt = await client.query(
+        'SELECT halted FROM owner_emergency_halt WHERE owner_id = $1 LIMIT 1',
+        [tenantOwnerId]
+      );
+      if (!halt.rows[0] || halt.rows[0].halted !== false) continue;
+
+      const claimed = await client.query(
+        \`UPDATE agent_tasks task
+            SET status = 'running',
+                attempts = task.attempts + 1,
+                lease_owner = $1,
+                lease_expires_at = NOW() + make_interval(secs => $2),
+                started_at = COALESCE(task.started_at, NOW()),
+                updated_at = NOW()
+          WHERE task.id = $3
+            AND task.tenant_id = $4
+            AND task.status IN ('queued', 'retry_wait', 'running')
+            AND task.available_at <= NOW()
+            AND task.attempts < task.max_attempts
+          RETURNING task.id, task.tenant_id, task.owner_id, task.task_type,
+                    task.original_prompt, task.normalized_task, task.payload,
+                    task.attempts, task.max_attempts, task.lease_owner,
+                    task.lease_expires_at\`,
+        [workerId, leaseSeconds, candidate.id, candidate.tenant_id]
+      );
+      if (claimed.rows[0]) {
+        task = { ...claimed.rows[0], tenant_owner_id: tenantOwnerId } as LeasedAgentTask;
+        break;
+      }
+    }
     if (!task) {
       await client.query('COMMIT');
       return null;
