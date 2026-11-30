@@ -59,9 +59,9 @@ test('emergency halt middleware blocks agent execution and fails closed, while r
   async function call(halted: boolean, hasState: boolean, method: 'POST' | 'GET', route: string) {
     const pool: EmergencyHaltDbPool = {
       connect: async () => ({
-        query: async (sql: string) => {
+        query: async (sql: string, values: unknown[] = []) => {
           if (sql.startsWith('SELECT owner_id')) {
-            return { rows: hasState ? [{ owner_id: OWNER, halted, reason: halted ? 'incident' : '', updated_by: OWNER, updated_at: new Date().toISOString() }] : [] };
+            return { rows: hasState && values[0] === OWNER ? [{ owner_id: OWNER, halted, reason: halted ? 'incident' : '', updated_by: OWNER, updated_at: new Date().toISOString() }] : [] };
           }
           return { rows: [] };
         },
@@ -70,7 +70,8 @@ test('emergency halt middleware blocks agent execution and fails closed, while r
     };
     const app = express();
     app.use('/api', (req, res, next) => {
-      res.locals.authSession = { id: OWNER };
+      res.locals.authSession = { id: OTHER };
+      res.locals.tenantContext = { ownerId: OWNER };
       next();
     }, createOwnerEmergencyHaltMiddleware(pool));
     app.post('/api/chat', (_req, res) => res.sendStatus(204));
