@@ -36,7 +36,8 @@ export type AppView =
   | 'aaksh'
   | 'camera'
   | 'command'
-  | 'monitor';
+  | 'monitor'
+  | 'videoCall';
 
 export type RequestClassification = 
   | 'question'
