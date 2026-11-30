@@ -34,7 +34,9 @@ export type AppView =
   | 'settings'
   | 'analytics'
   | 'aaksh'
-  | 'camera';
+  | 'camera'
+  | 'command'
+  | 'monitor';
 
 export type RequestClassification = 
   | 'question'
@@ -131,6 +133,15 @@ export interface ServerHealth {
   model: string;
   sandboxMode: string;
   activeConnectors: Record<string, string>;
+  backend?: { status: 'online' | 'offline'; checkedAt?: string };
+  ai?: {
+    provider: string;
+    model: string;
+    configured: boolean;
+    status: 'configured' | 'not_configured' | 'online' | 'offline';
+    liveInferenceTest: 'not_run' | 'passed' | 'failed';
+    note?: string;
+  };
 }
 
 export interface AppSettings {
