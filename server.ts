@@ -1351,6 +1351,7 @@ app.get('/api/system-doctor', requireOwnerForSecrets, async (_req: Request, res:
     '20261119_004_owner_emergency_halt.sql',
     '20261119_005_owner_tenant_secrets.sql',
     '20261119_006_tenant_knowledge_documents.sql',
+    '20261125_001_agent_schedules.sql',
     '20261126_001_ai_conversation_memory.sql'
   ];
   const report = evaluateSystemDoctor({
