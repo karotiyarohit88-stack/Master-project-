@@ -167,11 +167,11 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => onSelectView(tab.id)}
                 className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex-shrink-0 min-h-[34px] ${
                   isActive
-                    ? 'bg-emerald-600 text-white shadow-2xs font-bold'
-                    : 'text-slate-600 hover:text-emerald-900 hover:bg-emerald-50/70 bg-slate-50 border border-slate-200/70'
+                    ? 'bg-blue-700 text-white shadow-2xs font-bold'
+                    : 'text-slate-600 hover:text-blue-900 hover:bg-blue-50/70 bg-slate-50 border border-slate-200/70'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-emerald-700'}`} />
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-blue-700'}`} />
                 <span>{translateUi(tab.label, language)}</span>
               </button>
             );
