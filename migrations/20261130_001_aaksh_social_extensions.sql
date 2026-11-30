@@ -24,8 +24,7 @@ CREATE TABLE IF NOT EXISTS aaksh_social_stories (
   CONSTRAINT aaksh_social_stories_id_tenant_unique UNIQUE (id, tenant_id)
 );
 CREATE INDEX IF NOT EXISTS aaksh_social_stories_active_idx
-  ON aaksh_social_stories (tenant_id, expires_at DESC)
-  WHERE expires_at > NOW();
+  ON aaksh_social_stories (tenant_id, expires_at DESC);
 
 CREATE TABLE IF NOT EXISTS aaksh_social_reels (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
