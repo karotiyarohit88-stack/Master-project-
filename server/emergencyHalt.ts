@@ -58,22 +58,22 @@ export function createOwnerEmergencyHaltMiddleware(poolOverride?: EmergencyHaltD
   return async (req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) => {
     if (req.path === '/emergency-halt' || req.path === '/health' || req.path === '/system-doctor' || req.path === '/database/status') return next();
     const executionRoute = (req.method === 'POST' && [
-      /^\\/chat$/,
-      /^\\/research$/,
-      /^\\/automation\\/trigger$/,
-      /^\\/worker-agents\\/delegate$/,
-      /^\\/video\\/(generate-script|generate-voice|render)$/,
-      /^\\/autopilot\\/trigger\\/manual$/,
-      /^\\/autopilot\\/webhook\\//,
-      /^\\/autopilot\\/content-pipeline\\/prepare$/,
-      /^\\/autopilot\\/workflows\\/[^/]+\\/run$/,
-      /^\\/autopilot\\/executions\\/[^/]+\\/retry$/,
-      /^\\/publishing\\/(prepare|publish)$/,
-      /^\\/github\\/commit$/,
-      /^\\/project\\/apply-proposal$/,
-      /^\\/sheets\\/sync$/
+      /^\/chat$/,
+      /^\/research$/,
+      /^\/automation\/trigger$/,
+      /^\/worker-agents\/delegate$/,
+      /^\/video\/(generate-script|generate-voice|render)$/,
+      /^\/autopilot\/trigger\/manual$/,
+      /^\/autopilot\/webhook\//,
+      /^\/autopilot\/content-pipeline\/prepare$/,
+      /^\/autopilot\/workflows\/[^/]+\/run$/,
+      /^\/autopilot\/executions\/[^/]+\/retry$/,
+      /^\/publishing\/(prepare|publish)$/,
+      /^\/github\/commit$/,
+      /^\/project\/apply-proposal$/,
+      /^\/sheets\/sync$/
     ].some(pattern => pattern.test(req.path))) ||
-    (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && /^\\/tasks(?:\\/|$)/.test(req.path));
+    (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && /^\/tasks(?:\/|$)/.test(req.path));
     if (!executionRoute) return next();
     const ownerId = (res.locals.authSession as { id?: string } | undefined)?.id || '';
     try {
