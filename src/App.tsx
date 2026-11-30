@@ -1011,6 +1011,7 @@ I am your central AI assistant and command center. You can manage engineering ta
           <AutoPilotCenter
             voiceAssistantEnabled={Boolean(settings.voiceAssistantEnabled && settings.safetyControlsEnabled)}
             safetyControlsEnabled={Boolean(settings.safetyControlsEnabled)}
+            voiceLanguage={settings.selectedLanguage || 'auto'}
           />
         )}
 
