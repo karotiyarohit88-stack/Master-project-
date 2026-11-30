@@ -133,13 +133,13 @@ export interface ServerHealth {
   model: string;
   sandboxMode: string;
   activeConnectors: Record<string, string>;
-  backend?: { status: 'online' | 'offline'; checkedAt?: string };
+  backend?: { status: 'online' | 'offline' | 'blocked'; checkedAt?: string };
   ai?: {
     provider: string;
     model: string;
     configured: boolean;
     status: 'configured' | 'not_configured' | 'online' | 'offline';
-    liveInferenceTest: 'not_run' | 'passed' | 'failed';
+    liveConnectivityCheck: 'not_run' | 'passed' | 'failed';
     note?: string;
   };
 }
