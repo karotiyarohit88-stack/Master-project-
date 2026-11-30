@@ -135,8 +135,12 @@ export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; 
 
       <aside className="min-w-0 space-y-4">
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h3 className="font-semibold text-slate-900">Workspace connections</h3>
-          <p className="mt-1 text-xs leading-5 text-slate-500">Follow members in your current tenant. Friend requests and live presence are not enabled in the current backend yet.</p>
+          <div className="flex items-center justify-between"><h3 className="font-semibold text-slate-900">Friend requests</h3><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-500">Not connected</span></div>
+          <p className="mt-2 text-xs leading-5 text-slate-500">Friend-request inbox is not available in the current tenant API. Follow and unfollow are available below.</p>
+        </section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between"><h3 className="font-semibold text-slate-900">Active users</h3><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-500">Presence unavailable</span></div>
+          <p className="mt-2 text-xs leading-5 text-slate-500">The app does not yet track live online presence, so no members are falsely shown as active.</p>
           <button type="button" onClick={() => onSelectView('videoCall')} className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-3 text-xs font-semibold text-white"><Video className="h-4 w-4"/>Start AI Video Call</button>
         </section>
         <SocialExtensionsPanel />
