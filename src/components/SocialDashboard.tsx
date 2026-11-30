@@ -6,7 +6,7 @@ import { SocialExtensionsPanel } from './SocialExtensionsPanel';
 type FeedPost = { id: string; userId: string; text: string; likes: number; commentsCount: number; likedByMe: boolean; createdAt: string };
 type FeedComment = { id: string; userId: string; text: string; createdAt: string };
 
-export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; serverHealth: ServerHealth | null }> = ({ onSelectView, serverHealth }) => {
+export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; onOpenSettings: () => void; serverHealth: ServerHealth | null }> = ({ onSelectView, onOpenSettings, serverHealth }) => {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(true);
@@ -99,8 +99,8 @@ export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; 
             { label: 'Camera Studio', icon: Camera, view: 'camera' as AppView },
             { label: 'Analytics', icon: BarChart3, view: 'analytics' as AppView },
             { label: 'Voice Studio', icon: Mic, view: 'voice' as AppView },
-            { label: 'Settings', icon: Settings, view: 'settings' as AppView }
-          ].map(item => { const Icon = item.icon; return <button key={item.view} type="button" onClick={() => onSelectView(item.view)} className={'mb-1 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors ' + (item.view === 'home' ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-50 hover:text-blue-800')}><Icon className="h-4 w-4"/>{item.label}</button>; })}
+            { label: 'Settings', icon: Settings, action: onOpenSettings }
+          ].map(item => { const Icon = item.icon; return <button key={item.view} type="button" onClick={() => item.action ? item.action() : onSelectView(item.view)} className={'mb-1 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors ' + (item.label === 'Social Feed' ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-50 hover:text-blue-800')}><Icon className="h-4 w-4"/>{item.label}</button>; })}
           <div className="mt-3 border-t border-slate-100 pt-3"><p className="px-2 text-[10px] leading-4 text-slate-400">Workspace-scoped feed and tools. Dashboard switching is available from your profile menu.</p></div>
         </section>
       </aside>
