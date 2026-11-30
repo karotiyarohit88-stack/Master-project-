@@ -40,14 +40,17 @@ test('worker claims only approved, non-null-tenant tasks with atomic SKIP LOCKED
   const claim = db.queries.find(x => /WITH candidate AS/.test(x.sql));
   assert.ok(claim);
   assert.match(claim!.sql, /tenant_id IS NOT NULL/);
-  assert.match(claim!.sql, /FROM owner_emergency_halt halt/);
-  assert.match(claim!.sql, /halt\.owner_id = agent_tasks\.owner_id/);
-  assert.match(claim!.sql, /halt\.halted = FALSE/);
-  assert.match(claim!.sql, /FOR UPDATE SKIP LOCKED/);
-  assert.match(claim!.sql, /approved_by IS NOT NULL AND approved_at IS NOT NULL/);
-  assert.equal(claim!.values[0], 'worker-a');
-  assert.equal(claim!.values[1], 120);
-  assert.deepEqual(claim!.values[2], ['read_only']);
+  assert.match(claim!.sql, /JOIN app_tenants tenant ON tenant\.id = task\.tenant_id/);
+  assert.match(claim!.sql, /FOR UPDATE OF task SKIP LOCKED/);
+  assert.match(claim!.sql, /approved_by IS NOT NULL AND task\.approved_at IS NOT NULL/);
+  assert.deepEqual(claim!.values, [['read_only']]);
+  assert.ok(db.queries.some(x => /set_config\('app\.owner_id'/.test(x.sql)));
+  const haltCheck = db.queries.find(x => /SELECT halted FROM owner_emergency_halt/.test(x.sql));
+  assert.ok(haltCheck);
+  assert.deepEqual(haltCheck!.values, ['11111111-1111-4111-8111-111111111111']);
+  const lease = db.queries.find(x => /UPDATE agent_tasks/.test(x.sql) && /lease_owner = \$1/.test(x.sql));
+  assert.ok(lease);
+  assert.deepEqual(lease!.values, ['worker-a', 120, TASK_ID, TENANT_ID]);
   assert.ok(db.queries.some(x => /INSERT INTO agent_task_events/.test(x.sql)));
 });
 
