@@ -4,7 +4,6 @@ export type NotAppliedProposal = {
   validationResult?: string;
   appliedAt?: string;
   testedAt?: string;
-  [key: string]: unknown;
 };
 
 /**
@@ -12,7 +11,7 @@ export type NotAppliedProposal = {
  * executor. It deliberately does not run repository-wide lint and call that
  * proposal validation.
  */
-export function markProposalNotApplied<T extends NotAppliedProposal>(proposal: T) {
+export function markProposalNotApplied(proposal: NotAppliedProposal) {
   proposal.status = 'not_applied';
   proposal.validationResult = 'Not run: no proposal-specific validator or patch executor is configured.';
   delete proposal.appliedAt;
