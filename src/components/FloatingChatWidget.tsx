@@ -64,6 +64,8 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
+  const onNavigateToViewRef = useRef(onNavigateToView);
+  useEffect(() => { onNavigateToViewRef.current = onNavigateToView; }, [onNavigateToView]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [visualViewportBounds, setVisualViewportBounds] = useState(() => ({
     height: typeof window !== 'undefined'
@@ -153,8 +155,8 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
           { pattern: /(open|show|go to|खोलो|दिखाओ).*(monitor|system status|मॉनिटर)/, view: 'monitor' }
         ];
         const matched = navigationCommands.find(command => command.pattern.test(normalized));
-        if (matched && onNavigateToView) {
-          onNavigateToView(matched.view);
+        if (matched && onNavigateToViewRef.current) {
+          onNavigateToViewRef.current(matched.view);
           setInput('');
         } else {
           // Keep execution commands in the composer. The user submits them,
@@ -168,7 +170,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
 
       recognitionRef.current = recognition;
     }
-  }, [selectedLanguage, onNavigateToView]);
+  }, [selectedLanguage]);
 
   useEffect(() => {
     if ((!voiceAssistantEnabled || !safetyControlsEnabled) && isListening) {
