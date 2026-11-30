@@ -148,6 +148,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
           { pattern: /^(open|show|go to|खोलो|दिखाओ|जाओ)\\s*(home|होम)?$|^(home|होम)( खोलो)?$/, view: 'home' },
           { pattern: /^(open|show|go to|खोलो|दिखाओ|जाओ)\\s*(chat|ai chat|चैट)?$|^(chat|चैट)( खोलो)?$/, view: 'chat' },
           { pattern: /(open|show|go to|खोलो|दिखाओ).*(autopilot|auto pilot|ऑटोपायलट|ऑटो पायलट)/, view: 'autopilot' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(video call|वीडियो कॉल)/, view: 'videoCall' },
           { pattern: /(open|show|go to|खोलो|दिखाओ).*(video|reel|वीडियो|रील)/, view: 'video' },
           { pattern: /(open|show|go to|खोलो|दिखाओ).*(voice studio|वॉइस स्टूडियो)/, view: 'voice' },
           { pattern: /(open|show|go to|खोलो|दिखाओ).*(publishing|publish|पब्लिशिंग)/, view: 'publishing' },
