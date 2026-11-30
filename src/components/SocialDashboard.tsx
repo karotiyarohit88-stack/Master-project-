@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Activity, Clapperboard, Heart, Link2, MessageCircle, Send, Sparkles, Video } from 'lucide-react';
+import { Activity, BarChart3, Bot, Camera, Clapperboard, Heart, Home, Link2, MessageCircle, Mic, Send, Settings, Sparkles, Video } from 'lucide-react';
 import type { AppView, ServerHealth } from '../types';
 import { SocialExtensionsPanel } from './SocialExtensionsPanel';
 
@@ -85,7 +85,25 @@ export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; 
   };
 
   return <main className="flex-1 min-w-0 overflow-y-auto bg-slate-100">
-    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-4 p-3 sm:p-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-4 p-3 sm:p-5 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[220px_minmax(0,1fr)_320px]">
+      <aside className="hidden min-w-0 space-y-3 xl:block">
+        <section className="sticky top-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+          <p className="px-2 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Your shortcuts</p>
+          {[
+            { label: 'Social Feed', icon: Home, view: 'home' as AppView },
+            { label: 'AI Chat', icon: MessageCircle, view: 'chat' as AppView },
+            { label: 'AI Video Call', icon: Video, view: 'videoCall' as AppView },
+            { label: 'AAKSH Command', icon: Bot, view: 'command' as AppView },
+            { label: 'AutoPilot', icon: Sparkles, view: 'autopilot' as AppView },
+            { label: 'Video Studio', icon: Clapperboard, view: 'video' as AppView },
+            { label: 'Camera Studio', icon: Camera, view: 'camera' as AppView },
+            { label: 'Analytics', icon: BarChart3, view: 'analytics' as AppView },
+            { label: 'Voice Studio', icon: Mic, view: 'voice' as AppView },
+            { label: 'Settings', icon: Settings, view: 'settings' as AppView }
+          ].map(item => { const Icon = item.icon; return <button key={item.view} type="button" onClick={() => onSelectView(item.view)} className={'mb-1 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors ' + (item.view === 'home' ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-50 hover:text-blue-800')}><Icon className="h-4 w-4"/>{item.label}</button>; })}
+          <div className="mt-3 border-t border-slate-100 pt-3"><p className="px-2 text-[10px] leading-4 text-slate-400">Workspace-scoped feed and tools. Dashboard switching is available from your profile menu.</p></div>
+        </section>
+      </aside>
       <section className="min-w-0 space-y-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -116,6 +134,11 @@ export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; 
       </section>
 
       <aside className="min-w-0 space-y-4">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 className="font-semibold text-slate-900">Workspace connections</h3>
+          <p className="mt-1 text-xs leading-5 text-slate-500">Follow members in your current tenant. Friend requests and live presence are not enabled in the current backend yet.</p>
+          <button type="button" onClick={() => onSelectView('videoCall')} className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-3 text-xs font-semibold text-white"><Video className="h-4 w-4"/>Start AI Video Call</button>
+        </section>
         <SocialExtensionsPanel />
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-center gap-2"><Activity className="h-4 w-4 text-blue-700"/><h3 className="font-semibold text-slate-900">System status</h3></div><div className="mt-3 space-y-3 text-sm"><div className="flex items-center justify-between"><span className="text-slate-600">Backend</span><span className="font-semibold">{serverHealth?.backend?.status === 'online' ? 'Online' : 'Unavailable'}</span></div><div className="flex items-center justify-between"><span className="text-slate-600">Gemini</span><span className="font-semibold">{serverHealth?.ai?.status === 'online' ? 'Online' : serverHealth?.ai?.status === 'blocked' ? 'Blocked by Emergency Halt' : serverHealth?.ai?.status === 'offline' ? 'Offline' : serverHealth?.ai?.status === 'unavailable' ? 'Owner check unavailable' : serverHealth?.ai?.configured ? 'Configured · not verified' : 'Not configured'}</span></div><p className="text-xs leading-5 text-slate-500">Gemini status uses a model-metadata connectivity check, not billable text generation.</p><button onClick={() => onSelectView('monitor')} className="w-full rounded-xl border border-slate-200 p-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Open live monitoring</button></div></section>
 
