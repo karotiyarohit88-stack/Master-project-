@@ -9,7 +9,7 @@ import crypto from 'crypto';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { GoogleGenAI, FunctionCallingConfigMode } from '@google/genai';
-import { applyApprovedSocialExtensionsMigration, applyPendingPostgresMigrations, checkPostgresConnection, ensureCoreAuthSchema, getPostgresMigrationStatus } from './database.ts';
+import { applyApprovedSocialCoreMigration, applyApprovedSocialExtensionsMigration, applyPendingPostgresMigrations, checkPostgresConnection, ensureCoreAuthSchema, getPostgresMigrationStatus } from './database.ts';
 import { createAuthGuards, createAuthRouter, createCsrfMutationGuard } from './auth.ts';
 import { createAgentTaskRouter } from './taskQueue.ts';
 import { createSchedulesRouter } from './server/schedules.ts';
@@ -4947,7 +4947,7 @@ async function start() {
 
         const connection = await checkPostgresConnection();
         if (!connection.connected || connection.database !== 'master_project_postgres') {
-          console.error('[APPROVED_MIGRATION_BLOCKED]', {
+          console.error('[APPROVED_SOCIAL_CORE_MIGRATION_BLOCKED]', {
             reason: 'Expected Production database master_project_postgres was not verified.',
             connected: connection.connected,
             database: connection.database || 'unavailable'
@@ -4956,14 +4956,14 @@ async function start() {
         }
 
         try {
-          const result = await applyApprovedSocialExtensionsMigration();
-          console.log('[APPROVED_MIGRATION_COMPLETE]', JSON.stringify({
+          const result = await applyApprovedSocialCoreMigration();
+          console.log('[APPROVED_SOCIAL_CORE_MIGRATION_COMPLETE]', JSON.stringify({
             database: connection.database,
             ...result
           }));
         } catch (migrationError) {
           const code = (migrationError as { code?: unknown })?.code;
-          console.error('[APPROVED_MIGRATION_FAILED]', {
+          console.error('[APPROVED_SOCIAL_CORE_MIGRATION_FAILED]', {
             errorCode: typeof code === 'string' ? code.slice(0, 40) : 'UNKNOWN',
             message: migrationError instanceof Error ? migrationError.message.slice(0, 240) : 'Migration failed.'
           });
