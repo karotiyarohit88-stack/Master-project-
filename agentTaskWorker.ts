@@ -88,7 +88,7 @@ export async function claimNextAgentTask(
     // Lock a bounded batch of candidate tasks, then check each tenant Owner's
     // halt state under that Owner's RLS context before leasing any task.
     const candidates = await client.query(
-      \`WITH candidate AS (
+      `WITH candidate AS (
          SELECT task.id, task.tenant_id, task.owner_id,
                 tenant.owner_user_id AS tenant_owner_id
            FROM agent_tasks task
@@ -106,7 +106,7 @@ export async function claimNextAgentTask(
           FOR UPDATE OF task SKIP LOCKED
           LIMIT 32
        )
-       SELECT id, tenant_id, owner_id, tenant_owner_id FROM candidate\`,
+       SELECT id, tenant_id, owner_id, tenant_owner_id FROM candidate`,
       [taskTypes]
     );
 
@@ -127,7 +127,7 @@ export async function claimNextAgentTask(
       if (!halt.rows[0] || halt.rows[0].halted !== false) continue;
 
       const claimed = await client.query(
-        \`UPDATE agent_tasks task
+        `UPDATE agent_tasks task
             SET status = 'running',
                 attempts = task.attempts + 1,
                 lease_owner = $1,
@@ -142,7 +142,7 @@ export async function claimNextAgentTask(
           RETURNING task.id, task.tenant_id, task.owner_id, task.task_type,
                     task.original_prompt, task.normalized_task, task.payload,
                     task.attempts, task.max_attempts, task.lease_owner,
-                    task.lease_expires_at\`,
+                    task.lease_expires_at`,
         [workerId, leaseSeconds, candidate.id, candidate.tenant_id]
       );
       if (claimed.rows[0]) {
