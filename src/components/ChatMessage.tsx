@@ -244,7 +244,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
             <div className={`overflow-hidden max-w-full min-w-0 ${fontSizeClass}`}>
               <MarkdownRenderer content={renderedContent.text} />
               {extractHtmlArtifact(renderedContent.text) && <ArtifactPreview source={extractHtmlArtifact(renderedContent.text)!} />}
-              {renderedContent.images.map((src, index) => <figure key={index} className="mt-2 max-w-full"><img src={src} alt={`Generated image ${index + 1}`} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="block max-w-full max-h-80 rounded-xl border border-slate-200 object-contain" /><figcaption className="mt-1 text-[10px] text-slate-400">Image attachment</figcaption></figure>)}
+              {renderedContent.images.map((src, index) => <figure key={index} className="mt-2 max-w-full"><img src={src} alt={`Generated image ${index + 1}`} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="block max-w-full max-h-80 rounded-xl border border-slate-200 object-contain" /><figcaption className="mt-1 flex items-center gap-2 text-[10px] text-slate-400"><span>Image attachment</span><a href={src} download={`aaksh-generated-image-${index + 1}`} className="font-semibold text-blue-700">Download image</a></figcaption></figure>)}
             </div>
           )}
 
