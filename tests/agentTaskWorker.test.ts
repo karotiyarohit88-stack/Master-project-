@@ -21,6 +21,7 @@ class WorkerDb {
         }] : [] };
         if (/SELECT halted FROM owner_emergency_halt/.test(sql)) return { rows: this.hasHaltState ? [{ halted: this.halted }] : [] };
         if (/UPDATE agent_tasks/.test(sql) && /LEASE_EXPIRED_MAX_ATTEMPTS/.test(sql)) return { rows: [] };
+        if (/UPDATE agent_tasks/.test(sql) && /CASE WHEN attempts/.test(sql)) return { rows: [{ id: TASK_ID, owner_id: 'creator-1', status: 'retry_wait' }] };
         if (/UPDATE agent_tasks/.test(sql)) return { rows: [{
           id: TASK_ID, tenant_id: TENANT_ID, owner_id: 'creator-1', task_type: 'read_only',
           original_prompt: 'Read a report', normalized_task: null, payload: {},
@@ -129,8 +130,8 @@ test('worker claim SQL is restricted to its explicit handler allowlist', async (
   await claimNextAgentTask('worker-a', { pool: db as any, taskTypes: ['read_only', 'user_request'] });
   const claim = db.queries.find(x => /WITH candidate AS/.test(x.sql));
   assert.ok(claim);
-  assert.match(claim!.sql, /task_type = ANY\(\$3::text\[\]\)/);
-  assert.deepEqual(claim!.values[2], ['read_only', 'user_request']);
+  assert.match(claim!.sql, /task_type = ANY\(\$1::text\[\]\)/);
+  assert.deepEqual(claim!.values[0], ['read_only', 'user_request']);
 });
 
 
