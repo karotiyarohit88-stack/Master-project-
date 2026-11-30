@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useUiLanguage, translateUi } from '../utils/uiLanguage';
 import { 
   Home,
@@ -16,7 +16,11 @@ import {
   GitBranch,
   BarChart3,
   Layers,
-  Camera
+  Camera,
+  UserCircle2,
+  Video,
+  MoreVertical,
+  X
 } from 'lucide-react';
 import { ServerHealth, AppView } from '../types';
 
@@ -42,19 +46,12 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectView
 }) => {
   const language = useUiLanguage();
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const navTabs: { id: AppView; label: string; icon: React.FC<{ className?: string }> }[] = [
-    { id: 'home', label: 'Home', icon: Home },
-    { id: 'chat', label: 'AI Chat', icon: Bot },
-    { id: 'github', label: 'GitHub Explorer', icon: GitBranch },
-    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-    { id: 'aaksh', label: 'AAKSH Workspace', icon: Layers },
-    { id: 'autopilot', label: 'Auto Pilot', icon: Compass },
-    { id: 'video', label: 'Video Gen', icon: Film },
-    { id: 'voice', label: 'Voice Studio', icon: Mic },
-    { id: 'publishing', label: 'Publishing', icon: Share2 },
-    { id: 'connections', label: 'Connections', icon: Cpu },
-    { id: 'logs', label: 'Audit Logs', icon: Terminal },
-    { id: 'camera', label: 'Camera Studio', icon: Camera },
+    { id: 'home', label: 'Social Feed', icon: Home },
+    { id: 'command', label: 'AAKSH Command Center', icon: Bot },
+    { id: 'monitor', label: 'System Monitor', icon: Cpu },
   ];
 
   return (
@@ -68,13 +65,13 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onOpenDrawer}
-              className="p-2 min-w-[38px] min-h-[38px] rounded-xl text-slate-600 hover:text-emerald-700 bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 transition-colors relative flex items-center justify-center cursor-pointer flex-shrink-0"
+              className="p-2 min-w-[38px] min-h-[38px] rounded-xl text-slate-600 hover:text-blue-700 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-emerald-200 transition-colors relative flex items-center justify-center cursor-pointer flex-shrink-0"
               title={translateUi("Open chat history", language)}
               aria-label={translateUi("Open chat history", language)}
             >
               <Menu className="w-4 h-4" />
               {conversationCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-600 text-[9px] font-mono text-white flex items-center justify-center font-bold shadow-xs">
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-blue-700 text-[9px] font-mono text-white flex items-center justify-center font-bold shadow-xs">
                   {conversationCount}
                 </span>
               )}
@@ -87,14 +84,14 @@ export const Header: React.FC<HeaderProps> = ({
               <img 
                 src="/aaksh-ai-autopilot-icon.svg" 
                 alt="AAKSH AI AUTOPILOT" 
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover border border-emerald-500 shadow-xs flex-shrink-0" 
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover border border-blue-500 shadow-xs flex-shrink-0" 
               />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <h1 className="font-bold text-xs sm:text-sm md:text-base text-slate-900 truncate">
                     AAKSH AI AUTOPILOT
                   </h1>
-                  <span className="hidden md:inline-flex text-[9px] font-mono uppercase px-1.5 py-0.2 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold flex-shrink-0">
+                  <span className="hidden md:inline-flex text-[9px] font-mono uppercase px-1.5 py-0.2 rounded-md bg-blue-100 text-blue-900 border border-blue-300 font-bold flex-shrink-0">
                     Techar Aaksh
                   </span>
                 </div>
@@ -107,16 +104,27 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Right: Actions */}
           <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
-            {/* Settings button */}
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="p-2 min-w-[38px] min-h-[38px] rounded-xl text-slate-600 hover:text-emerald-700 bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 text-xs transition-colors flex items-center justify-center cursor-pointer"
-              title={translateUi("Interface Settings & Preferences", language)}
-              aria-label="Settings"
-            >
-              <Settings className="w-4 h-4" />
-            </button>
+            <div className="relative">
+              <button type="button" onClick={() => { setProfileMenuOpen(v => !v); setMoreMenuOpen(false); }} className="p-2 min-w-[40px] min-h-[40px] rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-blue-50" aria-label="Switch dashboard" aria-expanded={profileMenuOpen}>
+                <UserCircle2 className="w-5 h-5" />
+              </button>
+              {profileMenuOpen && <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+                <button type="button" onClick={() => { onOpenSettings(); setProfileMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-slate-800 hover:bg-blue-50"><Settings className="h-4 w-4 text-blue-700"/>Profile & Settings</button>
+                <div className="my-1 border-t border-slate-100"/><p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Switch dashboard</p>
+                {navTabs.map(tab => { const Icon = tab.icon; return <button key={tab.id} type="button" onClick={() => { onSelectView(tab.id); setProfileMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><Icon className="h-4 w-4 text-blue-700"/><span>{tab.label}</span></button>; })}
+              </div>}
+            </div>
+            <div className="relative">
+              <button type="button" onClick={() => { setMoreMenuOpen(v => !v); setProfileMenuOpen(false); }} className="p-2 min-w-[40px] min-h-[40px] rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-blue-50" aria-label="More settings" aria-expanded={moreMenuOpen}>
+                {moreMenuOpen ? <X className="w-5 h-5"/> : <MoreVertical className="w-5 h-5"/>}
+              </button>
+              {moreMenuOpen && <div className="absolute right-0 top-12 z-50 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+                <button type="button" onClick={() => { onOpenSettings(); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><Settings className="h-4 w-4"/>Settings & Preferences</button>
+                <button type="button" onClick={() => { onSelectView('videoCall'); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><Video className="h-4 w-4"/>AI Video Call</button>
+                <button type="button" onClick={() => { onOpenGuide(); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><HelpCircle className="h-4 w-4"/>Help & Testing Guide</button>
+                <button type="button" onClick={() => { onSelectView('chat'); onNewChat(); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><Plus className="h-4 w-4"/>New AI Chat</button>
+              </div>}
+            </div>
 
             {/* Guide & testing button */}
             <button
@@ -149,7 +157,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Bottom: Control Center Module Navigation Tabs (Responsive & Touch Friendly) */}
         <nav 
-          aria-label="Control Center Navigation"
+          aria-label="Triple dashboard navigation"
           className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none py-1 -mx-1 px-1 min-w-0"
         >
           {navTabs.map((tab) => {
@@ -162,11 +170,11 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => onSelectView(tab.id)}
                 className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex-shrink-0 min-h-[34px] ${
                   isActive
-                    ? 'bg-emerald-600 text-white shadow-2xs font-bold'
-                    : 'text-slate-600 hover:text-emerald-900 hover:bg-emerald-50/70 bg-slate-50 border border-slate-200/70'
+                    ? 'bg-blue-700 text-white shadow-2xs font-bold'
+                    : 'text-slate-600 hover:text-blue-900 hover:bg-blue-50/70 bg-slate-50 border border-slate-200/70'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-emerald-700'}`} />
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-blue-700'}`} />
                 <span>{translateUi(tab.label, language)}</span>
               </button>
             );

@@ -59,8 +59,17 @@ app.use('/api', createRateLimitMiddleware({
 app.use(express.json({ limit: '8mb' }));
 
 // Minimal unauthenticated liveness endpoint for infrastructure probes only.
-app.get('/healthz', (_req, res) => res.status(200).json({ status: 'ok' }));
-app.get('/health', (_req, res) => res.status(200).json({ status: 'ok' }));
+app.get('/healthz', (_req, res) => res.status(200).json({
+  status: 'ok',
+  backend: 'online',
+  timestamp: new Date().toISOString(),
+  uptimeSeconds: Math.floor(process.uptime())
+}));
+app.get('/health', (_req, res) => res.status(200).json({
+  status: 'ok',
+  backend: 'online',
+  timestamp: new Date().toISOString()
+}));
 
 // Application authentication endpoints; legacy business routes remain unchanged in Phase 1.
 app.use('/api/auth', createAuthRouter());
@@ -1234,8 +1243,9 @@ function classifyRequest(prompt: string): 'question' | 'task_execution' | 'code_
 // ENDPOINTS
 // -----------------------------------------------------------------------------
 
-// GET /api/health: application health plus a real PostgreSQL reachability probe.
-app.get('/api/health', requireOwnerForSecrets, async (req: Request, res: Response) => {
+// GET /api/health: Owner-only diagnostics. A configured key is not reported
+// as a successful live model request; no billable Gemini inference is run here.
+app.get('/api/health', requireOwnerForSecrets, async (_req: Request, res: Response) => {
   const database = await checkPostgresConnection();
   let migrations = { migrationTableExists: false, appliedMigrations: [] as string[] };
   if (database.connected) {
@@ -1245,11 +1255,47 @@ app.get('/api/health', requireOwnerForSecrets, async (req: Request, res: Respons
       // A failed migration-status lookup must not be reported as an applied schema.
     }
   }
-
-  res.json({
+  const geminiConfigured = Boolean(getOwnerSecret('gemini'));
+  const ownerId = (res.locals.authSession as { id?: string } | undefined)?.id || '';
+  let aiStatus: 'online' | 'configured' | 'not_configured' | 'offline' | 'blocked' = geminiConfigured ? 'configured' : 'not_configured';
+  let aiNote = geminiConfigured
+    ? 'Credential is configured; verifying Gemini model metadata.'
+    : 'Gemini credential is missing from the Owner-scoped secret store.';
+  if (geminiConfigured && ownerId) {
+    try {
+      const client = await getGenAI(ownerId);
+      if (!client) {
+        aiStatus = 'not_configured';
+        aiNote = 'Gemini credential could not be resolved from the Owner-scoped secret store.';
+      } else {
+        await client.models.get({ model: serverStore.gemini.model });
+        aiStatus = 'online';
+        aiNote = 'Gemini model metadata endpoint responded successfully. No inference tokens were generated.';
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      if (/emergency halt/i.test(message)) {
+        aiStatus = 'blocked';
+        aiNote = 'Emergency Halt is active; AI execution remains blocked.';
+      } else {
+        aiStatus = 'offline';
+        aiNote = 'Gemini model metadata check failed. Verify model availability, API key restrictions, and provider connectivity.';
+      }
+    }
+  }
+  return res.json({
     status: 'ok',
     appName: 'Master Project AI Agent',
-    hasApiKey: Boolean(getOwnerSecret('gemini')),
+    backend: { status: 'online', checkedAt: new Date().toISOString() },
+    ai: {
+      provider: 'Google Gemini',
+      model: serverStore.gemini.model,
+      configured: geminiConfigured,
+      status: aiStatus,
+      liveConnectivityCheck: geminiConfigured ? (aiStatus === 'online' ? 'passed' : 'failed') : 'not_run',
+      note: aiNote
+    },
+    hasApiKey: geminiConfigured,
     model: serverStore.gemini.model,
     sandboxMode: 'Prototype Sandbox (Safety Hardened)',
     database: {
@@ -1264,7 +1310,7 @@ app.get('/api/health', requireOwnerForSecrets, async (req: Request, res: Respons
       error: database.error
     },
     activeConnectors: {
-      gemini: getOwnerSecret('gemini') ? 'Connected (Server)' : 'Awaiting API Key',
+      gemini: geminiConfigured ? 'Configured (Owner Secret)' : 'Awaiting API Key',
       n8n: getOwnerSecret('n8n_webhook') ? 'Configured' : 'Local Fallback Mode',
       video: serverStore.video.providerName,
       elevenlabs: getOwnerSecret('elevenlabs') ? 'Configured' : 'Prototype Audio',
@@ -1305,6 +1351,8 @@ app.get('/api/system-doctor', requireOwnerForSecrets, async (_req: Request, res:
     '20261119_004_owner_emergency_halt.sql',
     '20261119_005_owner_tenant_secrets.sql',
     '20261119_006_tenant_knowledge_documents.sql',
+    '20261125_001_agent_schedules.sql',
+    '20261130_001_aaksh_social_extensions.sql',
     '20261126_001_ai_conversation_memory.sql'
   ];
   const report = evaluateSystemDoctor({

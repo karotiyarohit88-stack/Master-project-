@@ -16,6 +16,19 @@ class SocialDb {
 
   async query(sql: string, values: unknown[] = []) {
     this.queries.push({ sql: sql.replace(/\\s+/g, ' ').trim(), values });
+    if (/SELECT id, author_user_id, body, media_url, created_at, expires_at FROM aaksh_social_stories/.test(sql)) {
+      return { rows: [] };
+    }
+    if (/INSERT INTO aaksh_social_stories/.test(sql)) {
+      return { rows: [{ id: 'story-1', author_user_id: values[1], body: values[2], media_url: values[3], created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 86400000).toISOString() }] };
+    }
+    if (/SELECT followed_user_id, created_at FROM aaksh_social_follows/.test(sql)) return { rows: [] };
+    if (/SELECT 1 FROM app_tenant_memberships/.test(sql)) return { rows: [{ ok: 1 }] };
+    if (/INSERT INTO aaksh_social_follows/.test(sql)) return { rows: [] };
+    if (/SELECT r\.id, r\.author_user_id, r\.caption, r\.media_url/.test(sql)) return { rows: [] };
+    if (/INSERT INTO aaksh_social_reels/.test(sql)) {
+      return { rows: [{ id: 'reel-1', author_user_id: values[1], caption: values[2], media_url: values[3], created_at: new Date().toISOString() }] };
+    }
     if (/INSERT INTO aaksh_social_posts/.test(sql)) {
       const post = { id: POST_ID, tenant_id: values[0], author_user_id: values[1], body: values[2], created_at: new Date().toISOString() };
       this.posts.push(post);
@@ -140,3 +153,30 @@ test('AAKSH social routes do not reveal or mutate another tenant posts', async (
     await new Promise<void>((resolve, reject) => server.close(e => e ? reject(e) : resolve()));
   }
 });
+
+
+test('AAKSH stories, follows and reels are tenant-bound and validate media URLs', async () => withServer(TENANT_A, 'member', async (url, db) => {
+  const story = await fetch(url + '/api/aaksh/social/stories', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text: 'A temporary story', mediaUrl: '' })
+  });
+  assert.equal(story.status, 201);
+  assert.equal(db.queries.some(item => item.sql.includes('INSERT INTO aaksh_social_stories') && item.values[0] === TENANT_A), true);
+
+  const unsafeStory = await fetch(url + '/api/aaksh/social/stories', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text: 'Unsafe', mediaUrl: 'http://127.0.0.1/private' })
+  });
+  assert.equal(unsafeStory.status, 400);
+
+  const follow = await fetch(url + '/api/aaksh/social/users/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee/follow', { method: 'POST' });
+  assert.equal(follow.status, 200);
+  assert.equal(db.queries.some(item => item.sql.includes('INSERT INTO aaksh_social_follows') && item.values[0] === TENANT_A), true);
+
+  const reel = await fetch(url + '/api/aaksh/social/reels', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ caption: 'Test reel', mediaUrl: 'https://cdn.example.com/reel.mp4' })
+  });
+  assert.equal(reel.status, 201);
+  assert.equal(db.queries.some(item => item.sql.includes('INSERT INTO aaksh_social_reels') && item.values[0] === TENANT_A), true);
+}));

@@ -38,6 +38,7 @@ import { generateSandboxSimulation } from './utils/fallbackAgent';
 
 // New Module Centers
 import { HomeDashboard } from './components/HomeDashboard';
+import { SocialDashboard } from './components/SocialDashboard';
 import { BottomNavigation } from './components/BottomNavigation';
 import { AutoPilotCenter } from './components/AutoPilotCenter';
 import { VideoGeneratorCenter } from './components/VideoGeneratorCenter';
@@ -53,6 +54,7 @@ import { WorkerAgentsCenter } from './components/WorkerAgentsCenter';
 import { AAKSHWorkspaceCenter } from './components/AAKSHWorkspaceCenter';
 import { FloatingChatWidget } from './components/FloatingChatWidget';
 import { CameraMediaStudio } from './components/CameraMediaStudio';
+import { AIVideoCallCenter } from './components/AIVideoCallCenter';
 
 const STORAGE_KEY = 'master_project_ai_agent_sessions_v1';
 const ACTIVE_SESSION_KEY = 'master_project_ai_agent_active_v1';
@@ -184,14 +186,36 @@ export default function App() {
 
   // Fetch server health on mount
   useEffect(() => {
-    fetch('/api/health')
-      .then(res => res.json())
-      .then((data: ServerHealth) => {
-        setServerHealth(data);
-      })
-      .catch((err) => {
-        console.warn('Backend health check note:', err);
-      });
+    let cancelled = false;
+    const loadHealth = async () => {
+      try {
+        const [liveness, diagnostics] = await Promise.all([
+          fetch('/healthz', { cache: 'no-store' }),
+          fetch('/api/health', { credentials: 'same-origin', cache: 'no-store' }).catch(() => null)
+        ]);
+        const liveData = liveness.ok ? await liveness.json() : null;
+        const diagnosticData = diagnostics?.ok ? await diagnostics.json() : null;
+        if (cancelled) return;
+        setServerHealth({
+          ...(diagnosticData || {}),
+          status: liveData?.status || 'unavailable',
+          backend: { status: liveData?.status === 'ok' ? 'online' : 'offline', checkedAt: liveData?.timestamp },
+          ai: diagnosticData?.ai || {
+            provider: 'Google Gemini',
+            model: diagnosticData?.model || 'gemini-3.8-flash',
+            configured: false,
+            status: 'unavailable',
+            liveConnectivityCheck: 'not_run',
+            note: 'Owner-only AI diagnostics are unavailable for this session.'
+          }
+        } as ServerHealth);
+      } catch (err) {
+        if (!cancelled) console.warn('Backend health check note:', err);
+      }
+    };
+    void loadHealth();
+    const healthTimer = window.setInterval(() => void loadHealth(), 60000);
+    return () => { cancelled = true; window.clearInterval(healthTimer); };
   }, []);
 
   // Poll the durable task queue for the workflow modal; only database-confirmed states are shown.
@@ -780,6 +804,10 @@ I am your central AI assistant and command center. You can manage engineering ta
       <div className="flex-1 flex overflow-hidden relative">
         {/* VIEW 0: Professional Mobile-First Home Dashboard */}
         {activeView === 'home' && (
+          <SocialDashboard onSelectView={setActiveView} onOpenSettings={() => setIsSettingsOpen(true)} serverHealth={serverHealth} />
+        )}
+
+        {activeView === 'command' && (
           <HomeDashboard
             onSelectView={setActiveView}
             onNewChat={() => {
@@ -949,6 +977,19 @@ I am your central AI assistant and command center. You can manage engineering ta
 
         {/* VIEW 2: Analytics Center */}
         {activeView === 'analytics' && <AnalyticsCenter />}
+        {activeView === 'monitor' && (
+          <main className="flex-1 min-w-0 overflow-y-auto p-3 sm:p-5 space-y-4">
+            <section className="max-w-6xl mx-auto space-y-4">
+              <div><h2 className="text-xl font-bold text-slate-900">System & Live Monitoring</h2><p className="text-sm text-slate-500">Infrastructure liveness and Owner-authorized diagnostics.</p></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Backend</p><p className="mt-1 text-lg font-bold text-slate-900">{serverHealth?.backend?.status === 'online' ? 'Online' : 'Unavailable'}</p><p className="text-xs text-slate-500">Independent /healthz liveness probe</p></div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Gemini AI</p><p className="mt-1 text-lg font-bold text-slate-900">{serverHealth?.ai?.status === 'online' ? 'Online' : serverHealth?.ai?.status === 'blocked' ? 'Blocked by Emergency Halt' : serverHealth?.ai?.status === 'offline' ? 'Offline' : serverHealth?.ai?.status === 'unavailable' ? 'Owner diagnostics unavailable' : serverHealth?.ai?.configured ? 'Configured · not verified' : 'Not configured'}</p><p className="text-xs text-slate-500">{serverHealth?.ai?.note || 'Owner-scoped diagnostics'}</p></div>
+              </div>
+              <AnalyticsCenter />
+              <AutomationLogsCenter />
+            </section>
+          </main>
+        )}
 
         {/* Durable tenant-scoped tasks use the shared Master Project task API. */}
         {activeView === 'tasks' && (
@@ -971,6 +1012,7 @@ I am your central AI assistant and command center. You can manage engineering ta
           <AutoPilotCenter
             voiceAssistantEnabled={Boolean(settings.voiceAssistantEnabled && settings.safetyControlsEnabled)}
             safetyControlsEnabled={Boolean(settings.safetyControlsEnabled)}
+            voiceLanguage={settings.selectedLanguage || 'auto'}
           />
         )}
 
@@ -981,6 +1023,8 @@ I am your central AI assistant and command center. You can manage engineering ta
         {activeView === 'voice' && <VoiceStudioCenter />}
 
         {activeView === 'camera' && <CameraMediaStudio onAnalyze={(image) => handleSendMessage('Please analyze this live camera snapshot and explain what is visible.', image)} />}
+
+        {activeView === 'videoCall' && <AIVideoCallCenter messages={currentMessages} onSendMessage={(text) => handleSendMessage(text)} isLoading={isLoading} settings={settings} />}
 
         {/* VIEW 6: Publishing Queue & Approvals */}
         {activeView === 'publishing' && <PublishingCenter />}

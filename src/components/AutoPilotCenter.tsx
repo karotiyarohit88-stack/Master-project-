@@ -44,7 +44,8 @@ import {
 export const AutoPilotCenter: React.FC<{
   voiceAssistantEnabled?: boolean;
   safetyControlsEnabled?: boolean;
-}> = ({ voiceAssistantEnabled = false, safetyControlsEnabled = false }) => {
+  voiceLanguage?: string;
+}> = ({ voiceAssistantEnabled = false, safetyControlsEnabled = false, voiceLanguage = 'auto' }) => {
   // Navigation & View States
   const [activeTab, setActiveTab] = useState<'workflows' | 'history' | 'queue' | 'trigger' | 'config'>('workflows');
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -387,7 +388,8 @@ export const AutoPilotCenter: React.FC<{
       return;
     }
     const recognition = new SpeechRecognition();
-    recognition.lang = 'hi-IN';
+    const speechLocale: Record<string, string> = { hi: 'hi-IN', hinglish: 'hi-IN', en: 'en-IN', pa: 'pa-IN', ur: 'ur-PK', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', mr: 'mr-IN', gu: 'gu-IN' };
+    recognition.lang = speechLocale[voiceLanguage] || (voiceLanguage === 'auto' ? 'hi-IN' : voiceLanguage);
     recognition.continuous = false;
     recognition.interimResults = false;
     setIsListeningForCommand(true);

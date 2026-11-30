@@ -118,3 +118,12 @@ main, section, article, aside, header, footer, nav { min-width: 0; }
   --color-sky-50: #f4f5fa;
   --color-teal-50: #f3f4fa;
 }
+
+
+/* Triple-dashboard shell: avoid horizontal overflow and respect mobile safe areas. */
+html, body, #root { min-width: 320px; }
+img, video, canvas, svg { max-width: 100%; }
+button, input, textarea, select { font: inherit; }
+@supports (padding: max(0px)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+}

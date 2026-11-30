@@ -60,6 +60,35 @@ const extractInlineImages = (content: string): { text: string; images: string[] 
   return { text: safeText, images };
 };
 
+const extractHtmlArtifact = (content: string): string | null => {
+  const match = content.match(/```(?:html|htm)\s*\n([\s\S]*?)\n```/i);
+  if (!match?.[1] || match[1].length > 250000) return null;
+  return match[1].trim();
+};
+
+const ArtifactPreview: React.FC<{ source: string }> = ({ source }) => {
+  const download = () => {
+    const blob = new Blob([source], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'aaksh-live-preview.html';
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+  return <section className="mt-3 overflow-hidden rounded-xl border border-blue-200 bg-white">
+    <div className="flex items-center justify-between gap-2 border-b border-blue-100 bg-blue-50 px-3 py-2">
+      <span className="text-xs font-semibold text-blue-900">Live HTML Preview</span>
+      <button type="button" onClick={download} className="rounded-lg bg-blue-700 px-3 py-1.5 text-[11px] font-semibold text-white">Download HTML</button>
+    </div>
+    <div className="grid grid-cols-1 gap-2 p-2 lg:grid-cols-2">
+      <div className="min-w-0"><p className="mb-1 text-[10px] font-semibold uppercase text-slate-500">Preview</p><iframe title="Generated HTML live preview" sandbox="allow-scripts" srcDoc={source} className="h-64 w-full rounded-lg border border-slate-200 bg-white" /></div>
+      <div className="min-w-0"><p className="mb-1 text-[10px] font-semibold uppercase text-slate-500">Source</p><pre className="h-64 overflow-auto rounded-lg bg-slate-950 p-3 text-[10px] text-slate-100"><code>{source}</code></pre></div>
+    </div>
+    <p className="px-3 pb-2 text-[10px] text-slate-500">Preview runs in a sandboxed frame. External publishing or deployment is not performed automatically.</p>
+  </section>;
+};
+
 export const ChatMessage: React.FC<ChatMessageProps> = ({
   message,
   onApproveAction,
@@ -214,7 +243,8 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
           ) : (
             <div className={`overflow-hidden max-w-full min-w-0 ${fontSizeClass}`}>
               <MarkdownRenderer content={renderedContent.text} />
-              {renderedContent.images.map((src, index) => <figure key={index} className="mt-2 max-w-full"><img src={src} alt={`Generated image ${index + 1}`} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="block max-w-full max-h-80 rounded-xl border border-slate-200 object-contain" /><figcaption className="mt-1 text-[10px] text-slate-400">Image attachment</figcaption></figure>)}
+              {extractHtmlArtifact(renderedContent.text) && <ArtifactPreview source={extractHtmlArtifact(renderedContent.text)!} />}
+              {renderedContent.images.map((src, index) => <figure key={index} className="mt-2 max-w-full"><img src={src} alt={`Generated image ${index + 1}`} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="block max-w-full max-h-80 rounded-xl border border-slate-200 object-contain" /><figcaption className="mt-1 flex items-center gap-2 text-[10px] text-slate-400"><span>Image attachment</span><a href={src} download={`aaksh-generated-image-${index + 1}`} className="font-semibold text-blue-700">Download image</a></figcaption></figure>)}
             </div>
           )}
 
