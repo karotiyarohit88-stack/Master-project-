@@ -308,6 +308,54 @@ async function runMigration(client: PoolClient, version: string, sql: string, ch
   }
 }
 
+/**
+ * Apply exactly one explicitly approved migration. This deliberately does not
+ * sweep or auto-apply every pending SQL file during application startup.
+ */
+export async function applyApprovedSocialExtensionsMigration(): Promise<{
+  applied: string[];
+  alreadyApplied: string[];
+}> {
+  const version = '20261130_001_aaksh_social_extensions.sql';
+  const databasePool = getPostgresPool();
+  if (!databasePool) throw new Error('DATABASE_URL is not configured.');
+
+  const client = await databasePool.connect();
+  try {
+    await client.query('SELECT pg_advisory_lock(hashtext($1))', [MIGRATION_LOCK_KEY]);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS schema_migrations (
+        version TEXT PRIMARY KEY,
+        checksum CHAR(64) NOT NULL,
+        applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    const sql = await fs.readFile(path.join(MIGRATIONS_DIR, version), 'utf8');
+    const checksum = createHash('sha256').update(sql).digest('hex');
+    const existing = await client.query<{ checksum: string }>(
+      'SELECT checksum FROM schema_migrations WHERE version = $1',
+      [version]
+    );
+
+    if (existing.rowCount) {
+      if (existing.rows[0].checksum.trim() !== checksum) {
+        throw new Error(`Applied migration ${version} has changed. Refusing to continue.`);
+      }
+      return { applied: [], alreadyApplied: [version] };
+    }
+
+    await runMigration(client, version, sql, checksum);
+    return { applied: [version], alreadyApplied: [] };
+  } finally {
+    try {
+      await client.query('SELECT pg_advisory_unlock(hashtext($1))', [MIGRATION_LOCK_KEY]);
+    } finally {
+      client.release();
+    }
+  }
+}
+
 export async function applyPendingPostgresMigrations(): Promise<{
   applied: string[];
   alreadyApplied: string[];
