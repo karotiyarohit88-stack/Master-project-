@@ -89,6 +89,13 @@ export async function claimNextAgentTask(
          SELECT id
            FROM agent_tasks
           WHERE tenant_id IS NOT NULL
+            -- Missing or active emergency-halt state makes the task ineligible.
+            AND EXISTS (
+              SELECT 1
+                FROM owner_emergency_halt halt
+               WHERE halt.owner_id = agent_tasks.owner_id
+                 AND halt.halted = FALSE
+            )
             AND task_type = ANY($3::text[])
             AND available_at <= NOW()
             AND attempts < max_attempts
