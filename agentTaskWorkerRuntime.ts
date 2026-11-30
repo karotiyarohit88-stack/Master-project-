@@ -48,7 +48,8 @@ async function assertWorkerDatabaseReady(): Promise<void> {
   const required = [
     '20261114_001_agent_task_queue.sql',
     '20261118_001_tenant_identity.sql',
-    '20261118_003_agent_task_tenant_scope.sql'
+    '20261118_003_agent_task_tenant_scope.sql',
+    '20261119_004_owner_emergency_halt.sql'
   ];
   if (!status.migrationTableExists || required.some(version => !status.appliedMigrations.includes(version))) {
     throw new Error('Agent worker is blocked: required tenant/task migrations are not confirmed as applied.');
@@ -63,7 +64,7 @@ async function executeOne(workerId: string, taskTypes: string[]): Promise<boolea
   // This closes the race where an Owner activates Emergency Halt just after
   // the claim query has selected a task.
   try {
-    await assertOwnerEmergencyHaltClear(task.owner_id);
+    await assertOwnerEmergencyHaltClear(task.tenant_owner_id);
   } catch {
     await failLeasedAgentTask({
       taskId: task.id,
