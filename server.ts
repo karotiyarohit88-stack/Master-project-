@@ -1256,6 +1256,33 @@ app.get('/api/health', requireOwnerForSecrets, async (_req: Request, res: Respon
     }
   }
   const geminiConfigured = Boolean(getOwnerSecret('gemini'));
+  const ownerId = (res.locals.authSession as { id?: string } | undefined)?.id || '';
+  let aiStatus: 'online' | 'configured' | 'not_configured' | 'offline' | 'blocked' = geminiConfigured ? 'configured' : 'not_configured';
+  let aiNote = geminiConfigured
+    ? 'Credential is configured; verifying Gemini model metadata.'
+    : 'Gemini credential is missing from the Owner-scoped secret store.';
+  if (geminiConfigured && ownerId) {
+    try {
+      const client = await getGenAI(ownerId);
+      if (!client) {
+        aiStatus = 'not_configured';
+        aiNote = 'Gemini credential could not be resolved from the Owner-scoped secret store.';
+      } else {
+        await client.models.get({ model: serverStore.gemini.model });
+        aiStatus = 'online';
+        aiNote = 'Gemini model metadata endpoint responded successfully. No inference tokens were generated.';
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      if (/emergency halt/i.test(message)) {
+        aiStatus = 'blocked';
+        aiNote = 'Emergency Halt is active; AI execution remains blocked.';
+      } else {
+        aiStatus = 'offline';
+        aiNote = 'Gemini model metadata check failed. Verify model availability, API key restrictions, and provider connectivity.';
+      }
+    }
+  }
   return res.json({
     status: 'ok',
     appName: 'Master Project AI Agent',
@@ -1264,11 +1291,9 @@ app.get('/api/health', requireOwnerForSecrets, async (_req: Request, res: Respon
       provider: 'Google Gemini',
       model: serverStore.gemini.model,
       configured: geminiConfigured,
-      status: geminiConfigured ? 'configured' : 'not_configured',
-      liveInferenceTest: 'not_run',
-      note: geminiConfigured
-        ? 'Owner-scoped Gemini credential is configured. This diagnostic does not consume inference tokens.'
-        : 'Gemini credential is missing from the Owner-scoped secret store.'
+      status: aiStatus,
+      liveConnectivityCheck: geminiConfigured ? (aiStatus === 'online' ? 'passed' : 'failed') : 'not_run',
+      note: aiNote
     },
     hasApiKey: geminiConfigured,
     model: serverStore.gemini.model,
