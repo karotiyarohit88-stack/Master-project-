@@ -203,7 +203,7 @@ export default function App() {
             provider: 'Google Gemini',
             model: diagnosticData?.model || 'gemini-3.8-flash',
             configured: false,
-            status: 'not_configured',
+            status: 'unavailable',
             liveConnectivityCheck: 'not_run',
             note: 'Owner-only AI diagnostics are unavailable for this session.'
           }
