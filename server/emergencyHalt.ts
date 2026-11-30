@@ -75,7 +75,9 @@ export function createOwnerEmergencyHaltMiddleware(poolOverride?: EmergencyHaltD
     ].some(pattern => pattern.test(req.path))) ||
     (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && /^\/tasks(?:\/|$)/.test(req.path));
     if (!executionRoute) return next();
-    const ownerId = (res.locals.authSession as { id?: string } | undefined)?.id || '';
+    const tenant = res.locals.tenantContext as { ownerId?: string } | undefined;
+    const session = res.locals.authSession as { id?: string } | undefined;
+    const ownerId = tenant?.ownerId || session?.id || '';
     try {
       await assertOwnerEmergencyHaltClear(ownerId, poolOverride);
       return next();
