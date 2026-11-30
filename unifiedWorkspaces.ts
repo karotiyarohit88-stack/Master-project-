@@ -534,5 +534,193 @@ export function createUnifiedWorkspaceRouter(options: {
     }
   });
 
+
+  // Stories are tenant-scoped and expire automatically after 24 hours.
+  socialRouter.get('/stories', async (_req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    try {
+      const result = await pool.query(
+        `SELECT id, author_user_id, body, media_url, created_at, expires_at
+           FROM aaksh_social_stories
+          WHERE tenant_id = $1 AND expires_at > NOW()
+          ORDER BY created_at DESC LIMIT 100`,
+        [ctx.tenant.tenantId]
+      );
+      return res.json({ success: true, stories: result.rows.map((item: any) => ({
+        id: item.id, userId: item.author_user_id, text: item.body,
+        mediaUrl: item.media_url, createdAt: item.created_at, expiresAt: item.expires_at
+      })) });
+    } catch {
+      return error(res, 503, 'Stories are unavailable. Apply the social extensions migration.');
+    }
+  });
+
+  socialRouter.post('/stories', async (req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    const body = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    const mediaUrl = typeof req.body?.mediaUrl === 'string' ? req.body.mediaUrl.trim() : '';
+    if (body.length > 1000 || (!body && !mediaUrl)) return error(res, 400, 'A story needs text (max 1000 characters) or an HTTPS media URL.');
+    if (mediaUrl) {
+      try {
+        const parsed = new URL(mediaUrl);
+        if (parsed.protocol !== 'https:' || parsed.username || parsed.password || ['localhost', '127.0.0.1', '::1'].includes(parsed.hostname) || parsed.hostname.endsWith('.local')) throw new Error('unsafe');
+      } catch { return error(res, 400, 'Story media must use a public HTTPS URL. Direct file uploads require a configured object-storage provider.'); }
+    }
+    try {
+      const result = await pool.query(
+        `INSERT INTO aaksh_social_stories (tenant_id, author_user_id, body, media_url)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, author_user_id, body, media_url, created_at, expires_at`,
+        [ctx.tenant.tenantId, ctx.session.id, body, mediaUrl || null]
+      );
+      const item = result.rows[0];
+      return res.status(201).json({ success: true, story: {
+        id: item.id, userId: item.author_user_id, text: item.body,
+        mediaUrl: item.media_url, createdAt: item.created_at, expiresAt: item.expires_at
+      } });
+    } catch {
+      return error(res, 503, 'Story could not be saved. Apply the social extensions migration.');
+    }
+  });
+
+  // Follow edges are always constrained by the authenticated tenant.
+  socialRouter.get('/following', async (_req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    try {
+      const result = await pool.query(
+        `SELECT followed_user_id, created_at FROM aaksh_social_follows
+          WHERE tenant_id = $1 AND follower_user_id = $2 ORDER BY created_at DESC LIMIT 500`,
+        [ctx.tenant.tenantId, ctx.session.id]
+      );
+      return res.json({ success: true, following: result.rows.map((item: any) => ({ userId: item.followed_user_id, followedAt: item.created_at })) });
+    } catch {
+      return error(res, 503, 'Follow list is unavailable. Apply the social extensions migration.');
+    }
+  });
+
+  socialRouter.post('/users/:userId/follow', async (req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    const targetId = req.params.userId;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId) || targetId === ctx.session.id) return error(res, 400, 'A valid different workspace user ID is required.');
+    try {
+      const membership = await pool.query(
+        `SELECT 1 FROM app_tenant_memberships WHERE tenant_id = $1 AND user_id = $2 AND status = 'active' LIMIT 1`,
+        [ctx.tenant.tenantId, targetId]
+      );
+      if (!membership.rows[0]) return error(res, 404, 'User is not an active member of this workspace.');
+      await pool.query(
+        `INSERT INTO aaksh_social_follows (tenant_id, follower_user_id, followed_user_id)
+         VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+        [ctx.tenant.tenantId, ctx.session.id, targetId]
+      );
+      return res.json({ success: true, following: true });
+    } catch {
+      return error(res, 503, 'Follow could not be saved. Apply the social extensions migration.');
+    }
+  });
+
+  socialRouter.delete('/users/:userId/follow', async (req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    try {
+      await pool.query(
+        'DELETE FROM aaksh_social_follows WHERE tenant_id = $1 AND follower_user_id = $2 AND followed_user_id = $3',
+        [ctx.tenant.tenantId, ctx.session.id, req.params.userId]
+      );
+      return res.json({ success: true, following: false });
+    } catch {
+      return error(res, 503, 'Follow could not be removed.');
+    }
+  });
+
+  // Reels are short-video feed records; the media provider/storage URL must be HTTPS.
+  socialRouter.get('/reels', async (_req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    try {
+      const result = await pool.query(
+        `SELECT r.id, r.author_user_id, r.caption, r.media_url, r.created_at,
+                (SELECT COUNT(*)::int FROM aaksh_social_reel_likes l WHERE l.tenant_id = r.tenant_id AND l.reel_id = r.id) AS likes_count,
+                EXISTS (SELECT 1 FROM aaksh_social_reel_likes l WHERE l.tenant_id = r.tenant_id AND l.reel_id = r.id AND l.user_id = $2) AS liked_by_me
+           FROM aaksh_social_reels r
+          WHERE r.tenant_id = $1 AND r.deleted_at IS NULL
+          ORDER BY r.created_at DESC LIMIT 50`,
+        [ctx.tenant.tenantId, ctx.session.id]
+      );
+      return res.json({ success: true, reels: result.rows.map((item: any) => ({
+        id: item.id, userId: item.author_user_id, caption: item.caption,
+        mediaUrl: item.media_url, likes: item.likes_count, likedByMe: item.liked_by_me,
+        createdAt: item.created_at
+      })) });
+    } catch {
+      return error(res, 503, 'Reels are unavailable. Apply the social extensions migration.');
+    }
+  });
+
+  socialRouter.post('/reels', async (req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    const caption = typeof req.body?.caption === 'string' ? req.body.caption.trim() : '';
+    const mediaUrl = typeof req.body?.mediaUrl === 'string' ? req.body.mediaUrl.trim() : '';
+    if (!mediaUrl || caption.length > 2000) return error(res, 400, 'A reel requires an HTTPS media URL and a caption no longer than 2000 characters.');
+    try {
+      const parsed = new URL(mediaUrl);
+      if (parsed.protocol !== 'https:' || parsed.username || parsed.password || ['localhost', '127.0.0.1', '::1'].includes(parsed.hostname) || parsed.hostname.endsWith('.local')) throw new Error('unsafe');
+    } catch { return error(res, 400, 'Reel media must use a public HTTPS URL. Direct file uploads require a configured object-storage provider.'); }
+    try {
+      const result = await pool.query(
+        `INSERT INTO aaksh_social_reels (tenant_id, author_user_id, caption, media_url)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, author_user_id, caption, media_url, created_at`,
+        [ctx.tenant.tenantId, ctx.session.id, caption, mediaUrl]
+      );
+      const item = result.rows[0];
+      return res.status(201).json({ success: true, reel: {
+        id: item.id, userId: item.author_user_id, caption: item.caption,
+        mediaUrl: item.media_url, likes: 0, likedByMe: false, createdAt: item.created_at
+      } });
+    } catch {
+      return error(res, 503, 'Reel could not be saved. Apply the social extensions migration.');
+    }
+  });
+
+  socialRouter.post('/reels/:reelId/like', async (req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    try {
+      const removed = await pool.query(
+        'DELETE FROM aaksh_social_reel_likes WHERE tenant_id = $1 AND reel_id = $2 AND user_id = $3 RETURNING reel_id',
+        [ctx.tenant.tenantId, req.params.reelId, ctx.session.id]
+      );
+      const liked = !removed.rows[0];
+      if (liked) {
+        const inserted = await pool.query(
+          `INSERT INTO aaksh_social_reel_likes (tenant_id, reel_id, user_id)
+           SELECT $1, r.id, $3 FROM aaksh_social_reels r
+            WHERE r.id = $2 AND r.tenant_id = $1 AND r.deleted_at IS NULL
+           ON CONFLICT DO NOTHING RETURNING reel_id`,
+          [ctx.tenant.tenantId, req.params.reelId, ctx.session.id]
+        );
+        if (!inserted.rows[0]) return error(res, 404, 'Reel not found in this workspace.');
+      }
+      const count = await pool.query('SELECT COUNT(*)::int AS count FROM aaksh_social_reel_likes WHERE tenant_id = $1 AND reel_id = $2', [ctx.tenant.tenantId, req.params.reelId]);
+      return res.json({ success: true, liked, likes: count.rows[0]?.count || 0 });
+    } catch {
+      return error(res, 503, 'Reel like could not be updated.');
+    }
+  });
+
   return { aaksh: aakshRouter, publishing: publishingRouter, social: socialRouter };
 }
