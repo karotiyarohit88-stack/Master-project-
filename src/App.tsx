@@ -804,7 +804,7 @@ I am your central AI assistant and command center. You can manage engineering ta
       <div className="flex-1 flex overflow-hidden relative">
         {/* VIEW 0: Professional Mobile-First Home Dashboard */}
         {activeView === 'home' && (
-          <SocialDashboard onSelectView={setActiveView} serverHealth={serverHealth} />
+          <SocialDashboard onSelectView={setActiveView} onOpenSettings={() => setIsSettingsOpen(true)} serverHealth={serverHealth} />
         )}
 
         {activeView === 'command' && (
