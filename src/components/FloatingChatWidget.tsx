@@ -131,14 +131,36 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = true;
-      recognition.lang = 'en-US';
+      const speechLocale: Record<string, string> = { hi: 'hi-IN', hinglish: 'hi-IN', en: 'en-IN', pa: 'pa-IN', ur: 'ur-PK', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', mr: 'mr-IN', gu: 'gu-IN' };
+      recognition.lang = speechLocale[selectedLanguage] || (selectedLanguage === 'auto' ? 'hi-IN' : selectedLanguage);
 
       recognition.onresult = (event: any) => {
         let transcript = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
           transcript += event.results[i][0].transcript;
         }
-        if (transcript) setInput(transcript);
+        const spoken = transcript.trim();
+        if (!spoken) return;
+        const normalized = spoken.toLowerCase();
+        const navigationCommands: Array<{ pattern: RegExp; view: AppView }> = [
+          { pattern: /^(open|show|go to|खोलो|दिखाओ|जाओ)\\s*(home|होम)?$|^(home|होम)( खोलो)?$/, view: 'home' },
+          { pattern: /^(open|show|go to|खोलो|दिखाओ|जाओ)\\s*(chat|ai chat|चैट)?$|^(chat|चैट)( खोलो)?$/, view: 'chat' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(autopilot|auto pilot|ऑटोपायलट|ऑटो पायलट)/, view: 'autopilot' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(video|reel|वीडियो|रील)/, view: 'video' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(voice studio|वॉइस स्टूडियो)/, view: 'voice' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(settings|सेटिंग)/, view: 'settings' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(social|feed|फीड)/, view: 'home' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(monitor|system status|मॉनिटर)/, view: 'monitor' }
+        ];
+        const matched = navigationCommands.find(command => command.pattern.test(normalized));
+        if (matched && onNavigateToView) {
+          onNavigateToView(matched.view);
+          setInput('');
+        } else {
+          // Keep execution commands in the composer. The user submits them,
+          // and server-side AutoPilot/approval guards remain authoritative.
+          setInput(spoken);
+        }
       };
 
       recognition.onerror = () => setIsListening(false);
@@ -146,7 +168,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
 
       recognitionRef.current = recognition;
     }
-  }, []);
+  }, [selectedLanguage, onNavigateToView]);
 
   useEffect(() => {
     if ((!voiceAssistantEnabled || !safetyControlsEnabled) && isListening) {
@@ -200,7 +222,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
   return (
     <>
       {/* Floating Help Chat Button (Green Circle with Speech Bubble & Question Mark) */}
-      <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] sm:bottom-6 right-3 sm:right-6 z-[60]">
+      <div className="fixed bottom-[calc(10rem+env(safe-area-inset-bottom))] sm:bottom-6 right-3 sm:right-6 z-[60]">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
