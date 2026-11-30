@@ -150,7 +150,14 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
           { pattern: /(open|show|go to|खोलो|दिखाओ).*(autopilot|auto pilot|ऑटोपायलट|ऑटो पायलट)/, view: 'autopilot' },
           { pattern: /(open|show|go to|खोलो|दिखाओ).*(video|reel|वीडियो|रील)/, view: 'video' },
           { pattern: /(open|show|go to|खोलो|दिखाओ).*(voice studio|वॉइस स्टूडियो)/, view: 'voice' },
-          { pattern: /(open|show|go to|खोलो|दिखाओ).*(settings|सेटिंग)/, view: 'settings' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(publishing|publish|पब्लिशिंग)/, view: 'publishing' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(analytics|एनालिटिक्स)/, view: 'analytics' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(projects|github|प्रोजेक्ट)/, view: 'github' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(tasks|approvals|टास्क)/, view: 'tasks' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(connections|कनेक्शन)/, view: 'connections' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(logs|audit|लॉग)/, view: 'logs' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(workspace|aaksh|आकाश वर्कस्पेस)/, view: 'aaksh' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(camera|कैमरा)/, view: 'camera' },
           { pattern: /(open|show|go to|खोलो|दिखाओ).*(social|feed|फीड)/, view: 'home' },
           { pattern: /(open|show|go to|खोलो|दिखाओ).*(monitor|system status|मॉनिटर)/, view: 'monitor' }
         ];
