@@ -35,6 +35,9 @@ test('worker claims only approved, non-null-tenant tasks with atomic SKIP LOCKED
   const claim = db.queries.find(x => /WITH candidate AS/.test(x.sql));
   assert.ok(claim);
   assert.match(claim!.sql, /tenant_id IS NOT NULL/);
+  assert.match(claim!.sql, /FROM owner_emergency_halt halt/);
+  assert.match(claim!.sql, /halt\.owner_id = agent_tasks\.owner_id/);
+  assert.match(claim!.sql, /halt\.halted = FALSE/);
   assert.match(claim!.sql, /FOR UPDATE SKIP LOCKED/);
   assert.match(claim!.sql, /approved_by IS NOT NULL AND approved_at IS NOT NULL/);
   assert.equal(claim!.values[0], 'worker-a');
