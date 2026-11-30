@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Activity, Clapperboard, Heart, ImagePlus, Link2, MessageCircle, Send, Sparkles, Video } from 'lucide-react';
+import { Activity, Clapperboard, Heart, Link2, MessageCircle, Send, Sparkles, Video } from 'lucide-react';
 import type { AppView, ServerHealth } from '../types';
 import { SocialExtensionsPanel } from './SocialExtensionsPanel';
 
