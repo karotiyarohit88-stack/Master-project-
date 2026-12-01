@@ -726,7 +726,7 @@ I am your central AI assistant and command center. You can manage engineering ta
             executionHash: undefined,
             verificationAudit: undefined,
             error: notice,
-            content: `${msg.content}\\n\\n---\\n\\n**Not applied:** ${notice}`
+            content: `${msg.content}\n\n---\n\n**Not applied:** ${notice}`
           } : msg)
         } : conv));
         setCurrentTaskStatus('Failed');
