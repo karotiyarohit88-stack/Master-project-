@@ -82,7 +82,7 @@ function containsSensitiveKey(value: unknown): boolean {
 export function classifyApprovalCost(actionType: string, payload: Record<string, any>): 'free'|'paid'|'spending'|null {
   const providers = providersFrom(payload);
   if (providers.some(provider => !KNOWN_PROVIDERS.has(provider))) return null;
-  if (actionType === 'code_proposal') return provider && !['internal','none'].includes(provider) ? 'paid' : 'free';
+  if (actionType === 'code_proposal') return providers.some(provider => !['internal','none'].includes(provider)) ? 'paid' : 'free';
   if (actionType === 'agent_task') {
     const taskType = typeof payload.taskType === 'string' ? payload.taskType : '';
     if (taskType === 'read_only') return 'free';
