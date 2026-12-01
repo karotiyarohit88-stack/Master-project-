@@ -52,7 +52,7 @@ const customerAutoPilotHandler: AgentTaskHandler = async (task, { signal }) => {
     contents: [{
       role: 'user',
       parts: [{ text: [
-        isGuide ? 'Create a concise Helper Auto-Pilot Guide for the user's request. Return JSON with title, explanation, numbered steps, requiredConnections, safetyChecks, and when to ask the Owner.' : 'Create a safe, actionable customer-support work plan.',
+        isGuide ? "Create a concise Helper Auto-Pilot Guide for the user request. Return JSON with title, explanation, numbered steps, requiredConnections, safetyChecks, and when to ask the Owner." : "Create a safe, actionable customer-support work plan.",
         'Return valid JSON. For a plan, include summary and steps. Each step must include action, requiredApproval, and externalImpact.',
         'Do not claim that messages were sent, accounts changed, or external work completed.',
         'Any external-impact step must require a separate explicit Tenant Owner approval.',
