@@ -298,6 +298,11 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
           JSON.stringify({ rejectedBy: context.session.id, approvalId: approval.rows[0].approval_id })]
       );
       await client.query('COMMIT');
+      queueOwnerAuditLog({
+        category: 'approval', action: 'Task approval rejected', status: 'warning',
+        details: 'Tenant Owner rejected a durable task before execution.',
+        executionHash: approval.rows[0].approval_id, ip: req.ip
+      });
       return res.json({ taskId: req.params.taskId, approvalId: approval.rows[0].approval_id, status: 'rejected', executionStarted: false });
     } catch (error) {
       try { await client.query('ROLLBACK'); } catch { /* ignore rollback failure */ }
