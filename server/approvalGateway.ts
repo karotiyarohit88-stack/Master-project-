@@ -56,15 +56,32 @@ function recordApprovalAudit(req: Request, categoryAction: string, status: 'succ
     });
   } catch { /* production audit middleware is mandatory and covered by integration tests */ }
 }
-function providerFrom(payload: Record<string, any>): string | null {
-  const candidate = payload.provider ?? payload.providerName ?? payload.modelProvider ?? payload.integration;
-  if (candidate === undefined || candidate === null || candidate === '') return null;
-  if (typeof candidate !== 'string') return '__invalid__';
-  return candidate.trim().toLowerCase().replace(/[ -]+/g, '_');
+function providersFrom(value: unknown, output: string[] = []): string[] {
+  if (Array.isArray(value)) {
+    for (const item of value) providersFrom(item, output);
+    return output;
+  }
+  if (!value || typeof value !== 'object') return output;
+  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    if (['provider','providername','modelprovider','integration'].includes(key.toLowerCase())) {
+      if (typeof child !== 'string') output.push('__invalid__');
+      else if (child.trim()) output.push(child.trim().toLowerCase().replace(/[ -]+/g, '_'));
+    }
+    providersFrom(child, output);
+  }
+  return output;
+}
+function containsSensitiveKey(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(containsSensitiveKey);
+  if (!value || typeof value !== 'object') return false;
+  return Object.entries(value as Record<string, unknown>).some(([key, child]) =>
+    /^(authorization|api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|secrets|cookie|credential|private[_-]?key)$/i.test(key) ||
+    containsSensitiveKey(child)
+  );
 }
 export function classifyApprovalCost(actionType: string, payload: Record<string, any>): 'free'|'paid'|'spending'|null {
-  const provider = providerFrom(payload);
-  if (provider === '__invalid__' || (provider && !KNOWN_PROVIDERS.has(provider))) return null;
+  const providers = providersFrom(payload);
+  if (providers.some(provider => !KNOWN_PROVIDERS.has(provider))) return null;
   if (actionType === 'code_proposal') return provider && !['internal','none'].includes(provider) ? 'paid' : 'free';
   if (actionType === 'agent_task') {
     const taskType = typeof payload.taskType === 'string' ? payload.taskType : '';
@@ -88,7 +105,7 @@ export function createApprovalGatewayRouter(options: { pool?: DbPool | null } = 
     const actionType = typeof req.body?.actionType === 'string' ? req.body.actionType : '';
     const payload = req.body?.payload;
     if (!ACTIONS.has(actionType) || !payload || typeof payload !== 'object' || Array.isArray(payload) ||
-        Buffer.byteLength(JSON.stringify(payload), 'utf8') > MAX_PAYLOAD_BYTES) {
+        containsSensitiveKey(payload) || Buffer.byteLength(JSON.stringify(payload), 'utf8') > MAX_PAYLOAD_BYTES) {
       recordApprovalAudit(req, 'Approval request blocked: invalid input', 'blocked', 'Invalid action type or payload shape.');
       return res.status(400).json({ error: 'Invalid action type or payload.' });
     }
