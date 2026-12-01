@@ -192,19 +192,34 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
     const context = getContext(res);
     if (!context) return jsonError(res, 401, 'Authenticated tenant context is required.');
     if (!pool) return jsonError(res, 503, 'Durable task storage is unavailable.');
-    if (!['owner', 'admin'].includes(context.tenant.role)) return jsonError(res, 403, 'Only a workspace Owner or Admin can approve tasks.');
+    if (context.tenant.role !== 'owner' || context.session.id !== context.tenant.ownerId) {
+      return jsonError(res, 403, 'Only the authenticated Tenant Owner can approve tasks.');
+    }
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.params.taskId)) {
       return jsonError(res, 400, 'Task ID is invalid.');
     }
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      const approval = await client.query(
+        `UPDATE action_approval_requests
+            SET status='approved', approved_by=$3, approved_at=NOW(), updated_at=NOW()
+          WHERE task_id=$1 AND tenant_id=$2 AND owner_id=$3
+            AND status='pending' AND expires_at>NOW()
+          RETURNING approval_id`,
+        [req.params.taskId, context.tenant.tenantId, context.session.id]
+      );
+      if (!approval.rows[0]) {
+        await client.query('ROLLBACK');
+        return jsonError(res, 409, 'Task approval is expired, already decided, or unavailable.');
+      }
       const result = await client.query(
         `UPDATE agent_tasks
-            SET status = 'queued', approved_by = $3, approved_at = NOW(), updated_at = NOW()
-          WHERE id = $1 AND tenant_id = $2 AND status = 'waiting_approval' AND requires_approval = TRUE
+            SET status='queued', approved_by=$3, approved_at=NOW(),
+                approval_request_id=$4, updated_at=NOW()
+          WHERE id=$1 AND tenant_id=$2 AND status='waiting_approval' AND requires_approval=TRUE
           RETURNING id, owner_id`,
-        [req.params.taskId, context.tenant.tenantId, context.session.id]
+        [req.params.taskId, context.tenant.tenantId, context.session.id, approval.rows[0].approval_id]
       );
       if (!result.rows[0]) {
         await client.query('ROLLBACK');
@@ -213,36 +228,51 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
       await client.query(
         `INSERT INTO agent_task_events
            (task_id, tenant_id, owner_id, event_type, stage, status, message, details)
-         VALUES ($1, $2, $3, 'approved', 'approval', 'queued', $4, $5::jsonb)`,
-        [req.params.taskId, context.tenant.tenantId, result.rows[0].owner_id, 'Workspace approval recorded; task is queued but has not started.', JSON.stringify({ approvedBy: context.session.id })]
+         VALUES ($1,$2,$3,'approved','approval','queued',$4,$5::jsonb)`,
+        [req.params.taskId, context.tenant.tenantId, result.rows[0].owner_id,
+          'Authenticated Tenant Owner approval recorded; execution has not started.',
+          JSON.stringify({ approvedBy: context.session.id, approvalId: approval.rows[0].approval_id })]
       );
       await client.query('COMMIT');
-      return res.json({ taskId: req.params.taskId, status: 'queued', executionStarted: false });
-    } catch {
+      return res.json({ taskId: req.params.taskId, approvalId: approval.rows[0].approval_id, status: 'queued', executionStarted: false });
+    } catch (error) {
       try { await client.query('ROLLBACK'); } catch { /* ignore rollback failure */ }
+      const code = (error as { code?: string })?.code;
+      if (code === '42P01' || code === '42703') return jsonError(res, 503, 'Unified approval storage is unavailable; task execution remains blocked.');
       return jsonError(res, 503, 'Task approval could not be recorded.');
-    } finally {
-      client.release();
-    }
+    } finally { client.release(); }
   });
 
   router.post('/:taskId/reject', async (req, res) => {
     const context = getContext(res);
     if (!context) return jsonError(res, 401, 'Authenticated tenant context is required.');
     if (!pool) return jsonError(res, 503, 'Durable task storage is unavailable.');
-    if (!['owner', 'admin'].includes(context.tenant.role)) return jsonError(res, 403, 'Only a workspace Owner or Admin can reject tasks.');
+    if (context.tenant.role !== 'owner' || context.session.id !== context.tenant.ownerId) {
+      return jsonError(res, 403, 'Only the authenticated Tenant Owner can reject tasks.');
+    }
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.params.taskId)) {
       return jsonError(res, 400, 'Task ID is invalid.');
     }
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      const approval = await client.query(
+        `UPDATE action_approval_requests
+            SET status='rejected', updated_at=NOW()
+          WHERE task_id=$1 AND tenant_id=$2 AND owner_id=$3
+            AND status='pending' AND expires_at>NOW()
+          RETURNING approval_id`,
+        [req.params.taskId, context.tenant.tenantId, context.session.id]
+      );
+      if (!approval.rows[0]) {
+        await client.query('ROLLBACK');
+        return jsonError(res, 409, 'Task approval is expired, already decided, or unavailable.');
+      }
       const result = await client.query(
         `UPDATE agent_tasks
-            SET status = 'rejected', updated_at = NOW(), completed_at = NOW(),
-                lease_owner = NULL, lease_expires_at = NULL
-          WHERE id = $1 AND tenant_id = $2 AND status = 'waiting_approval'
-            AND requires_approval = TRUE
+            SET status='rejected', updated_at=NOW(), completed_at=NOW(),
+                lease_owner=NULL, lease_expires_at=NULL
+          WHERE id=$1 AND tenant_id=$2 AND status='waiting_approval' AND requires_approval=TRUE
           RETURNING id, owner_id`,
         [req.params.taskId, context.tenant.tenantId]
       );
@@ -253,19 +283,19 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
       await client.query(
         `INSERT INTO agent_task_events
            (task_id, tenant_id, owner_id, event_type, stage, status, message, details)
-         VALUES ($1, $2, $3, 'rejected', 'approval', 'rejected', $4, $5::jsonb)`,
+         VALUES ($1,$2,$3,'rejected','approval','rejected',$4,$5::jsonb)`,
         [req.params.taskId, context.tenant.tenantId, result.rows[0].owner_id,
-          'Workspace Owner/Admin rejected the task before execution.',
-          JSON.stringify({ rejectedBy: context.session.id })]
+          'Authenticated Tenant Owner rejected the task before execution.',
+          JSON.stringify({ rejectedBy: context.session.id, approvalId: approval.rows[0].approval_id })]
       );
       await client.query('COMMIT');
-      return res.json({ taskId: req.params.taskId, status: 'rejected', executionStarted: false });
-    } catch {
+      return res.json({ taskId: req.params.taskId, approvalId: approval.rows[0].approval_id, status: 'rejected', executionStarted: false });
+    } catch (error) {
       try { await client.query('ROLLBACK'); } catch { /* ignore rollback failure */ }
+      const code = (error as { code?: string })?.code;
+      if (code === '42P01' || code === '42703') return jsonError(res, 503, 'Unified approval storage is unavailable; task execution remains blocked.');
       return jsonError(res, 503, 'Task rejection could not be recorded.');
-    } finally {
-      client.release();
-    }
+    } finally { client.release(); }
   });
 
   router.post('/:taskId/cancel', async (req, res) => {
