@@ -8,6 +8,7 @@ test('shared limiter atomically blocks requests above the configured threshold',
   let queryText = '';
   const pool: any = {
     query: async (sql: string) => {
+      if (sql.trim().startsWith('DELETE FROM security_rate_limit_buckets')) return { rows: [] };
       queryText = sql;
       count += 1;
       return { rows: [{ request_count: count, expires_at: new Date(Date.now() + 60_000).toISOString() }] };
