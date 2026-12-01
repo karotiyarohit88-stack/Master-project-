@@ -50,8 +50,8 @@ export function createApprovalGatewayRouter(options: { pool?: DbPool | null } = 
         Buffer.byteLength(JSON.stringify(payload), 'utf8') > MAX_PAYLOAD_BYTES) {
       return res.status(400).json({ error: 'Invalid action type, cost class, or payload.' });
     }
-    if (actionType === 'paid_spending' && costClass === 'free') {
-      return res.status(400).json({ error: 'Paid/spending actions cannot be classified as free.' });
+    if ((actionType === 'paid_spending' || actionType === 'video_generation') && costClass === 'free') {
+      return res.status(400).json({ error: 'Paid API and spending actions cannot be classified as free.' });
     }
     try {
       const result = await pool.query(
@@ -154,6 +154,8 @@ export function createApprovalExecutionGuard(options: { pool?: DbPool | null; ro
       path === '/sheets/sync' ||
       path === '/research' ||
       path === '/accounting/payout-requests' ||
+      path === '/autopilot/safety' ||
+      path === '/autopilot/config' ||
       /^\/accounting\/payout-requests\/[^/]+\/approve$/.test(path) ||
       path === '/video/generate-script' ||
       path === '/video/generate-voice' ||
@@ -201,8 +203,8 @@ export function createApprovalExecutionGuard(options: { pool?: DbPool | null; ro
         return res.status(403).json({ status: 'blocked', code: 'APPROVAL_INVALID_OR_REPLAYED', message: 'Approval is missing, expired, mismatched, or already consumed.' });
       }
       const requiredAction = req.path.includes('apply-proposal') ? 'code_proposal'
+        : req.path.includes('/research') || req.path.includes('accounting') ? 'paid_spending'
         : req.path.includes('/github/commit') ? 'external_impact'
-        : req.path.includes('accounting') ? 'paid_spending'
         : req.path.includes('autopilot') || req.path.includes('automation') ? 'autopilot'
         : req.path.includes('/video/') ? 'video_generation'
         : req.path.includes('publishing') ? 'publishing' : 'external_impact';
