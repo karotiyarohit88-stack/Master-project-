@@ -108,7 +108,7 @@ export function createApprovalGatewayRouter(options: { pool?: DbPool | null } = 
           `UPDATE action_approval_requests
               SET status=$4, approved_by=CASE WHEN $4='approved' THEN $3::uuid ELSE NULL END,
                   approved_at=CASE WHEN $4='approved' THEN NOW() ELSE NULL END, updated_at=NOW()
-            WHERE approval_id=$1 AND tenant_id=$2 AND status='pending' AND expires_at>NOW()
+            WHERE approval_id=$1 AND tenant_id=$2 AND owner_id=$3 AND status='pending' AND expires_at>NOW()
             RETURNING approval_id, action_type, cost_class, status, approved_at, expires_at`,
           [req.params.approvalId, ctx.tenant.tenantId, ctx.session.id, status]
         );
