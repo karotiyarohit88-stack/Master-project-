@@ -256,7 +256,7 @@ async function runUnifiedPostgresE2E(pool: any) {
     assert.equal(publishingApproval.status, 200);
     const publishApprovalRequest = await fetch(base + '/api/approval-requests', {
       method: 'POST', headers,
-      body: JSON.stringify({ actionType: 'publishing', costClass: 'paid', payload: { postId: publishingDraft.id } })
+      body: JSON.stringify({ actionType: 'publishing', costClass: 'paid', payload: { postId: publishingDraft.id, provider: 'youtube' } })
     });
     assert.equal(publishApprovalRequest.status, 201);
     const publishApproval = (await publishApprovalRequest.json() as any).approval;
@@ -266,7 +266,7 @@ async function runUnifiedPostgresE2E(pool: any) {
     assert.equal(publishDecision.status, 200);
     const publish = await fetch(base + '/api/publishing/publish', {
       method: 'POST', headers,
-      body: JSON.stringify({ postId: publishingDraft.id, payload: { postId: publishingDraft.id }, approvalId: publishApproval.approval_id })
+      body: JSON.stringify({ postId: publishingDraft.id, payload: { postId: publishingDraft.id, provider: 'youtube' }, approvalId: publishApproval.approval_id })
     });
     assert.equal(publish.status, 200);
     assert.equal((await publish.json() as any).post.status, 'published');
