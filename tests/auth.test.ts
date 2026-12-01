@@ -83,7 +83,7 @@ class MemoryAuthDb {
     return {
       query: async (sql: string, values: any[] = []): Promise<{ rows: Row[] }> => {
         const q = sql.replace(/\s+/g, ' ').trim().toLowerCase();
-        if (['begin', 'commit', 'rollback'].includes(q) || q.startsWith('lock table')) return { rows: [] };
+        if (['begin', 'commit', 'rollback'].includes(q) || q.startsWith('lock table') || q.includes('set_config(')) return { rows: [] };
         if (q.startsWith("select count(*)::text as count from app_users where role = 'owner'")) return { rows: [{ count: String(this.users.filter(x => x.role === 'owner').length) }] };
         if (q.startsWith('insert into agent_tasks')) {
           const task = {
