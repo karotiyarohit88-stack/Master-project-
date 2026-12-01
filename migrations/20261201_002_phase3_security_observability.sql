@@ -48,7 +48,7 @@ BEGIN
   VALUES (
     NEW.tenant_id, tenant_owner, NEW.owner_id::uuid, NEW.id, 'agent_task',
     CASE WHEN NEW.task_type = 'read_only' THEN 'free' ELSE 'paid' END,
-    jsonb_build_object('taskType', NEW.task_type, 'prompt', NEW.original_prompt, 'payload', NEW.payload),
+    jsonb_build_object('taskType', NEW.task_type, 'promptHash', encode(public.digest(convert_to(NEW.original_prompt, 'UTF8'), 'sha256'), 'hex')),
     payload_digest
   );
   RETURN NEW;
@@ -61,6 +61,8 @@ UPDATE action_approval_requests approval
                      THEN approval.status ELSE 'rejected' END,
        rejected_at = CASE WHEN task.task_type IN ('read_only','user_request','code_change','automation','media_generation','integration','research')
                           THEN approval.rejected_at ELSE COALESCE(approval.rejected_at, NOW()) END,
+       payload = jsonb_build_object('taskType', task.task_type,
+         'promptHash', encode(public.digest(convert_to(task.original_prompt, 'UTF8'), 'sha256'), 'hex')),
        updated_at = NOW()
   FROM agent_tasks task
  WHERE approval.task_id = task.id
