@@ -195,12 +195,12 @@ async function runUnifiedPostgresE2E(pool: any) {
     assert.equal(phase3Approval.cost_class, 'free', 'Server policy must ignore client-supplied costClass.');
     const tenantRow = await pool.query('SELECT id FROM app_tenants WHERE owner_user_id = $1', [userId]);
     const rlsClient = await pool.connect();
+    const rlsRole = 'phase3_rls_' + randomUUID().replace(/-/g, '');
     try {
       await rlsClient.query('BEGIN');
-      await rlsClient.query('DROP ROLE IF EXISTS phase3_rls_test');
-      await rlsClient.query('CREATE ROLE phase3_rls_test NOLOGIN');
-      await rlsClient.query('GRANT SELECT ON action_approval_requests TO phase3_rls_test');
-      await rlsClient.query('SET LOCAL ROLE phase3_rls_test');
+      await rlsClient.query(`CREATE ROLE ${rlsRole} NOLOGIN`);
+      await rlsClient.query(`GRANT SELECT ON action_approval_requests TO ${rlsRole}`);
+      await rlsClient.query(`SET LOCAL ROLE ${rlsRole}`);
       const hiddenWithoutContext = await rlsClient.query(
         'SELECT approval_id FROM action_approval_requests WHERE approval_id = $1', [phase3Approval.approval_id]
       );
@@ -217,7 +217,8 @@ async function runUnifiedPostgresE2E(pool: any) {
       );
       assert.equal(visibleForOwner.rows.length, 1, 'The correct Owner/tenant context can access its own approval.');
       await rlsClient.query('RESET ROLE');
-      await rlsClient.query('DROP ROLE phase3_rls_test');
+      await rlsClient.query(`DROP OWNED BY ${rlsRole}`);
+      await rlsClient.query(`DROP ROLE ${rlsRole}`);
       await rlsClient.query('COMMIT');
     } catch (error) {
       try { await rlsClient.query('ROLLBACK'); } catch {}
