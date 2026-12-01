@@ -61,6 +61,25 @@ AFTER INSERT ON agent_tasks
 FOR EACH ROW WHEN (NEW.requires_approval = TRUE)
 EXECUTE FUNCTION create_agent_task_approval_request();
 
+-- Existing queued/retryable work must be re-approved by the Tenant Owner.
+UPDATE agent_tasks
+   SET status='waiting_approval', approved_by=NULL, approved_at=NULL, updated_at=NOW()
+ WHERE requires_approval=TRUE AND status IN ('queued','retry_wait');
+
+INSERT INTO action_approval_requests
+  (tenant_id, owner_id, requested_by, task_id, action_type, cost_class, payload, payload_hash)
+SELECT task.tenant_id, tenant.owner_user_id, task.owner_id::uuid, task.id, 'agent_task',
+       CASE WHEN task.task_type IN ('automation','media_generation','integration') THEN 'paid' ELSE 'free' END,
+       jsonb_build_object('taskType', task.task_type, 'prompt', task.original_prompt, 'payload', task.payload),
+       encode(public.digest(convert_to(
+         task.task_type || E'\\n' || task.original_prompt || E'\\n' || task.payload::text, 'UTF8'
+       ), 'sha256'), 'hex')
+  FROM agent_tasks task
+  JOIN app_tenants tenant ON tenant.id=task.tenant_id
+ WHERE task.requires_approval=TRUE
+   AND task.status='waiting_approval'
+   AND NOT EXISTS (SELECT 1 FROM action_approval_requests approval WHERE approval.task_id=task.id);
+
 ALTER TABLE agent_tasks
   ADD COLUMN IF NOT EXISTS approval_request_id UUID
   REFERENCES action_approval_requests(approval_id) ON DELETE RESTRICT;
