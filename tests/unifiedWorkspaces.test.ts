@@ -188,7 +188,7 @@ test('tenant Owner approval and provider confirmation complete the shared publis
   assert.equal(ownerDecision.status, 200);
   const publish = await fetch(url + '/api/publishing/publish', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ postId: TASK_ID, payload: { postId: TASK_ID }, approvalId: requested.approval.approval_id })
+    body: JSON.stringify({ postId: TASK_ID, payload: { postId: TASK_ID, provider: 'youtube' }, approvalId: requested.approval.approval_id })
   });
   assert.equal(publish.status, 200);
   const body = await publish.json() as any;
