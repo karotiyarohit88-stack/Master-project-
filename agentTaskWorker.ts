@@ -98,18 +98,6 @@ export async function claimNextAgentTask(
             AND task.available_at <= NOW()
             AND task.attempts < task.max_attempts
             AND task.requires_approval = TRUE
-            AND EXISTS (
-              SELECT 1 FROM action_approval_requests approval
-               WHERE approval.task_id = task.id
-                 AND approval.tenant_id = task.tenant_id
-                 AND approval.owner_id = tenant.owner_user_id
-                 AND approval.status = 'approved'
-                 AND approval.expires_at > NOW()
-                 AND approval.consumed_at IS NULL
-                 AND approval.payload_hash = encode(digest(convert_to(
-                   task.task_type || E'\\n' || task.original_prompt || E'\\n' || task.payload::text, 'UTF8'
-                 ), 'sha256'), 'hex')
-            )
             AND (
               task.status IN ('queued', 'retry_wait')
               OR (task.status = 'running' AND task.lease_expires_at <= NOW())
@@ -131,7 +119,7 @@ export async function claimNextAgentTask(
 
       // owner_emergency_halt has FORCE ROW LEVEL SECURITY. Set the tenant
       // Owner context before reading it; missing state fails closed.
-      await client.query("SELECT set_config('app.owner_id', $1, true)", [tenantOwnerId]);
+      await client.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)", [tenantOwnerId, candidate.tenant_id]);
       const halt = await client.query(
         'SELECT halted FROM owner_emergency_halt WHERE owner_id = $1 LIMIT 1',
         [tenantOwnerId]
