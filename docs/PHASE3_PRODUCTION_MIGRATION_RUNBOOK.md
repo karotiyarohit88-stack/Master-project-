@@ -16,7 +16,7 @@ What it changes:
 - Enables and forces Row-Level Security on `action_approval_requests`, scoped to transaction-local `app.owner_id` and `app.tenant_id`.
 - Replaces the task approval trigger with a server-side task/provider allowlist.
 - Reclassifies task approvals using the task type, rejects unknown historical task types, and removes raw prompts/payloads from approval records while retaining the immutable payload hash.
-- Creates shared PostgreSQL rate-limit counters. Only SHA-256 bucket keys are stored; raw IPs, sessions, tokens, and request bodies are not persisted.
+- Creates shared PostgreSQL rate-limit counters. Bucket identifiers are HMAC-SHA-256 digests keyed by `RATE_LIMIT_HASH_SECRET` or the shared database connection string; raw IPs, sessions, tokens, and request bodies are not persisted.
 
 ## Required staging rehearsal
 
