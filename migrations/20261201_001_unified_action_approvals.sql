@@ -32,13 +32,13 @@ CREATE INDEX IF NOT EXISTS action_approval_expiry_idx
 CREATE OR REPLACE FUNCTION create_agent_task_approval_request()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE tenant_owner UUID;
-DECLARE digest CHAR(64);
+DECLARE payload_digest CHAR(64);
 BEGIN
   SELECT owner_user_id INTO tenant_owner FROM app_tenants WHERE id = NEW.tenant_id;
   IF tenant_owner IS NULL THEN
     RAISE EXCEPTION 'Approval request cannot be created without a tenant Owner';
   END IF;
-  digest := encode(digest(convert_to(
+  payload_digest := encode(public.digest(convert_to(
     NEW.task_type || E'\n' || NEW.original_prompt || E'\n' || NEW.payload::text, 'UTF8'
   ), 'sha256'), 'hex');
   INSERT INTO action_approval_requests
