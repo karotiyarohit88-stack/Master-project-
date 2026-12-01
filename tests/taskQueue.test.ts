@@ -177,6 +177,6 @@ test('only authenticated Tenant Owner can reject a task awaiting approval', asyn
     assert.match(update!.sql, /tenant_id = \$2/);
     assert.match(update!.sql, /status = 'waiting_approval'/);
     assert.equal(update!.values[1], TENANT_A);
-    assert.ok(db.queries.some(x => /'rejected', 'approval', 'rejected'/.test(x.sql)));
+    assert.ok(db.queries.some(x => /'rejected','approval','rejected'/.test(x.sql)));
   });
 });
