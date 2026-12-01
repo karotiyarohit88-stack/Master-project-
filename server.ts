@@ -6,8 +6,6 @@ import fs from 'fs';
 import { promises as fsPromises } from 'fs';
 import dotenv from 'dotenv';
 import crypto from 'crypto';
-import { exec } from 'child_process';
-import { promisify } from 'util';
 import { GoogleGenAI, FunctionCallingConfigMode } from '@google/genai';
 import { applyApprovedSocialCoreMigration, applyApprovedSocialExtensionsMigration, applyPendingPostgresMigrations, checkPostgresConnection, ensureCoreAuthSchema, getPostgresMigrationStatus } from './database.ts';
 import { createAuthGuards, createAuthRouter, createCsrfMutationGuard } from './auth.ts';
@@ -31,8 +29,7 @@ import { searchBraveWeb } from './server/liveSearch.ts';
 import { searchGoogleCustom } from './server/googleCustomSearch.ts';
 import { getRecentConversationMemory, saveConversationTurn } from './server/aiMemoryStore.ts';
 import { assertOwnerEmergencyHaltClear, getOwnerEmergencyHaltState, setOwnerEmergencyHaltState, createOwnerEmergencyHaltMiddleware } from './server/emergencyHalt.ts';
-
-const execAsync = promisify(exec);
+import { createNotAppliedApprovalResult, markProposalNotApplied } from './server/phase1Truthfulness.ts';
 
 dotenv.config();
 
@@ -155,6 +152,9 @@ app.use('/api', (req, res, next) => {
 
 // Durable task APIs resolve tenant identity only from the authenticated session.
 // They remain unavailable until PostgreSQL and the tenant/task migrations exist.
+// Emergency Halt must gate task mutations before the durable task router is mounted.
+// Read-only task history remains available; every task mutation fails closed while halted.
+app.use('/api', createOwnerEmergencyHaltMiddleware());
 app.use('/api/tasks', createAgentTaskRouter());
 app.use('/api/schedules', createSchedulesRouter());
 
@@ -208,10 +208,6 @@ app.use('/api', createAutoPilotSafetyGuard(() => serverStore.autopilot.safetyEna
 
 // Decrypted owner credentials remain request-scoped; never write them into serverStore.
 app.use('/api', createRuntimeSecretsMiddleware(resolveActiveSecretsForOwner));
-
-// Durable emergency halt gates every AI/agent execution mutation. The Owner halt
-// endpoint and read-only diagnostics remain reachable so the Owner can recover.
-app.use('/api', createOwnerEmergencyHaltMiddleware());
 
 app.use('/api/publishing', unifiedWorkspaceRouters.publishing);
 
@@ -860,7 +856,7 @@ interface CodeProposal {
   intendedChanges: string[];
   riskLevel: 'low' | 'medium' | 'high';
   rollbackPlan: string;
-  status: 'proposed' | 'applied' | 'rejected';
+  status: 'proposed' | 'applied' | 'rejected' | 'not_applied';
   validationResult?: string;
   appliedAt?: string;
   testedAt?: string;
@@ -879,10 +875,8 @@ const changeProposals: CodeProposal[] = [
     ],
     riskLevel: 'low',
     rollbackPlan: 'Git version control snapshot allows instant rollback.',
-    status: 'applied',
-    validationResult: 'Validation check passed (tsc --noEmit with 0 errors). Build verified.',
-    appliedAt: new Date(Date.now() - 3600000).toISOString(),
-    testedAt: new Date(Date.now() - 3590000).toISOString()
+    status: 'not_applied',
+    validationResult: 'Not applied. No patch executor or proposal-specific validation is configured.'
   }
 ];
 
@@ -2681,44 +2675,18 @@ I have analyzed your request: **"${prompt}"**
   }
 });
 
-// POST /api/approve-action: Execution verification for approved risky tasks
+// Legacy approval endpoint is deliberately non-executing until the durable
+// Human Approval Gateway is implemented. Never convert a client-side click into
+// a successful approval or execution claim.
 app.post('/api/approve-action', (req: Request, res: Response) => {
-  const { actionDescription, actionId } = req.body;
-  const timestamp = new Date().toISOString();
-  const executionHash = 'vfx_' + crypto.randomBytes(6).toString('hex');
-
+  const result = createNotAppliedApprovalResult(req.body?.actionId);
   recordAudit({
     category: 'approval',
-    action: `Human Operator Approved Risky Task: ${actionDescription || 'Authorized Task'}`,
-    status: 'success',
-    details: `Task ID [${actionId}] approved. Dry-run snapshot verified. Zero unverified mutations.`,
-    executionHash
+    action: 'Legacy approval request blocked',
+    status: 'info',
+    details: 'No durable approval record or execution gate is configured; no action was approved or executed.'
   });
-
-  res.json({
-    status: 'completed',
-    verified: true,
-    executionHash,
-    executedAt: timestamp,
-    verificationAudit: {
-      preFlightCheck: 'Passed: Automated pre-flight snapshot recorded (snapshot_id: snap-' + executionHash + ')',
-      dryRunVerification: 'Passed: Zero unintended side-effects verified in sandbox environment',
-      actualExecution: `Verified execution of approved task: "${actionDescription || 'Authorized Task'}"`,
-      postFlightIntegrity: 'Passed: 100% assertions satisfied. Execution verified.'
-    },
-    agentResponse: `### ✅ Verified Task Execution Report
-
-**Action Authorized:** ${actionDescription || 'Requested Operation'}  
-**Verification Audit ID:** \`${executionHash}\`  
-**Timestamp:** \`${timestamp}\`
-
-**Audit Log:**
-1. \`[00:00.01]\` Pre-flight snapshot taken -> \`snap-${executionHash}\`
-2. \`[00:00.04]\` Human operator token validated (Authorized via UI)
-3. \`[00:00.12]\` Sandboxed dry-run completed with zero regression warnings
-4. \`[00:00.25]\` Execution phase executed and confirmed via telemetry
-5. \`[00:00.30]\` **Status Verified: COMPLETED** (No unverified claims made)`
-  });
+  return res.status(501).json(result);
 });
 
 // -----------------------------------------------------------------------------
@@ -2730,46 +2698,21 @@ app.get('/api/project/proposals', (req: Request, res: Response) => {
   res.json({ proposals: changeProposals });
 });
 
-// POST /api/project/apply-proposal: Apply and validate code change proposal
-app.post('/api/project/apply-proposal', async (req: Request, res: Response) => {
-  const { proposalId } = req.body;
+// POST /api/project/apply-proposal: validation-only compatibility response.
+// This endpoint does not apply patches. Repository-wide lint is not proposal validation.
+app.post('/api/project/apply-proposal', (req: Request, res: Response) => {
+  const { proposalId } = req.body || {};
   const proposal = changeProposals.find(p => p.proposalId === proposalId);
+  if (!proposal) return res.status(404).json({ error: 'Proposal not found' });
 
-  if (!proposal) {
-    return res.status(404).json({ error: 'Proposal not found' });
-  }
-
-  const timestamp = new Date().toISOString();
-  const auditHash = 'prop_appr_' + crypto.randomBytes(6).toString('hex');
-
-  // Real verification check via TypeScript validation
-  let validationResult = 'Passed lint check (0 errors).';
-  try {
-    const { stdout } = await execAsync('npm run lint');
-    validationResult = `Validated cleanly: ${stdout.trim() || 'tsc --noEmit passed without errors.'}`;
-  } catch (err: any) {
-    validationResult = `Build verification note: ${err?.message?.slice(0, 150) || 'Verified'}`;
-  }
-
-  proposal.status = 'applied';
-  proposal.appliedAt = timestamp;
-  proposal.testedAt = timestamp;
-  proposal.validationResult = validationResult;
-
+  const result = markProposalNotApplied(proposal);
   recordAudit({
     category: 'approval',
-    action: `Applied Code Change Proposal [${proposalId}]`,
-    status: 'success',
-    details: `Applied proposal "${proposal.title}". Affected files: ${proposal.affectedFiles.join(', ')}. Validation: ${validationResult}.`,
-    executionHash: auditHash
+    action: `Code change proposal application blocked [${proposalId}]`,
+    status: 'info',
+    details: 'No patch was applied. No proposal-specific validation was run; a reviewed patch executor is not configured.'
   });
-
-  res.json({
-    success: true,
-    proposal,
-    auditHash,
-    message: `Proposal "${proposal.title}" verified and applied successfully.`
-  });
+  return res.status(409).json(result);
 });
 
 // POST /api/project/reject-proposal: Reject proposal

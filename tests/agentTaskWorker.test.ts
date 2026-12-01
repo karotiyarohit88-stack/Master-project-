@@ -10,17 +10,23 @@ const TENANT_ID = '11111111-2222-4333-8444-555555555555';
 class WorkerDb {
   queries: { sql: string; values: unknown[] }[] = [];
   returnTask = true;
+  halted = false;
+  hasHaltState = true;
   async connect() {
     return {
       query: async (sql: string, values: unknown[] = []) => {
         this.queries.push({ sql: sql.replace(/\s+/g, ' ').trim(), values });
-        if (/WITH candidate AS/.test(sql)) return { rows: this.returnTask ? [{
+        if (/SELECT id, tenant_id, owner_id, tenant_owner_id FROM candidate/.test(sql)) return { rows: this.returnTask ? [{
+          id: TASK_ID, tenant_id: TENANT_ID, owner_id: 'creator-1', tenant_owner_id: '11111111-1111-4111-8111-111111111111'
+        }] : [] };
+        if (/SELECT halted FROM owner_emergency_halt/.test(sql)) return { rows: this.hasHaltState ? [{ halted: this.halted }] : [] };
+        if (/UPDATE agent_tasks/.test(sql) && /LEASE_EXPIRED_MAX_ATTEMPTS/.test(sql)) return { rows: [] };
+        if (/UPDATE agent_tasks/.test(sql) && /CASE WHEN attempts/.test(sql)) return { rows: [{ id: TASK_ID, owner_id: 'creator-1', status: 'retry_wait' }] };
+        if (/UPDATE agent_tasks/.test(sql)) return { rows: [{
           id: TASK_ID, tenant_id: TENANT_ID, owner_id: 'creator-1', task_type: 'read_only',
           original_prompt: 'Read a report', normalized_task: null, payload: {},
           attempts: 1, max_attempts: 3, lease_owner: values[0], lease_expires_at: new Date(Date.now() + 120000).toISOString()
-        }] : [] };
-        if (/UPDATE agent_tasks/.test(sql) && /LEASE_EXPIRED_MAX_ATTEMPTS/.test(sql)) return { rows: [] };
-        if (/UPDATE agent_tasks/.test(sql)) return { rows: [{ id: TASK_ID, owner_id: 'creator-1', status: /CASE WHEN attempts/.test(sql) ? 'retry_wait' : 'completed' }] };
+        }] };
         return { rows: [] };
       },
       release: () => undefined
@@ -35,11 +41,17 @@ test('worker claims only approved, non-null-tenant tasks with atomic SKIP LOCKED
   const claim = db.queries.find(x => /WITH candidate AS/.test(x.sql));
   assert.ok(claim);
   assert.match(claim!.sql, /tenant_id IS NOT NULL/);
-  assert.match(claim!.sql, /FOR UPDATE SKIP LOCKED/);
-  assert.match(claim!.sql, /approved_by IS NOT NULL AND approved_at IS NOT NULL/);
-  assert.equal(claim!.values[0], 'worker-a');
-  assert.equal(claim!.values[1], 120);
-  assert.deepEqual(claim!.values[2], ['read_only']);
+  assert.match(claim!.sql, /JOIN app_tenants tenant ON tenant\.id = task\.tenant_id/);
+  assert.match(claim!.sql, /FOR UPDATE OF task SKIP LOCKED/);
+  assert.match(claim!.sql, /approved_by IS NOT NULL AND task\.approved_at IS NOT NULL/);
+  assert.deepEqual(claim!.values, [['read_only']]);
+  assert.ok(db.queries.some(x => /set_config\('app\.owner_id'/.test(x.sql)));
+  const haltCheck = db.queries.find(x => /SELECT halted FROM owner_emergency_halt/.test(x.sql));
+  assert.ok(haltCheck);
+  assert.deepEqual(haltCheck!.values, ['11111111-1111-4111-8111-111111111111']);
+  const lease = db.queries.find(x => /UPDATE agent_tasks/.test(x.sql) && /lease_owner = \$1/.test(x.sql));
+  assert.ok(lease);
+  assert.deepEqual(lease!.values, ['worker-a', 120, TASK_ID, TENANT_ID]);
   assert.ok(db.queries.some(x => /INSERT INTO agent_task_events/.test(x.sql)));
 });
 
@@ -118,6 +130,24 @@ test('worker claim SQL is restricted to its explicit handler allowlist', async (
   await claimNextAgentTask('worker-a', { pool: db as any, taskTypes: ['read_only', 'user_request'] });
   const claim = db.queries.find(x => /WITH candidate AS/.test(x.sql));
   assert.ok(claim);
-  assert.match(claim!.sql, /task_type = ANY\(\$3::text\[\]\)/);
-  assert.deepEqual(claim!.values[2], ['read_only', 'user_request']);
+  assert.match(claim!.sql, /task_type = ANY\(\$1::text\[\]\)/);
+  assert.deepEqual(claim!.values[0], ['read_only', 'user_request']);
+});
+
+
+test('worker does not lease a task when the tenant Owner emergency halt is active', async () => {
+  const db = new WorkerDb();
+  db.halted = true;
+  const task = await claimNextAgentTask('worker-a', { pool: db as any, taskTypes: ['read_only'] });
+  assert.equal(task, null);
+  assert.ok(db.queries.some(x => /SELECT halted FROM owner_emergency_halt/.test(x.sql)));
+  assert.equal(db.queries.some(x => /INSERT INTO agent_task_events/.test(x.sql) && /'claimed'/.test(x.sql)), false);
+});
+
+test('worker fails closed when the tenant Owner emergency halt row is missing', async () => {
+  const db = new WorkerDb();
+  db.hasHaltState = false;
+  const task = await claimNextAgentTask('worker-a', { pool: db as any, taskTypes: ['read_only'] });
+  assert.equal(task, null);
+  assert.equal(db.queries.some(x => /UPDATE agent_tasks/.test(x.sql) && /lease_owner = \$1/.test(x.sql)), false);
 });

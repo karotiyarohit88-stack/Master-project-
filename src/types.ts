@@ -67,7 +67,7 @@ export interface CodeChangeProposal {
   intendedChanges: string[];
   riskLevel: 'low' | 'medium' | 'high';
   rollbackPlan: string;
-  status: 'proposed' | 'applied' | 'rejected';
+  status: 'proposed' | 'applied' | 'rejected' | 'not_applied';
   validationResult?: string;
   appliedAt?: string;
   testedAt?: string;

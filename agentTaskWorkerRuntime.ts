@@ -7,6 +7,7 @@ import {
   type LeasedAgentTask
 } from './agentTaskWorker.ts';
 import { getPostgresMigrationStatus } from './database.ts';
+import { assertOwnerEmergencyHaltClear } from './server/emergencyHalt.ts';
 
 export type AgentTaskHandler = (
   task: LeasedAgentTask,
@@ -47,7 +48,8 @@ async function assertWorkerDatabaseReady(): Promise<void> {
   const required = [
     '20261114_001_agent_task_queue.sql',
     '20261118_001_tenant_identity.sql',
-    '20261118_003_agent_task_tenant_scope.sql'
+    '20261118_003_agent_task_tenant_scope.sql',
+    '20261119_004_owner_emergency_halt.sql'
   ];
   if (!status.migrationTableExists || required.some(version => !status.appliedMigrations.includes(version))) {
     throw new Error('Agent worker is blocked: required tenant/task migrations are not confirmed as applied.');
@@ -57,6 +59,22 @@ async function assertWorkerDatabaseReady(): Promise<void> {
 async function executeOne(workerId: string, taskTypes: string[]): Promise<boolean> {
   const task = await claimNextAgentTask(workerId, { taskTypes, leaseSeconds: 120 });
   if (!task) return false;
+
+  // Re-check after the atomic claim and immediately before handler dispatch.
+  // This closes the race where an Owner activates Emergency Halt just after
+  // the claim query has selected a task.
+  try {
+    await assertOwnerEmergencyHaltClear(task.tenant_owner_id);
+  } catch {
+    await failLeasedAgentTask({
+      taskId: task.id,
+      tenantId: task.tenant_id,
+      workerId,
+      errorCode: 'EMERGENCY_HALT_ACTIVE',
+      retryDelaySeconds: 30
+    });
+    return true;
+  }
 
   const handler = handlers.get(task.task_type);
   if (!handler) {

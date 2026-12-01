@@ -11,6 +11,7 @@ const makeTask = (payload: Record<string, unknown>, taskType = 'read_only'): Lea
   id: '2c4c3d4e-5f60-4a71-8b92-123456789abc',
   tenant_id: '11111111-2222-4333-8444-555555555555',
   owner_id: 'user-123',
+  tenant_owner_id: '11111111-1111-4111-8111-111111111111',
   task_type: taskType,
   original_prompt: 'Read the project status',
   normalized_task: null,
