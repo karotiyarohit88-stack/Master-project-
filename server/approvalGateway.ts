@@ -135,14 +135,15 @@ export function createApprovalGatewayRouter(options: { pool?: DbPool | null } = 
       );
       const list = await client.query(
         `SELECT approval_id, requested_by, task_id, action_type, cost_class, status, approved_by,
-                approved_at, rejected_by, rejected_at, expires_at, consumed_at, created_at
+                approved_at, rejected_by, rejected_at, expires_at, consumed_at, created_at,
+                LEFT(COALESCE(payload->>'summary',''), 240) AS summary
            FROM action_approval_requests WHERE tenant_id=$1 AND owner_id=$2
           ORDER BY created_at DESC LIMIT 100`,
         [ctx.tenant.tenantId, ctx.tenant.ownerId]
       );
       await client.query('COMMIT');
       for (const item of expired.rows) recordApprovalAudit(req, 'Approval request expired', 'warning', `Action type: ${item.action_type}; approval window elapsed.`, item.payload_hash);
-      return res.json({ approvals: list.rows });
+      return res.json({ approvals: list.rows, permissions: { canDecide: ctx.tenant.role === 'owner' && ctx.session.id === ctx.tenant.ownerId } });
     } catch (error) {
       try { await client.query('ROLLBACK'); } catch {}
       if (missingTable(error)) return unavailable(res);
