@@ -148,14 +148,6 @@ export async function claimNextAgentTask(
       );
       if (!approvalConsumed.rows[0]) continue;
 
-      // Approval consumption and its audit record share this transaction.
-      await client.query(
-        `INSERT INTO owner_audit_logs
-           (owner_id, tenant_id, category, action, status, details, execution_hash)
-         VALUES ($1, $2, 'approval', 'Worker consumed Owner approval', 'success', $3, $4)`,
-        [tenantOwnerId, candidate.tenant_id, 'Single-use approval consumed immediately before task lease; provider execution remains separately guarded.', approvalConsumed.rows[0].payload_hash]
-      );
-
       const claimed = await client.query(
         `UPDATE agent_tasks task
             SET status = 'running',
@@ -176,6 +168,13 @@ export async function claimNextAgentTask(
         [workerId, leaseSeconds, candidate.id, candidate.tenant_id]
       );
       if (claimed.rows[0]) {
+        // Approval consumption, audit record, and task lease share this transaction.
+        await client.query(
+          `INSERT INTO owner_audit_logs
+             (owner_id, tenant_id, category, action, status, details, execution_hash)
+           VALUES ($1, $2, 'approval', 'Worker consumed Owner approval', 'success', $3, $4)`,
+          [tenantOwnerId, candidate.tenant_id, 'Single-use approval consumed and task lease acquired; provider execution remains separately guarded.', approvalConsumed.rows[0].payload_hash]
+        );
         task = { ...claimed.rows[0], tenant_owner_id: tenantOwnerId } as LeasedAgentTask;
         break;
       }
