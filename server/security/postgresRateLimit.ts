@@ -9,6 +9,8 @@ type RateLimitPool = {
 
 type RatePolicy = { windowMs: number; maxRequests: number; scope: string };
 
+let lastCleanupMinute = -1;
+
 function digest(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
@@ -64,16 +66,22 @@ export function createPostgresRateLimitMiddleware(options: {
     const windowSeconds = Math.max(1, Math.ceil(windowMs / 1000));
 
     try {
+      const cleanupMinute = Math.floor(Date.now() / 60_000);
+      if (cleanupMinute !== lastCleanupMinute) {
+        lastCleanupMinute = cleanupMinute;
+        try {
+          await pool.query(
+            `DELETE FROM security_rate_limit_buckets
+              WHERE bucket_hash IN (
+                SELECT bucket_hash FROM security_rate_limit_buckets
+                 WHERE expires_at < NOW() - INTERVAL '1 hour'
+                 ORDER BY expires_at ASC LIMIT 500
+              )`
+          );
+        } catch { /* expired-counter cleanup is best effort; enforcement remains atomic */ }
+      }
       const result = await pool.query(
-        `WITH cleanup AS (
-           DELETE FROM security_rate_limit_buckets
-            WHERE bucket_hash IN (
-              SELECT bucket_hash FROM security_rate_limit_buckets
-               WHERE expires_at < NOW() - INTERVAL '1 hour'
-               ORDER BY expires_at ASC LIMIT 100
-            )
-           RETURNING bucket_hash
-         ), clock AS (
+        `WITH clock AS (
            SELECT to_timestamp(floor(extract(epoch FROM NOW()) / $2) * $2) AS window_start
          )
          INSERT INTO security_rate_limit_buckets
