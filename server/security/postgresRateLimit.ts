@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Request, RequestHandler, Response } from 'express';
 import { getPostgresPool } from '../database.ts';
+import { queueOwnerAuditLog } from '../ownerAudit.ts';
 
 type RateLimitPool = {
   query: (sql: string, values?: unknown[]) => Promise<{ rows: Array<{ request_count: number; expires_at: Date | string }> }>;
@@ -14,6 +15,12 @@ function digest(value: string): string {
 
 function positive(value: number, fallback: number): number {
   return Number.isSafeInteger(value) && value > 0 ? value : fallback;
+}
+
+function auditThrottle(req: Request, action: string, status: 'blocked'|'error', details: string) {
+  try {
+    queueOwnerAuditLog({ category: 'security', action, status, details, ip: req.ip });
+  } catch { /* unauthenticated login throttles have no Owner audit context */ }
 }
 
 function policyFor(path: string, method: string): RatePolicy | null {
@@ -78,7 +85,10 @@ export function createPostgresRateLimitMiddleware(options: {
         [key, windowSeconds]
       );
       const row = result.rows[0];
-      if (!row) return res.status(503).json({ error: 'Shared request protection returned no counter; this action is blocked.' });
+      if (!row) {
+        auditThrottle(req, 'Shared rate limiter unavailable', 'error', 'High-risk request blocked because no shared counter was returned.');
+        return res.status(503).json({ error: 'Shared request protection returned no counter; this action is blocked.' });
+      }
       const count = Number(row.request_count);
       const resetAt = new Date(row.expires_at).getTime();
       const retryAfter = Math.max(1, Math.ceil((resetAt - Date.now()) / 1000));
@@ -86,11 +96,13 @@ export function createPostgresRateLimitMiddleware(options: {
       res.setHeader('RateLimit-Remaining', String(Math.max(0, maxRequests - count)));
       res.setHeader('RateLimit-Reset', String(retryAfter));
       if (count > maxRequests) {
+        auditThrottle(req, 'Rate limit exceeded', 'blocked', `Request throttled for protected route ${req.path}.`);
         res.setHeader('Retry-After', String(retryAfter));
         return res.status(429).json({ error: 'Too many requests. Please wait before trying again.', retryAfterSeconds: retryAfter });
       }
       return next();
     } catch {
+      auditThrottle(req, 'Shared rate limiter database error', 'error', 'High-risk request blocked because the shared rate-limit store failed.');
       return res.status(503).json({ error: 'Shared request protection is unavailable; this action is blocked.' });
     }
   };
