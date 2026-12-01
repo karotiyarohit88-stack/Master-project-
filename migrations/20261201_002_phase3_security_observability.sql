@@ -29,6 +29,9 @@ BEGIN
   IF NEW.task_type NOT IN ('read_only','user_request','code_change','automation','media_generation','integration','research') THEN
     RAISE EXCEPTION 'Unclassified task type cannot enter the approval queue';
   END IF;
+  IF NEW.payload::text ~* '"(authorization|api[-_]?key|access[-_]?token|refresh[-_]?token|password|secret|secrets|cookie|credential|private[-_]?key)"[[:space:]]*:' THEN
+    RAISE EXCEPTION 'Secret-bearing task payload cannot enter the approval queue';
+  END IF;
   FOR provider_match IN
     SELECT regexp_matches(NEW.payload::text,
       '"(provider|providerName|modelProvider)"[[:space:]]*:[[:space:]]*"([^"]+)"', 'g')
