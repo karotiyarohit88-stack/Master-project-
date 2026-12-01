@@ -79,7 +79,7 @@ export function createApprovalGatewayRouter(options: { pool?: DbPool | null } = 
         [ctx.tenant.tenantId]
       );
       const list = await pool.query(
-        `SELECT approval_id, requested_by, action_type, cost_class, status, approved_by,
+        `SELECT approval_id, requested_by, task_id, action_type, cost_class, status, approved_by,
                 approved_at, expires_at, consumed_at, created_at
            FROM action_approval_requests WHERE tenant_id=$1
           ORDER BY created_at DESC LIMIT 100`,
@@ -141,13 +141,13 @@ export function createApprovalGatewayRouter(options: { pool?: DbPool | null } = 
 export function createApprovalExecutionGuard(options: { pool?: DbPool | null; routes?: RegExp[] } = {}) {
   const pool = options.pool === undefined ? getPostgresPool() as unknown as DbPool | null : options.pool;
   const routes = options.routes ?? [
-    /^\\/tasks\\/[^/]+\\/execute$/,
-    /^\\/project\\/apply-proposal$/,
-    /^\\/github\\/commit$/,
-    /^\\/autopilot\\/trigger\\/manual$/,
-    /^\\/automation\\/trigger$/,
-    /^\\/video\\/(generate-script|generate-voice|render)$/,
-    /^\\/publishing\\/(publish|publish-now|auto-post)$/
+    new RegExp('^/tasks/[^/]+/execute$'),
+    new RegExp('^/project/apply-proposal$'),
+    new RegExp('^/github/commit$'),
+    new RegExp('^/autopilot/trigger/manual$'),
+    new RegExp('^/automation/trigger$'),
+    new RegExp('^/video/(generate-script|generate-voice|render)$'),
+    new RegExp('^/publishing/(publish|publish-now|auto-post)$')
   ];
   return async (req: Request, res: Response, next: NextFunction) => {
     if (!routes.some(route => route.test(req.path)) || req.method === 'GET' || req.method === 'HEAD') return next();
