@@ -153,6 +153,8 @@ export function createApprovalExecutionGuard(options: { pool?: DbPool | null; ro
       path === '/worker-agents/delegate' ||
       path === '/sheets/sync' ||
       path === '/research' ||
+      path === '/accounting/payout-requests' ||
+      /^\/accounting\/payout-requests\/[^/]+\/approve$/.test(path) ||
       path === '/video/generate-script' ||
       path === '/video/generate-voice' ||
       path === '/video/render' ||
@@ -162,6 +164,11 @@ export function createApprovalExecutionGuard(options: { pool?: DbPool | null; ro
       path === '/aaksh/publishing/prepare' ||
       path.startsWith('/autopilot/webhook/') ||
       path === '/autopilot/content-pipeline/prepare' ||
+      path === '/autopilot/workflows' ||
+      path === '/autopilot/queue' ||
+      /^\/autopilot\/queue\/[^/]+\/resume$/.test(path) ||
+      /^\/autopilot\/workflows\/[^/]+\/toggle$/.test(path) ||
+      /^\/autopilot\/executions\/[^/]+\/(approve|retry)$/.test(path) ||
       /^\/autopilot\/workflows\/[^/]+\/run$/.test(path) ||
       /^\/autopilot\/executions\/[^/]+\/retry$/.test(path) ||
       /^\/tasks\/[^/]+\/execute$/.test(path);
@@ -195,6 +202,7 @@ export function createApprovalExecutionGuard(options: { pool?: DbPool | null; ro
       }
       const requiredAction = req.path.includes('apply-proposal') ? 'code_proposal'
         : req.path.includes('/github/commit') ? 'external_impact'
+        : req.path.includes('accounting') ? 'paid_spending'
         : req.path.includes('autopilot') || req.path.includes('automation') ? 'autopilot'
         : req.path.includes('/video/') ? 'video_generation'
         : req.path.includes('publishing') ? 'publishing' : 'external_impact';
