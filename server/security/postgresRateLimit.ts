@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import type { Request, RequestHandler, Response } from 'express';
-import { getPostgresPool } from '../database.ts';
+import { getPostgresPool } from '../../database.ts';
 import { queueOwnerAuditLog } from '../ownerAudit.ts';
 
 type RateLimitPool = {
