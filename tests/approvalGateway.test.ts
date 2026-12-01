@@ -89,6 +89,7 @@ test('server classifies costs and rejects unknown providers instead of trusting 
   assert.equal(classifyApprovalCost('paid_spending', { provider: 'gemini' }), 'spending');
   assert.equal(classifyApprovalCost('video_generation', { provider: 'unknown-vendor' }), null);
   assert.equal(classifyApprovalCost('agent_task', { taskType: 'unknown_task' }), null);
+  assert.equal(classifyApprovalCost('video_generation', { config: { provider: 'unlisted-provider' } }), null);
 });
 
 test('concurrent approval decisions are single-winner and cannot be replayed', async () => {
