@@ -733,6 +733,10 @@ I am your central AI assistant and command center. You can manage engineering ta
         return;
       }
 
+      const executionVerified = data.executed === true && data.verified === true;
+      const resultNotice = executionVerified
+        ? (data.agentResponse || 'Execution completed and verified.')
+        : 'Owner approval was recorded, but execution has not been verified and is not claimed.';
       setConversations(prev => prev.map(conv => {
         if (conv.id === activeSessionId) {
           return {
@@ -741,11 +745,11 @@ I am your central AI assistant and command center. You can manage engineering ta
               if (msg.id === messageId) {
                 return {
                   ...msg,
-                  status: 'Completed',
+                  status: executionVerified ? 'Completed' : 'Waiting for Approval',
                   isApproved: true,
                   executionHash: data.executionHash,
-                  verificationAudit: data.verificationAudit,
-                  content: `${msg.content}\n\n---\n\n${data.agentResponse}`
+                  verificationAudit: executionVerified ? data.verificationAudit : undefined,
+                  content: `${msg.content}\n\n---\n\n${resultNotice}`
                 };
               }
               return msg;
