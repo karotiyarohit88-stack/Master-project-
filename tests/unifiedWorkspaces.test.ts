@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { createUnifiedWorkspaceRouter } from '../unifiedWorkspaces.ts';
+import { createApprovalGatewayRouter, createApprovalExecutionGuard } from '../server/approvalGateway.ts';
 
 const TASK_ID = '2c4c3d4e-5f60-4a71-8b92-123456789abc';
 const TENANT_A = '11111111-2222-4333-8444-555555555555';
@@ -9,10 +10,18 @@ const TENANT_A = '11111111-2222-4333-8444-555555555555';
 class WorkspaceDb {
   task: Record<string, any> | null = null;
   events: Array<{ type: string; status: string }> = [];
+  approvals: Array<Record<string, any>> = [];
   queries: Array<{ sql: string; values: unknown[] }> = [];
 
   async query(sql: string, values: unknown[] = []) {
     this.queries.push({ sql: sql.replace(/\\s+/g, ' ').trim(), values });
+    if (/INSERT INTO action_approval_requests/.test(sql)) {
+      const approval = { approval_id: '44444444-4444-4444-8444-444444444444', tenant_id: values[0], owner_id: values[1], requested_by: values[2], action_type: values[3], cost_class: values[4], payload: JSON.parse(String(values[5])), payload_hash: values[6], status: 'pending', expires_at: new Date(Date.now() + 86400000).toISOString() };
+      this.approvals.push(approval);
+      return { rows: [approval] };
+    }
+    if (/UPDATE action_approval_requests SET status='expired'/.test(sql)) return { rows: [] };
+    if (/SELECT .* FROM action_approval_requests/.test(sql)) return { rows: this.approvals.filter(x => x.tenant_id === values[0]) };
     if (/SELECT id, owner_id, original_prompt, payload, status/.test(sql)) {
       const moduleMatches = !sql.includes("payload->>'module' = 'publishing'") || this.task?.payload?.module === 'publishing';
       return { rows: this.task && values[0] === TENANT_A && moduleMatches ? [this.task] : [] };
@@ -25,6 +34,21 @@ class WorkspaceDb {
       query: async (sql: string, values: unknown[] = []) => {
         this.queries.push({ sql: sql.replace(/\\s+/g, ' ').trim(), values });
         if (/^(BEGIN|COMMIT|ROLLBACK)$/i.test(sql.trim())) return { rows: [] };
+        if (/UPDATE action_approval_requests/.test(sql)) {
+          if (/status='consumed'/.test(sql)) {
+            const approval = this.approvals.find(x => x.approval_id === values[0] && x.tenant_id === values[1] && x.owner_id === values[2] && x.status === 'approved' && x.payload_hash === values[3]);
+            if (!approval) return { rows: [] };
+            approval.status = 'consumed'; approval.consumed_at = new Date().toISOString();
+            return { rows: [{ approval_id: approval.approval_id, action_type: approval.action_type, cost_class: approval.cost_class }] };
+          }
+          const approval = sql.includes('task_id=$1')
+            ? this.approvals.find(x => x.task_id === values[0] && x.tenant_id === values[1] && x.owner_id === values[2] && x.status === 'pending')
+            : this.approvals.find(x => x.approval_id === values[0] && x.tenant_id === values[1] && x.status === 'pending');
+          if (!approval) return { rows: [] };
+          approval.status = sql.includes("status='approved'") ? 'approved' : String(values[3] || 'approved');
+          approval.approved_by = values[2]; approval.approved_at = new Date().toISOString();
+          return { rows: [{ approval_id: approval.approval_id, action_type: approval.action_type, cost_class: approval.cost_class, status: approval.status, approved_at: approval.approved_at, expires_at: approval.expires_at }] };
+        }
         if (/INSERT INTO agent_tasks/.test(sql)) {
           if (this.task && this.task.idempotency_key === values[2]) return { rows: [] };
           this.task = {
@@ -36,6 +60,7 @@ class WorkspaceDb {
             created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
             completed_at: null
           };
+          this.approvals.push({ approval_id: '55555555-5555-4555-8555-555555555555', task_id: TASK_ID, tenant_id: values[0], owner_id: 'user-123', requested_by: values[1], action_type: 'agent_task', cost_class: 'paid', payload_hash: 'task-payload-hash', status: 'pending', expires_at: new Date(Date.now() + 86400000).toISOString() });
           return { rows: [this.task] };
         }
         if (/SELECT id, owner_id, task_type, original_prompt/.test(sql)) {
@@ -83,9 +108,11 @@ async function withServer(role: 'owner' | 'admin' | 'member', run: (url: string,
   app.use(express.json());
   app.use((req, res, next) => {
     res.locals.authSession = { id: 'user-123', role: 'owner' };
-    res.locals.tenantContext = { tenantId: TENANT_A, role };
+    res.locals.tenantContext = { tenantId: TENANT_A, ownerId: 'user-123', role };
     next();
   });
+  app.use('/api', createApprovalGatewayRouter({ pool: db as any }));
+  app.use('/api', createApprovalExecutionGuard({ pool: db as any }));
   app.use('/api/aaksh', routers.aaksh);
   app.use('/api/publishing', routers.publishing);
   const server = app.listen(0, '127.0.0.1');
@@ -135,7 +162,7 @@ test('publishing cannot be dispatched before a tenant Owner/Admin approval', asy
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ postId: TASK_ID })
   });
-  assert.equal(response.status, 409);
+  assert.equal(response.status, 403);
   assert.equal(dispatches.length, 0);
 }));
 
@@ -144,15 +171,24 @@ test('tenant Owner approval and provider confirmation complete the shared publis
     id: TASK_ID, tenant_id: TENANT_A, owner_id: 'user-123', payload: { source: 'aaksh', topic: 'Test', platform: 'youtube', caption: 'Caption' },
     status: 'waiting_approval', requires_approval: true, approved_by: null, approved_at: null
   };
+  db.approvals.push({ approval_id: '55555555-5555-4555-8555-555555555555', task_id: TASK_ID, tenant_id: TENANT_A, owner_id: 'user-123', requested_by: 'user-123', action_type: 'agent_task', cost_class: 'paid', payload_hash: 'task-payload-hash', status: 'pending', expires_at: new Date(Date.now() + 86400000).toISOString() });
   const approval = await fetch(url + '/api/publishing/approve', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ postId: TASK_ID })
   });
   assert.equal(approval.status, 200);
   assert.equal(db.task.status, 'queued');
+  const request = await fetch(url + '/api/approval-requests', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ actionType: 'publishing', costClass: 'paid', payload: { postId: TASK_ID } })
+  });
+  assert.equal(request.status, 201);
+  const requested = await request.json() as any;
+  const ownerDecision = await fetch(url + '/api/approval-requests/' + requested.approval.approval_id + '/approve', { method: 'POST' });
+  assert.equal(ownerDecision.status, 200);
   const publish = await fetch(url + '/api/publishing/publish', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ postId: TASK_ID })
+    body: JSON.stringify({ postId: TASK_ID, payload: { postId: TASK_ID }, approvalId: requested.approval.approval_id })
   });
   assert.equal(publish.status, 200);
   const body = await publish.json() as any;

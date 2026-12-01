@@ -10,6 +10,7 @@ import { GoogleGenAI, FunctionCallingConfigMode } from '@google/genai';
 import { applyApprovedSocialCoreMigration, applyApprovedSocialExtensionsMigration, applyPendingPostgresMigrations, checkPostgresConnection, ensureCoreAuthSchema, getPostgresMigrationStatus } from './database.ts';
 import { createAuthGuards, createAuthRouter, createCsrfMutationGuard } from './auth.ts';
 import { createAgentTaskRouter } from './taskQueue.ts';
+import { createApprovalGatewayRouter, createApprovalExecutionGuard } from './server/approvalGateway.ts';
 import { createSchedulesRouter } from './server/schedules.ts';
 import { createUnifiedWorkspaceRouter } from './unifiedWorkspaces.ts';
 import { createSecretsRouter, resolveActiveSecretsForOwner, revokeSecretsForOwner, saveSecretForOwner } from './secrets.ts';
@@ -155,6 +156,9 @@ app.use('/api', (req, res, next) => {
 // Emergency Halt must gate task mutations before the durable task router is mounted.
 // Read-only task history remains available; every task mutation fails closed while halted.
 app.use('/api', createOwnerEmergencyHaltMiddleware());
+// Unified approval API and execution gate. Approval storage failures block execution.
+app.use('/api', createApprovalGatewayRouter());
+app.use('/api', createApprovalExecutionGuard());
 app.use('/api/tasks', createAgentTaskRouter());
 app.use('/api/schedules', createSchedulesRouter());
 
@@ -3848,104 +3852,21 @@ app.delete('/api/autopilot/workflows/:id', async (req: Request, res: Response) =
   res.json({ success: true, removedId: id });
 });
 
-// POST /api/autopilot/workflows/:id/run: Execute workflow pipeline immediately
+// POST /api/autopilot/workflows/:id/run: approval is checked by the unified gateway.
+// No verified workflow executor is currently configured; never synthesize completed steps or artifacts.
 app.post('/api/autopilot/workflows/:id/run', async (req: Request, res: Response) => {
-  const { id } = req.params;
   const tenant = res.locals.tenantContext as { ownerId: string; tenantId: string };
-  const wf = await getOwnerOperationalRecord<AutoPilotWorkflow>(tenant.ownerId, tenant.tenantId, 'autopilot_workflow', id);
-  if (!wf) return res.status(404).json({ error: 'Workflow not found.' });
-
-  const execId = 'exec_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5);
-  const now = new Date();
-
-  const executedSteps = wf.steps.map((s, idx) => ({
-    stepId: s.id,
-    stepName: s.name,
-    toolId: s.toolId,
-    status: (idx === 0 ? 'completed' : 'pending') as any,
-    startedAt: idx === 0 ? now.toISOString() : undefined,
-    completedAt: idx === 0 ? now.toISOString() : undefined,
-    outputSummary: idx === 0 ? `Trigger (${wf.triggerType}) evaluated.` : undefined
-  }));
-
-  const logs: string[] = [
-    `[${now.toLocaleTimeString()}] Workflow "${wf.name}" triggered manually by operator.`,
-    `[${now.toLocaleTimeString()}] Pipeline started. Initializing ${wf.steps.length} sequential execution stages.`
-  ];
-
-  // Tool availability notices
-  if (wf.tools.includes('elevenlabs_voice') && !getOwnerSecret('elevenlabs')) {
-    logs.push(`[${now.toLocaleTimeString()}] [Tool Notice] ElevenLabs API Key not configured in Settings. Using prototype speech synthesis.`);
-  }
-  if (wf.tools.includes('n8n_webhook') && !getOwnerSecret('n8n_webhook')) {
-    logs.push(`[${now.toLocaleTimeString()}] [Tool Notice] n8n Webhook endpoint not configured in Connections. Verified mock webhook step executed.`);
-  }
-
-  // Determine if human approval is required before finishing
-  const requiresApproval = wf.requireApprovalBeforePublish && wf.tools.includes('social_publisher');
-  let stagedDraftId: string | undefined = undefined;
-
-  if (requiresApproval) {
-    const tenant = res.locals.tenantContext as { ownerId: string; tenantId: string };
-    const draftPost: PublishingPost = {
-      id: 'pending',
-      topic: wf.topic,
-      platform: (wf.targetPlatform.replace('_shorts', '').replace('_reels', '') as any) || 'youtube',
-      caption: `🚀 ${wf.topic}\n\nAutomated briefing from "${wf.name}".\n\n#AI #TechNews #Automation`,
-      hashtags: ['#AI', '#SoftwareEngineering', '#Automation'],
-      status: 'waiting_approval',
-      createdAt: now.toISOString()
-    };
-    try {
-      const createdDraft = await createPublishingDraftForOwner(tenant.ownerId, tenant.tenantId, draftPost);
-      stagedDraftId = createdDraft.id;
-    } catch {
-      return res.status(503).json({ error: 'Workflow publishing draft could not be saved to the Owner-scoped approval queue.' });
-    }
-    logs.push(`[${new Date().toLocaleTimeString()}] Draft post created [${stagedDraftId}]. Staged in Human Approval Gate.`);
-  }
-
-  const execution: WorkflowExecutionRecord = {
-    id: execId,
-    workflowId: wf.id,
-    workflowName: wf.name,
-    triggerSource: 'manual',
-    status: requiresApproval ? 'waiting_approval' : 'completed',
-    startedAt: now.toISOString(),
-    completedAt: requiresApproval ? undefined : new Date().toISOString(),
-    progress: requiresApproval ? 75 : 100,
-    currentStepIndex: requiresApproval ? Math.max(0, wf.steps.length - 2) : wf.steps.length - 1,
-    stepsExecuted: executedSteps.map((s, idx) => {
-      if (idx === 0) return { ...s, status: 'completed' as const, outputSummary: 'Trigger intake finished.' };
-      if (idx === 1) return { ...s, status: 'completed' as const, outputSummary: `Script draft synthesized on "${wf.topic}".` };
-      if (s.toolId === 'social_publisher' && requiresApproval) {
-        return { ...s, status: 'waiting_approval' as const, outputSummary: 'Awaiting human operator approval token.' };
-      }
-      return { ...s, status: 'completed' as const, outputSummary: `${s.stepName} verified.` };
-    }),
-    logs,
-    approvalRequired: requiresApproval,
-    artifactUrls: [
-      { label: 'Video Asset Draft', url: 'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4' }
-    ]
-  };
-
-  await upsertOwnerOperationalRecord(tenant.ownerId, tenant.tenantId, 'workflow_execution', execution);
-
-  // Update workflow stats
-  wf.totalRuns += 1;
-  wf.lastRunAt = now.toISOString();
-  wf.lastStatus = execution.status === 'completed' ? 'success' : execution.status === 'waiting_approval' ? 'waiting_approval' : execution.status === 'failed' ? 'failed' : 'running';
-  await upsertOwnerOperationalRecord(tenant.ownerId, tenant.tenantId, 'autopilot_workflow', wf);
-
-  recordAudit({
-    category: 'autopilot',
-    action: `Workflow Run Executed [${execId}]`,
-    status: requiresApproval ? 'warning' : 'success',
-    details: `Executed workflow "${wf.name}". Status: ${execution.status}.`
+  const workflow = await getOwnerOperationalRecord<AutoPilotWorkflow>(
+    tenant.ownerId, tenant.tenantId, 'autopilot_workflow', req.params.id
+  );
+  if (!workflow) return res.status(404).json({ error: 'Workflow not found.' });
+  return res.status(501).json({
+    status: 'not_applied',
+    executed: false,
+    verified: false,
+    workflowId: req.params.id,
+    message: 'The Owner approval was validated, but no verified AutoPilot workflow executor is configured. No workflow execution or artifact was created.'
   });
-
-  res.json({ success: true, execution });
 });
 
 // GET /api/autopilot/executions: Get execution history
@@ -3955,75 +3876,41 @@ app.get('/api/autopilot/executions', async (_req: Request, res: Response) => {
   return res.json({ executions });
 });
 
-// POST /api/autopilot/executions/:id/approve: Approve staged execution
+// POST /api/autopilot/executions/:id/approve: approval is verified by the unified gateway.
+// No real workflow executor is registered here, so approval must not be represented as execution.
 app.post('/api/autopilot/executions/:id/approve', async (req: Request, res: Response) => {
-  const { id } = req.params;
   const tenant = res.locals.tenantContext as { ownerId: string; tenantId: string };
-  const exec = await getOwnerOperationalRecord<WorkflowExecutionRecord>(tenant.ownerId, tenant.tenantId, 'workflow_execution', id);
-  if (!exec) return res.status(404).json({ error: 'Execution record not found.' });
-
-  if (exec.status !== 'waiting_approval') {
-    return res.status(400).json({ error: 'Execution is not waiting for approval.' });
+  const execution = await getOwnerOperationalRecord<WorkflowExecutionRecord>(
+    tenant.ownerId, tenant.tenantId, 'workflow_execution', req.params.id
+  );
+  if (!execution) return res.status(404).json({ error: 'Execution record not found.' });
+  if (execution.status !== 'waiting_approval') {
+    return res.status(409).json({ status: 'not_applied', error: 'Execution is not waiting for approval.' });
   }
-
-  const approvalToken = 'token_wf_apr_' + crypto.randomBytes(4).toString('hex');
-  exec.status = 'completed';
-  exec.progress = 100;
-  exec.completedAt = new Date().toISOString();
-  exec.approvedBy = 'Human Operator';
-  exec.approvedAt = new Date().toISOString();
-  exec.approvalRequired = false;
-
-  exec.stepsExecuted = exec.stepsExecuted.map(s => {
-    if (s.status === 'waiting_approval') {
-      return { ...s, status: 'completed', outputSummary: `Approved and dispatched by human operator [token: ${approvalToken}].` };
-    }
-    return s;
+  return res.status(501).json({
+    status: 'not_applied',
+    approved: false,
+    executed: false,
+    verified: false,
+    executionId: req.params.id,
+    message: 'The unified approval token was consumed, but no safe AutoPilot execution adapter is configured. No workflow state was changed.'
   });
-
-  exec.logs.push(`[${new Date().toLocaleTimeString()}] Human operator approved execution with token [${approvalToken}]. Pipeline finished.`);
-
-  // If there is a corresponding workflow, update its status
-  const wf = await getOwnerOperationalRecord<AutoPilotWorkflow>(tenant.ownerId, tenant.tenantId, 'autopilot_workflow', exec.workflowId);
-  if (wf) {
-    wf.lastStatus = 'success';
-    await upsertOwnerOperationalRecord(tenant.ownerId, tenant.tenantId, 'autopilot_workflow', wf);
-  }
-  await upsertOwnerOperationalRecord(tenant.ownerId, tenant.tenantId, 'workflow_execution', exec);
-
-  recordAudit({
-    category: 'approval',
-    action: `Workflow Execution Approved [${id}]`,
-    status: 'success',
-    details: `Human operator authorized workflow "${exec.workflowName}" execution.`,
-    executionHash: approvalToken
-  });
-
-  res.json({ success: true, execution: exec, approvalToken });
 });
 
-// POST /api/autopilot/executions/:id/retry: Retry execution
+// POST /api/autopilot/executions/:id/retry: never simulate a retry or completion.
 app.post('/api/autopilot/executions/:id/retry', async (req: Request, res: Response) => {
-  const { id } = req.params;
   const tenant = res.locals.tenantContext as { ownerId: string; tenantId: string };
-  const exec = await getOwnerOperationalRecord<WorkflowExecutionRecord>(tenant.ownerId, tenant.tenantId, 'workflow_execution', id);
-  if (!exec) return res.status(404).json({ error: 'Execution record not found.' });
-
-  exec.status = 'running';
-  exec.progress = 50;
-  exec.logs.push(`[${new Date().toLocaleTimeString()}] Execution retried by operator.`);
-  await upsertOwnerOperationalRecord(tenant.ownerId, tenant.tenantId, 'workflow_execution', exec);
-
-  setTimeout(async () => {
-    exec.status = 'completed';
-    exec.progress = 100;
-    exec.completedAt = new Date().toISOString();
-    exec.logs.push(`[${new Date().toLocaleTimeString()}] Retried execution completed successfully.`);
-    try { await upsertOwnerOperationalRecord(tenant.ownerId, tenant.tenantId, 'workflow_execution', exec); }
-    catch (error) { console.error('Failed to persist AutoPilot retry completion:', error); }
-  }, 1000);
-
-  res.json({ success: true, execution: exec });
+  const execution = await getOwnerOperationalRecord<WorkflowExecutionRecord>(
+    tenant.ownerId, tenant.tenantId, 'workflow_execution', req.params.id
+  );
+  if (!execution) return res.status(404).json({ error: 'Execution record not found.' });
+  return res.status(501).json({
+    status: 'not_applied',
+    executed: false,
+    verified: false,
+    executionId: req.params.id,
+    message: 'No safe AutoPilot retry executor is configured. The execution record was not changed.'
+  });
 });
 
 // -----------------------------------------------------------------------------

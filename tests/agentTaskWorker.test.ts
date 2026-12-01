@@ -20,6 +20,7 @@ class WorkerDb {
           id: TASK_ID, tenant_id: TENANT_ID, owner_id: 'creator-1', tenant_owner_id: '11111111-1111-4111-8111-111111111111'
         }] : [] };
         if (/SELECT halted FROM owner_emergency_halt/.test(sql)) return { rows: this.hasHaltState ? [{ halted: this.halted }] : [] };
+        if (/UPDATE action_approval_requests/.test(sql)) return { rows: [{ approval_id: '33333333-3333-4333-8333-333333333333' }] };
         if (/UPDATE agent_tasks/.test(sql) && /LEASE_EXPIRED_MAX_ATTEMPTS/.test(sql)) return { rows: [] };
         if (/UPDATE agent_tasks/.test(sql) && /CASE WHEN attempts/.test(sql)) return { rows: [{ id: TASK_ID, owner_id: 'creator-1', status: 'retry_wait' }] };
         if (/UPDATE agent_tasks/.test(sql)) return { rows: [{
@@ -43,9 +44,12 @@ test('worker claims only approved, non-null-tenant tasks with atomic SKIP LOCKED
   assert.match(claim!.sql, /tenant_id IS NOT NULL/);
   assert.match(claim!.sql, /JOIN app_tenants tenant ON tenant\.id = task\.tenant_id/);
   assert.match(claim!.sql, /FOR UPDATE OF task SKIP LOCKED/);
-  assert.match(claim!.sql, /approved_by IS NOT NULL AND task\.approved_at IS NOT NULL/);
+  assert.match(claim!.sql, /action_approval_requests/);
+  assert.match(claim!.sql, /approval\.status = 'approved'/);
+  assert.match(claim!.sql, /approval\.expires_at > NOW\(\)/);
   assert.deepEqual(claim!.values, [['read_only']]);
   assert.ok(db.queries.some(x => /set_config\('app\.owner_id'/.test(x.sql)));
+  assert.ok(db.queries.some(x => /UPDATE action_approval_requests/.test(x.sql)));
   const haltCheck = db.queries.find(x => /SELECT halted FROM owner_emergency_halt/.test(x.sql));
   assert.ok(haltCheck);
   assert.deepEqual(haltCheck!.values, ['11111111-1111-4111-8111-111111111111']);
