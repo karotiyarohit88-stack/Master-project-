@@ -90,9 +90,9 @@ export function classifyApprovalCost(actionType: string, payload: Record<string,
     return null;
   }
   if (actionType === 'paid_spending') {
-    const estimate = Number(payload.estimatedCostInr);
+    const estimate = payload.estimatedCostInr;
     if (!providers.length || providers.some(provider => ['internal','none'].includes(provider)) ||
-        !Number.isFinite(estimate) || estimate <= 0) return null;
+        typeof estimate !== 'number' || !Number.isFinite(estimate) || estimate <= 0) return null;
     return 'spending';
   }
   if (['autopilot','video_generation','publishing','external_impact'].includes(actionType)) {
