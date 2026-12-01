@@ -86,7 +86,9 @@ test('server classifies costs and rejects unknown providers instead of trusting 
   const { classifyApprovalCost } = await import('../server/approvalGateway.ts');
   assert.equal(classifyApprovalCost('code_proposal', { summary: 'review this patch' }), 'free');
   assert.equal(classifyApprovalCost('video_generation', { provider: 'runway' }), 'paid');
-  assert.equal(classifyApprovalCost('paid_spending', { provider: 'gemini' }), 'spending');
+  assert.equal(classifyApprovalCost('paid_spending', { provider: 'gemini', estimatedCostInr: 250 }), 'spending');
+  assert.equal(classifyApprovalCost('paid_spending', { provider: 'gemini' }), null);
+  assert.equal(classifyApprovalCost('publishing', { provider: 'internal' }), null);
   assert.equal(classifyApprovalCost('video_generation', { provider: 'unknown-vendor' }), null);
   assert.equal(classifyApprovalCost('agent_task', { taskType: 'unknown_task' }), null);
   assert.equal(classifyApprovalCost('video_generation', { config: { provider: 'unlisted-provider' } }), null);
