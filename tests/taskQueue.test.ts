@@ -32,7 +32,8 @@ class TaskDb {
       query: async (sql: string, values: unknown[] = []) => {
         this.queries.push({ sql: sql.replace(/\s+/g, ' ').trim(), values });
         if (/INSERT INTO agent_tasks/.test(sql)) return { rows: [{ ...this.task, tenant_id: values[0], owner_id: values[1] }] };
-        if (/UPDATE action_approval_requests/.test(sql)) return { rows: [{ approval_id: '33333333-3333-4333-8333-333333333333' }] };\n        if (/UPDATE agent_tasks/.test(sql)) return { rows: [{ id: TASK_ID, owner_id: 'user-123' }] };
+        if (/UPDATE action_approval_requests/.test(sql)) return { rows: [{ approval_id: '33333333-3333-4333-8333-333333333333' }] };
+        if (/UPDATE agent_tasks/.test(sql)) return { rows: [{ id: TASK_ID, owner_id: 'user-123' }] };
         return { rows: [] };
       },
       release: () => undefined
