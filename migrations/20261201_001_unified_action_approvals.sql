@@ -1,0 +1,72 @@
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS action_approval_requests (
+  approval_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL REFERENCES app_tenants(id) ON DELETE CASCADE,
+  owner_id UUID NOT NULL REFERENCES app_users(id) ON DELETE RESTRICT,
+  requested_by UUID NOT NULL REFERENCES app_users(id) ON DELETE RESTRICT,
+  task_id UUID UNIQUE REFERENCES agent_tasks(id) ON DELETE CASCADE,
+  action_type TEXT NOT NULL CHECK (action_type IN ('agent_task','code_proposal','autopilot','video_generation','publishing','external_impact','paid_spending')),
+  cost_class TEXT NOT NULL DEFAULT 'free' CHECK (cost_class IN ('free','paid','spending')),
+  payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+  payload_hash CHAR(64) NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','expired','consumed')),
+  approved_by UUID REFERENCES app_users(id) ON DELETE RESTRICT,
+  approved_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '24 hours'),
+  consumed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CHECK (expires_at > created_at),
+  CHECK ((status <> 'approved') OR (approved_by IS NOT NULL AND approved_at IS NOT NULL))
+);
+
+CREATE INDEX IF NOT EXISTS action_approval_tenant_pending_idx
+  ON action_approval_requests (tenant_id, created_at DESC)
+  WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS action_approval_expiry_idx
+  ON action_approval_requests (expires_at)
+  WHERE status = 'pending';
+
+-- Automatically bind every durable agent task to a pending, immutable approval request.
+CREATE OR REPLACE FUNCTION create_agent_task_approval_request()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+DECLARE tenant_owner UUID;
+DECLARE digest CHAR(64);
+BEGIN
+  SELECT owner_user_id INTO tenant_owner FROM app_tenants WHERE id = NEW.tenant_id;
+  IF tenant_owner IS NULL THEN
+    RAISE EXCEPTION 'Approval request cannot be created without a tenant Owner';
+  END IF;
+  digest := encode(digest(convert_to(
+    NEW.task_type || E'\n' || NEW.original_prompt || E'\n' || NEW.payload::text, 'UTF8'
+  ), 'sha256'), 'hex');
+  INSERT INTO action_approval_requests
+    (tenant_id, owner_id, requested_by, task_id, action_type, cost_class, payload, payload_hash)
+  VALUES (
+    NEW.tenant_id, tenant_owner, NEW.owner_id::uuid, NEW.id, 'agent_task',
+    CASE WHEN NEW.task_type IN ('automation','media_generation','integration') THEN 'paid' ELSE 'free' END,
+    jsonb_build_object('taskType', NEW.task_type, 'prompt', NEW.original_prompt, 'payload', NEW.payload),
+    digest
+  );
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS agent_tasks_require_unified_approval ON agent_tasks;
+CREATE TRIGGER agent_tasks_require_unified_approval
+AFTER INSERT ON agent_tasks
+FOR EACH ROW WHEN (NEW.requires_approval = TRUE)
+EXECUTE FUNCTION create_agent_task_approval_request();
+
+ALTER TABLE agent_tasks
+  ADD COLUMN IF NOT EXISTS approval_request_id UUID
+  REFERENCES action_approval_requests(approval_id) ON DELETE RESTRICT;
+
+UPDATE agent_tasks task
+   SET approval_request_id = approval.approval_id
+  FROM action_approval_requests approval
+ WHERE approval.task_id = task.id
+   AND task.approval_request_id IS NULL;
+
+COMMIT;
