@@ -32,6 +32,52 @@ CREATE TABLE IF NOT EXISTS security_rate_limit_buckets (
 CREATE INDEX IF NOT EXISTS security_rate_limit_expiry_idx
   ON security_rate_limit_buckets (expires_at);
 
+-- Reclassify durable task approvals from a server-owned task-type allowlist.
+-- Unknown historical task types are rejected rather than silently treated as free.
+CREATE OR REPLACE FUNCTION create_agent_task_approval_request()
+RETURNS TRIGGER LANGUAGE plpgsql AS $
+DECLARE tenant_owner UUID;
+DECLARE payload_digest CHAR(64);
+DECLARE provider_name TEXT;
+BEGIN
+  IF NEW.task_type NOT IN ('read_only','user_request','code_change','automation','media_generation','integration','research') THEN
+    RAISE EXCEPTION 'Unclassified task type cannot enter the approval queue';
+  END IF;
+  provider_name := lower(COALESCE(NEW.payload->>'provider', NEW.payload->>'providerName', ''));
+  IF provider_name <> '' AND provider_name NOT IN
+    ('gemini','google','brave','runway','elevenlabs','n8n','youtube','google_sheets','sheets','github','publishing_webhook','internal','none') THEN
+    RAISE EXCEPTION 'Unknown provider cannot enter the approval queue';
+  END IF;
+  SELECT owner_user_id INTO tenant_owner FROM app_tenants WHERE id = NEW.tenant_id;
+  IF tenant_owner IS NULL THEN
+    RAISE EXCEPTION 'Approval request cannot be created without a tenant Owner';
+  END IF;
+  payload_digest := encode(public.digest(convert_to(
+    NEW.task_type || E'\\n' || NEW.original_prompt || E'\\n' || NEW.payload::text, 'UTF8'
+  ), 'sha256'), 'hex');
+  INSERT INTO action_approval_requests
+    (tenant_id, owner_id, requested_by, task_id, action_type, cost_class, payload, payload_hash)
+  VALUES (
+    NEW.tenant_id, tenant_owner, NEW.owner_id::uuid, NEW.id, 'agent_task',
+    CASE WHEN NEW.task_type = 'read_only' THEN 'free' ELSE 'paid' END,
+    jsonb_build_object('taskType', NEW.task_type, 'prompt', NEW.original_prompt, 'payload', NEW.payload),
+    payload_digest
+  );
+  RETURN NEW;
+END;
+$;
+
+UPDATE action_approval_requests approval
+   SET cost_class = CASE WHEN task.task_type = 'read_only' THEN 'free' ELSE 'paid' END,
+       status = CASE WHEN task.task_type IN ('read_only','user_request','code_change','automation','media_generation','integration','research')
+                     THEN approval.status ELSE 'rejected' END,
+       rejected_at = CASE WHEN task.task_type IN ('read_only','user_request','code_change','automation','media_generation','integration','research')
+                          THEN approval.rejected_at ELSE COALESCE(approval.rejected_at, NOW()) END,
+       updated_at = NOW()
+  FROM agent_tasks task
+ WHERE approval.task_id = task.id
+   AND approval.action_type = 'agent_task';
+
 COMMENT ON TABLE action_approval_requests IS
   'Unified approval requests. FORCE RLS requires transaction-local app.owner_id and app.tenant_id for every access.';
 COMMENT ON TABLE security_rate_limit_buckets IS
