@@ -714,6 +714,25 @@ I am your central AI assistant and command center. You can manage engineering ta
 
       const data = await response.json();
 
+      // A transport success is not proof of approval or execution.
+      if (!response.ok || data?.status === 'not_applied' || data?.approved !== true) {
+        const notice = data?.message || data?.error || 'Approval was not recorded. No action was executed.';
+        setConversations(prev => prev.map(conv => conv.id === activeSessionId ? {
+          ...conv,
+          messages: conv.messages.map(msg => msg.id === messageId ? {
+            ...msg,
+            status: 'Failed',
+            isApproved: false,
+            executionHash: undefined,
+            verificationAudit: undefined,
+            error: notice,
+            content: `${msg.content}\\n\\n---\\n\\n**Not applied:** ${notice}`
+          } : msg)
+        } : conv));
+        setCurrentTaskStatus('Failed');
+        return;
+      }
+
       setConversations(prev => prev.map(conv => {
         if (conv.id === activeSessionId) {
           return {
