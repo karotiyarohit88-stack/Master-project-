@@ -89,8 +89,16 @@ export function classifyApprovalCost(actionType: string, payload: Record<string,
     if (KNOWN_PAID_TASKS.has(taskType)) return 'paid';
     return null;
   }
-  if (actionType === 'paid_spending') return 'spending';
-  if (['autopilot','video_generation','publishing','external_impact'].includes(actionType)) return 'paid';
+  if (actionType === 'paid_spending') {
+    const estimate = Number(payload.estimatedCostInr);
+    if (!providers.length || providers.some(provider => ['internal','none'].includes(provider)) ||
+        !Number.isFinite(estimate) || estimate <= 0) return null;
+    return 'spending';
+  }
+  if (['autopilot','video_generation','publishing','external_impact'].includes(actionType)) {
+    if (!providers.length || providers.some(provider => ['internal','none'].includes(provider))) return null;
+    return 'paid';
+  }
   return null;
 }
 
