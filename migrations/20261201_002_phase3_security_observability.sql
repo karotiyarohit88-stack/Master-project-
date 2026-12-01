@@ -37,6 +37,9 @@ BEGIN
   IF tenant_owner IS NULL THEN
     RAISE EXCEPTION 'Approval request cannot be created without a tenant Owner';
   END IF;
+  -- Resolve RLS context from authoritative database relationships, never from request data.
+  PERFORM set_config('app.owner_id', tenant_owner::text, true);
+  PERFORM set_config('app.tenant_id', NEW.tenant_id::text, true);
   payload_digest := encode(public.digest(convert_to(
     NEW.task_type || E'\\n' || NEW.original_prompt || E'\\n' || NEW.payload::text, 'UTF8'
   ), 'sha256'), 'hex');
