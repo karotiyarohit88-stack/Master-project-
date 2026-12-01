@@ -3,7 +3,7 @@ import { Router, type Request, type Response, type NextFunction } from 'express'
 import { getPostgresPool } from '../database.ts';
 
 type DbClient = { query: (sql: string, values?: unknown[]) => Promise<{ rows: any[]; rowCount?: number | null }>; release: () => void };
-type DbPool = { connect: () => Promise<DbClient> };
+type DbPool = DbClient & { connect: () => Promise<DbClient> };
 type TenantContext = { tenantId: string; ownerId: string; role: 'owner' | 'admin' | 'member' };
 type Session = { id: string };
 
