@@ -20,7 +20,7 @@ CREATE INDEX IF NOT EXISTS security_rate_limit_expiry_idx
 -- Reclassify durable task approvals from a server-owned task-type allowlist.
 -- Unknown historical task types are rejected rather than silently treated as free.
 CREATE OR REPLACE FUNCTION create_agent_task_approval_request()
-RETURNS TRIGGER LANGUAGE plpgsql AS $
+RETURNS TRIGGER LANGUAGE plpgsql AS $phase3$
 DECLARE tenant_owner UUID;
 DECLARE payload_digest CHAR(64);
 DECLARE provider_name TEXT;
@@ -53,7 +53,7 @@ BEGIN
   );
   RETURN NEW;
 END;
-$;
+$phase3$;
 
 UPDATE action_approval_requests approval
    SET cost_class = CASE WHEN task.task_type = 'read_only' THEN 'free' ELSE 'paid' END,
