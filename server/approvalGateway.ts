@@ -80,7 +80,7 @@ export function createApprovalGatewayRouter(options: { pool?: DbPool | null } = 
       );
       const list = await pool.query(
         `SELECT approval_id, requested_by, task_id, action_type, cost_class, status, approved_by,
-                approved_at, expires_at, consumed_at, created_at
+                approved_at, rejected_by, rejected_at, expires_at, consumed_at, created_at
            FROM action_approval_requests WHERE tenant_id=$1
           ORDER BY created_at DESC LIMIT 100`,
         [ctx.tenant.tenantId]
@@ -107,7 +107,9 @@ export function createApprovalGatewayRouter(options: { pool?: DbPool | null } = 
         const result = await client.query(
           `UPDATE action_approval_requests
               SET status=$4, approved_by=CASE WHEN $4='approved' THEN $3::uuid ELSE NULL END,
-                  approved_at=CASE WHEN $4='approved' THEN NOW() ELSE NULL END, updated_at=NOW()
+                  approved_at=CASE WHEN $4='approved' THEN NOW() ELSE NULL END,
+                  rejected_by=CASE WHEN $4='rejected' THEN $3::uuid ELSE NULL END,
+                  rejected_at=CASE WHEN $4='rejected' THEN NOW() ELSE NULL END, updated_at=NOW()
             WHERE approval_id=$1 AND tenant_id=$2 AND owner_id=$3 AND status='pending' AND expires_at>NOW()
             RETURNING approval_id, action_type, cost_class, status, approved_at, expires_at`,
           [req.params.approvalId, ctx.tenant.tenantId, ctx.session.id, status]
