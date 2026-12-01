@@ -32,7 +32,7 @@ class TaskDb {
       query: async (sql: string, values: unknown[] = []) => {
         this.queries.push({ sql: sql.replace(/\s+/g, ' ').trim(), values });
         if (/INSERT INTO agent_tasks/.test(sql)) return { rows: [{ ...this.task, tenant_id: values[0], owner_id: values[1] }] };
-        if (/UPDATE agent_tasks/.test(sql)) return { rows: [{ id: TASK_ID, owner_id: 'user-123' }] };
+        if (/UPDATE action_approval_requests/.test(sql)) return { rows: [{ approval_id: '33333333-3333-4333-8333-333333333333' }] };\n        if (/UPDATE agent_tasks/.test(sql)) return { rows: [{ id: TASK_ID, owner_id: 'user-123' }] };
         return { rows: [] };
       },
       release: () => undefined
@@ -46,7 +46,7 @@ async function withServer(role: 'owner' | 'admin' | 'member', run: (url: string,
   app.use(express.json());
   app.use((req, res, next) => {
     res.locals.authSession = { id: sessionId, role: 'owner' };
-    res.locals.tenantContext = { tenantId: TENANT_A, role };
+    res.locals.tenantContext = { tenantId: TENANT_A, ownerId: 'user-123', role };
     next();
   });
   app.use('/api/tasks', createAgentTaskRouter({ pool: db as any }));
@@ -102,7 +102,7 @@ test('task history query always filters by the resolved tenant', async () => wit
   assert.equal(query!.values[0], TENANT_A);
 }));
 
-test('only tenant Owner or Admin can approve and approval does not claim execution', async () => {
+test('only authenticated Tenant Owner can approve and approval does not claim execution', async () => {
   await withServer('member', async url => {
     const response = await fetch(url + '/api/tasks/' + TASK_ID + '/approve', { method: 'POST' });
     assert.equal(response.status, 403);
@@ -156,7 +156,7 @@ test('tenant Owner can cancel tasks across their workspace', async () => withSer
 }));
 
 
-test('only tenant Owner or Admin can reject a task awaiting approval', async () => {
+test('only authenticated Tenant Owner can reject a task awaiting approval', async () => {
   await withServer('member', async url => {
     const response = await fetch(url + '/api/tasks/' + TASK_ID + '/reject', { method: 'POST' });
     assert.equal(response.status, 403);
