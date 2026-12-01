@@ -8,6 +8,8 @@ type Approval = {
   cost_class: string;
   status: string;
   summary?: string;
+  provider?: string;
+  estimated_cost_inr?: string;
   expires_at: string;
   created_at: string;
 };
@@ -153,6 +155,10 @@ export const OwnerApprovalPanel: React.FC = () => {
                   <span className="text-[10px] uppercase text-slate-600">{item.status}</span>
                 </div>
                 {item.summary && <p className="text-xs text-slate-600 mt-1 break-words">{item.summary}</p>}
+                {(item.provider || item.estimated_cost_inr) && <p className="text-[10px] text-slate-600 mt-1">
+                  {item.provider ? `Provider: ${item.provider}` : ''}
+                  {item.estimated_cost_inr ? ` • Estimate: ₹${Number(item.estimated_cost_inr).toLocaleString('en-IN')}` : ''}
+                </p>}
                 <p className="text-[10px] text-slate-400 mt-1 flex items-center gap-1"><Clock3 className="w-3 h-3" /> Expires {new Date(item.expires_at).toLocaleString()}</p>
               </div>
               {canDecide && item.status === 'pending' && (
