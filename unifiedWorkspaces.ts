@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Router, type Response } from 'express';
 import { getPostgresPool } from './database.ts';
 import type { TenantContext } from './auth.ts';
+import { queueOwnerAuditLog } from './server/ownerAudit.ts';
 
 type DbResult = { rows: any[]; rowCount?: number | null };
 type DbClient = { query: (sql: string, values?: unknown[]) => Promise<DbResult>; release: () => void };
@@ -442,6 +443,11 @@ export function createUnifiedWorkspaceRouter(options: {
         [taskId, ctx.tenant.tenantId, update.rows[0].owner_id, 'Publishing approval recorded; no external post has been sent.', JSON.stringify({ approvedBy: ctx.session.id, approvalId: approval.rows[0].approval_id })]
       );
       await client.query('COMMIT');
+      try { queueOwnerAuditLog({
+        category: 'approval', action: 'Publishing task approval recorded', status: 'success',
+        details: 'Tenant Owner approved a publishing task for queueing; no external post was sent.',
+        executionHash: approval.rows[0].approval_id
+      }); } catch { /* audit context is installed by the production API middleware */ }
       return res.json({ success: true, post: { id: taskId, status: 'queued' }, approvalId: approval.rows[0].approval_id, approvalRecorded: true, executed: false });
     } catch (failure) {
       try { await client.query('ROLLBACK'); } catch { /* ignore rollback failure */ }
