@@ -33,6 +33,7 @@ import {
 import { AppView, ServerHealth, TaskStatus } from '../types';
 import { SecretManagerPanel } from './SecretManagerPanel';
 import { LiveSearchPanel } from './LiveSearchPanel';
+import { OwnerApprovalPanel } from './OwnerApprovalPanel';
 import { useUiLanguage, translateUi } from '../utils/uiLanguage';
 
 interface HomeDashboardProps {
@@ -199,6 +200,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Compact unified approval workflow; server enforces Owner-only decisions. */}
+      <OwnerApprovalPanel />
 
       {/* 3. System Health Section */}
       <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-5 shadow-2xs mb-5">
