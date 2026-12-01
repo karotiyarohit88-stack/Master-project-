@@ -17,6 +17,8 @@ export const OwnerApprovalPanel: React.FC = () => {
   const [canDecide, setCanDecide] = useState(false);
   const [actionType, setActionType] = useState('code_proposal');
   const [summary, setSummary] = useState('');
+  const [provider, setProvider] = useState('internal');
+  const [estimatedCostInr, setEstimatedCostInr] = useState('');
   const [busyId, setBusyId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -46,6 +48,14 @@ export const OwnerApprovalPanel: React.FC = () => {
   const submitRequest = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!summary.trim()) { setError('Request ka short reason likhein.'); return; }
+    if (actionType === 'paid_spending' && (!Number.isFinite(Number(estimatedCostInr)) || Number(estimatedCostInr) <= 0)) {
+      setError('Paid / spending request ke liye estimated amount ₹ mein dena zaroori hai.');
+      return;
+    }
+    if (actionType !== 'code_proposal' && provider === 'internal') {
+      setError('Is action ke liye actual provider select karein; internal/unknown provider allowed nahi hai.');
+      return;
+    }
     setBusyId('new');
     setError('');
     try {
@@ -53,11 +63,16 @@ export const OwnerApprovalPanel: React.FC = () => {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
-        body: JSON.stringify({ actionType, payload: { summary: summary.trim().slice(0, 240) } })
+        body: JSON.stringify({ actionType, payload: {
+          summary: summary.trim().slice(0, 240),
+          provider,
+          ...(estimatedCostInr.trim() ? { estimatedCostInr: Number(estimatedCostInr) } : {})
+        } })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || data.error || 'Request submit nahi hui.');
       setSummary('');
+      setEstimatedCostInr('');
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Request submit nahi hui.');
@@ -96,7 +111,7 @@ export const OwnerApprovalPanel: React.FC = () => {
         </button>
       </div>
 
-      <form onSubmit={submitRequest} className="grid grid-cols-1 sm:grid-cols-[180px_1fr_auto] gap-2 mb-3">
+      <form onSubmit={submitRequest} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[160px_150px_1fr_130px_auto] gap-2 mb-3">
         <select value={actionType} onChange={e => setActionType(e.target.value)} className="min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800">
           <option value="code_proposal">Code proposal</option>
           <option value="autopilot">AutoPilot action</option>
@@ -105,13 +120,26 @@ export const OwnerApprovalPanel: React.FC = () => {
           <option value="external_impact">External action</option>
           <option value="paid_spending">Paid / spending</option>
         </select>
+        <select value={provider} onChange={e => setProvider(e.target.value)} className="min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800">
+          <option value="internal">Internal / no provider</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="brave">Brave Search</option>
+          <option value="runway">Runway</option>
+          <option value="elevenlabs">ElevenLabs</option>
+          <option value="n8n">n8n</option>
+          <option value="youtube">YouTube</option>
+          <option value="github">GitHub</option>
+          <option value="openai">OpenAI</option>
+          <option value="google_sheets">Google Sheets</option>
+        </select>
         <input value={summary} onChange={e => setSummary(e.target.value)} maxLength={240} placeholder="Request ka reason / short details" className="min-h-10 rounded-xl border border-slate-300 px-3 text-sm text-slate-800 min-w-0" />
+        <input value={estimatedCostInr} onChange={e => setEstimatedCostInr(e.target.value)} inputMode="decimal" type="number" min="0" step="0.01" placeholder="Estimate ₹" className="min-h-10 rounded-xl border border-slate-300 px-3 text-sm text-slate-800 min-w-0" />
         <button type="submit" disabled={busyId === 'new'} className="min-h-10 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white disabled:opacity-50">
           {busyId === 'new' ? 'Sending…' : 'Request approval'}
         </button>
       </form>
 
-      {!canDecide && <p className="text-xs text-slate-500 mb-3">Aap request bana sakte hain. Approve/Reject sirf authenticated Tenant Owner kar sakta hai.</p>}
+      <p className="text-xs text-slate-500 mb-3">Paid / spending requests ke liye provider aur ₹ estimate zaroori hai. Server cost class khud decide karta hai; client cost label trusted nahi hota. {canDecide ? 'Aap Tenant Owner ke roop mein approve/reject kar sakte hain.' : 'Aap request bana sakte hain; approve/reject sirf Tenant Owner kar sakta hai.'}</p>
       {error && <p role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2 mb-3">{error}</p>}
       {loading && approvals.length === 0 ? <p className="text-xs text-slate-500">Loading approval status…</p> :
         approvals.length === 0 ? <p className="text-xs text-slate-500">Abhi koi approval request nahi hai.</p> :
