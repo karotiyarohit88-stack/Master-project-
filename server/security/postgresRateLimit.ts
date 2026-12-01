@@ -25,7 +25,7 @@ function auditThrottle(req: Request, action: string, status: 'blocked'|'error', 
 
 function policyFor(path: string, method: string): RatePolicy | null {
   if (method === 'OPTIONS' || method === 'GET' || method === 'HEAD') return null;
-  if (/\/(login|request-otp|verify-otp|resend-otp|password-reset)(\/|$)/i.test(path)) {
+  if (/\/(bootstrap-owner|login|verify-otp|resend-otp|accept-invitation|invitations|password-reset)(\/|$)/i.test(path)) {
     return { windowMs: 15 * 60_000, maxRequests: 12, scope: 'auth-sensitive' };
   }
   if (/^\/approval-requests(?:\/[^/]+\/(?:approve|reject))?$/.test(path)) {
