@@ -71,6 +71,7 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)", [context.tenant.ownerId, context.tenant.tenantId]);
       const inserted = await client.query(
         `INSERT INTO agent_tasks
            (tenant_id, owner_id, idempotency_key, task_type, original_prompt, payload,
@@ -201,6 +202,7 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)", [context.tenant.ownerId, context.tenant.tenantId]);
       const approval = await client.query(
         `UPDATE action_approval_requests
             SET status='approved', approved_by=$3, approved_at=NOW(), updated_at=NOW()
@@ -256,6 +258,7 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)", [context.tenant.ownerId, context.tenant.tenantId]);
       const approval = await client.query(
         `UPDATE action_approval_requests
             SET status='rejected', rejected_by=$3, rejected_at=NOW(), updated_at=NOW()
@@ -309,6 +312,7 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)", [context.tenant.ownerId, context.tenant.tenantId]);
       const result = await client.query(
         `UPDATE agent_tasks
             SET status = 'cancelled', updated_at = NOW(), completed_at = NOW(), lease_owner = NULL, lease_expires_at = NULL
