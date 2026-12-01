@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { createUnifiedWorkspaceRouter } from '../unifiedWorkspaces.ts';
-import { createApprovalGatewayRouter, createApprovalExecutionGuard, approvalPayloadHash } from '../server/approvalGateway.ts';
+import { createApprovalGatewayRouter, createApprovalExecutionGuard } from '../server/approvalGateway.ts';
 
 const TASK_ID = '2c4c3d4e-5f60-4a71-8b92-123456789abc';
 const TENANT_A = '11111111-2222-4333-8444-555555555555';
