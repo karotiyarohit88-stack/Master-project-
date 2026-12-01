@@ -50,8 +50,8 @@ export function createApprovalGatewayRouter(options: { pool?: DbPool | null } = 
         Buffer.byteLength(JSON.stringify(payload), 'utf8') > MAX_PAYLOAD_BYTES) {
       return res.status(400).json({ error: 'Invalid action type, cost class, or payload.' });
     }
-    if (costClass !== 'free' && actionType !== 'paid_spending' && !['paid','spending'].includes(costClass)) {
-      return res.status(400).json({ error: 'Paid and spending actions must be explicitly classified.' });
+    if (actionType === 'paid_spending' && costClass === 'free') {
+      return res.status(400).json({ error: 'Paid/spending actions cannot be classified as free.' });
     }
     try {
       const result = await pool.query(
@@ -118,12 +118,16 @@ export function createApprovalGatewayRouter(options: { pool?: DbPool | null } = 
         }
         if (result.rows[0].action_type === 'agent_task') {
           await client.query(
-            `UPDATE agent_tasks task SET status='queued', approved_by=$2, approved_at=NOW(),
+            `UPDATE agent_tasks task
+                SET status=$4,
+                    approved_by=CASE WHEN $4='queued' THEN $2::text ELSE NULL END,
+                    approved_at=CASE WHEN $4='queued' THEN NOW() ELSE NULL END,
+                    completed_at=CASE WHEN $4='rejected' THEN NOW() ELSE NULL END,
                     approval_request_id=$3, updated_at=NOW()
               FROM action_approval_requests approval
              WHERE approval.approval_id=$3 AND task.id=approval.task_id
                AND task.tenant_id=$1 AND task.status='waiting_approval'`,
-            [ctx.tenant.tenantId, ctx.session.id, req.params.approvalId]
+            [ctx.tenant.tenantId, ctx.session.id, req.params.approvalId, decision === 'approve' ? 'queued' : 'rejected']
           );
         }
         await client.query('COMMIT');
