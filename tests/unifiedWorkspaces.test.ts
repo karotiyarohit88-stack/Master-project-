@@ -34,6 +34,17 @@ class WorkspaceDb {
       query: async (sql: string, values: unknown[] = []) => {
         this.queries.push({ sql: sql.replace(/\\s+/g, ' ').trim(), values });
         if (/^(BEGIN|COMMIT|ROLLBACK)$/i.test(sql.trim())) return { rows: [] };
+        if (/INSERT INTO action_approval_requests/.test(sql)) {
+          const approval = {
+            approval_id: '66666666-6666-4666-8666-666666666666',
+            tenant_id: values[0], owner_id: values[1], requested_by: values[2],
+            action_type: values[3], cost_class: values[4], payload: JSON.parse(String(values[5])),
+            payload_hash: values[6], status: 'pending',
+            expires_at: new Date(Date.now() + 86400000).toISOString()
+          };
+          this.approvals.push(approval);
+          return { rows: [approval] };
+        }
         if (/UPDATE action_approval_requests/.test(sql)) {
           if (/status='consumed'/.test(sql)) {
             const approval = this.approvals.find(x => x.approval_id === values[0] && x.tenant_id === values[1] && x.owner_id === values[2] && x.status === 'approved' && x.payload_hash === values[3]);
