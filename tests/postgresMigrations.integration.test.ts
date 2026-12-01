@@ -7,6 +7,7 @@ import express from 'express';
 import { createAuthGuards, createAuthRouter, createCsrfMutationGuard, verifyPassword } from '../auth.ts';
 import { createAgentTaskRouter } from '../taskQueue.ts';
 import { createUnifiedWorkspaceRouter } from '../unifiedWorkspaces.ts';
+import { createApprovalGatewayRouter, createApprovalExecutionGuard } from '../server/approvalGateway.ts';
 import { importAakshLegacyData } from '../scripts/importAakshLegacyData.ts';
 import assert from 'node:assert/strict';
 import {
@@ -132,6 +133,8 @@ async function runUnifiedPostgresE2E(pool: any) {
   }));
   const guards = createAuthGuards({ pool });
   app.use('/api', guards.requireSession, createCsrfMutationGuard(guards.requireCsrf));
+  app.use('/api', createApprovalGatewayRouter({ pool }));
+  app.use('/api', createApprovalExecutionGuard({ pool }));
   app.use('/api/tasks', guards.requireTenantMembership, createAgentTaskRouter({ pool }));
   const routers = createUnifiedWorkspaceRouter({
     pool,
@@ -211,8 +214,19 @@ async function runUnifiedPostgresE2E(pool: any) {
       method: 'POST', headers, body: JSON.stringify({ postId: publishingDraft.id })
     });
     assert.equal(publishingApproval.status, 200);
+    const publishApprovalRequest = await fetch(base + '/api/approval-requests', {
+      method: 'POST', headers,
+      body: JSON.stringify({ actionType: 'publishing', costClass: 'paid', payload: { postId: publishingDraft.id } })
+    });
+    assert.equal(publishApprovalRequest.status, 201);
+    const publishApproval = (await publishApprovalRequest.json() as any).approval;
+    const publishDecision = await fetch(base + '/api/approval-requests/' + publishApproval.approval_id + '/approve', {
+      method: 'POST', headers
+    });
+    assert.equal(publishDecision.status, 200);
     const publish = await fetch(base + '/api/publishing/publish', {
-      method: 'POST', headers, body: JSON.stringify({ postId: publishingDraft.id })
+      method: 'POST', headers,
+      body: JSON.stringify({ postId: publishingDraft.id, payload: { postId: publishingDraft.id }, approvalId: publishApproval.approval_id })
     });
     assert.equal(publish.status, 200);
     assert.equal((await publish.json() as any).post.status, 'published');
