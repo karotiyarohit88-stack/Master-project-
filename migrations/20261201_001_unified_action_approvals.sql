@@ -1,4 +1,6 @@
-BEGIN;\n\nCREATE EXTENSION IF NOT EXISTS pgcrypto;
+BEGIN;
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE TABLE IF NOT EXISTS action_approval_requests (
   approval_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -47,7 +49,7 @@ BEGIN
     NEW.tenant_id, tenant_owner, NEW.owner_id::uuid, NEW.id, 'agent_task',
     CASE WHEN NEW.task_type IN ('automation','media_generation','integration') THEN 'paid' ELSE 'free' END,
     jsonb_build_object('taskType', NEW.task_type, 'prompt', NEW.original_prompt, 'payload', NEW.payload),
-    digest
+    payload_digest
   );
   RETURN NEW;
 END;
