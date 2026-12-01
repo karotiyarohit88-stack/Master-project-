@@ -79,3 +79,59 @@ test('execution fails closed when the approval migration/table is missing', asyn
   });
   assert.equal(dispatched, false);
 });
+
+
+test('server classifies costs and rejects unknown providers instead of trusting client costClass', async () => {
+  const { classifyApprovalCost } = await import('../server/approvalGateway.ts');
+  assert.equal(classifyApprovalCost('code_proposal', { summary: 'review this patch' }), 'free');
+  assert.equal(classifyApprovalCost('video_generation', { provider: 'runway' }), 'paid');
+  assert.equal(classifyApprovalCost('paid_spending', { provider: 'gemini' }), 'spending');
+  assert.equal(classifyApprovalCost('video_generation', { provider: 'unknown-vendor' }), null);
+  assert.equal(classifyApprovalCost('agent_task', { taskType: 'unknown_task' }), null);
+});
+
+test('concurrent approval decisions are single-winner and cannot be replayed', async () => {
+  let status = 'pending';
+  const pool: any = {
+    connect: async () => ({
+      query: async (sql: string, values: any[] = []) => {
+        if (/^BEGIN|^COMMIT|^ROLLBACK/.test(sql.trim())) return { rows: [] };
+        if (sql.includes('set_config')) return { rows: [] };
+        if (sql.includes('UPDATE action_approval_requests')) {
+          if (status !== 'pending' || values[0] !== APPROVAL) return { rows: [] };
+          status = values[3];
+          return { rows: [{
+            approval_id: APPROVAL, action_type: 'code_proposal', cost_class: 'free',
+            status, approved_at: new Date().toISOString(), expires_at: new Date(Date.now() + 86400000).toISOString(),
+            payload_hash: 'a'.repeat(64)
+          }] };
+        }
+        return { rows: [] };
+      },
+      release: () => undefined
+    })
+  };
+  const app = express();
+  app.use(express.json());
+  app.use((_req, res, next) => {
+    res.locals.authSession = { id: OWNER };
+    res.locals.tenantContext = { tenantId: TENANT, ownerId: OWNER, role: 'owner' };
+    next();
+  });
+  app.use('/api', createApprovalGatewayRouter({ pool }));
+  await withHttpServer(app, async url => {
+    const send = () => fetch(url + '/api/approval-requests/' + APPROVAL + '/approve', { method: 'POST' });
+    const responses = await Promise.all([send(), send()]);
+    assert.deepEqual(responses.map(x => x.status).sort(), [200, 409]);
+  });
+  assert.equal(status, 'approved');
+});
+
+test('approval migration applies FORCE RLS with both Owner and tenant context', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const sql = await readFile(new URL('../migrations/20261201_002_phase3_security_observability.sql', import.meta.url), 'utf8');
+  assert.match(sql, /ALTER TABLE action_approval_requests ENABLE ROW LEVEL SECURITY/);
+  assert.match(sql, /ALTER TABLE action_approval_requests FORCE ROW LEVEL SECURITY/);
+  assert.match(sql, /current_setting\('app\.owner_id'/);
+  assert.match(sql, /current_setting\('app\.tenant_id'/);
+});
