@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { createPostgresRateLimitMiddleware } from '../server/security/postgresRateLimit.ts';
+import { createPostgresRateLimitMiddleware, resolveRateLimitPolicy } from '../server/security/postgresRateLimit.ts';
 
 test('shared limiter atomically blocks requests above the configured threshold', async () => {
   let count = 0;
@@ -55,4 +55,12 @@ test('shared limiter fails closed when its database is unavailable', async () =>
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
+});
+
+
+test('route policies cover auth, approval, and costly actions with separate thresholds', () => {
+  assert.equal(resolveRateLimitPolicy('/bootstrap-owner', 'POST')?.maxRequests, 12);
+  assert.equal(resolveRateLimitPolicy('/approval-requests/123/approve', 'POST')?.maxRequests, 12);
+  assert.equal(resolveRateLimitPolicy('/video/render', 'POST')?.maxRequests, 8);
+  assert.equal(resolveRateLimitPolicy('/health', 'GET'), null);
 });
