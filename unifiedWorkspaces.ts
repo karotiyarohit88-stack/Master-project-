@@ -120,6 +120,7 @@ export function createUnifiedWorkspaceRouter(options: {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)", [ctx.tenant.ownerId, ctx.tenant.tenantId]);
       const inserted = await client.query(
         `INSERT INTO agent_tasks
            (tenant_id, owner_id, idempotency_key, task_type, original_prompt, payload,
@@ -408,6 +409,7 @@ export function createUnifiedWorkspaceRouter(options: {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)", [ctx.tenant.ownerId, ctx.tenant.tenantId]);
       const approval = await client.query(
         `UPDATE action_approval_requests
             SET status='approved', approved_by=$3, approved_at=NOW(), updated_at=NOW()
