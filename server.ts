@@ -3959,75 +3959,41 @@ app.get('/api/autopilot/executions', async (_req: Request, res: Response) => {
   return res.json({ executions });
 });
 
-// POST /api/autopilot/executions/:id/approve: Approve staged execution
+// POST /api/autopilot/executions/:id/approve: approval is verified by the unified gateway.
+// No real workflow executor is registered here, so approval must not be represented as execution.
 app.post('/api/autopilot/executions/:id/approve', async (req: Request, res: Response) => {
-  const { id } = req.params;
   const tenant = res.locals.tenantContext as { ownerId: string; tenantId: string };
-  const exec = await getOwnerOperationalRecord<WorkflowExecutionRecord>(tenant.ownerId, tenant.tenantId, 'workflow_execution', id);
-  if (!exec) return res.status(404).json({ error: 'Execution record not found.' });
-
-  if (exec.status !== 'waiting_approval') {
-    return res.status(400).json({ error: 'Execution is not waiting for approval.' });
+  const execution = await getOwnerOperationalRecord<WorkflowExecutionRecord>(
+    tenant.ownerId, tenant.tenantId, 'workflow_execution', req.params.id
+  );
+  if (!execution) return res.status(404).json({ error: 'Execution record not found.' });
+  if (execution.status !== 'waiting_approval') {
+    return res.status(409).json({ status: 'not_applied', error: 'Execution is not waiting for approval.' });
   }
-
-  const approvalToken = 'token_wf_apr_' + crypto.randomBytes(4).toString('hex');
-  exec.status = 'completed';
-  exec.progress = 100;
-  exec.completedAt = new Date().toISOString();
-  exec.approvedBy = 'Human Operator';
-  exec.approvedAt = new Date().toISOString();
-  exec.approvalRequired = false;
-
-  exec.stepsExecuted = exec.stepsExecuted.map(s => {
-    if (s.status === 'waiting_approval') {
-      return { ...s, status: 'completed', outputSummary: `Approved and dispatched by human operator [token: ${approvalToken}].` };
-    }
-    return s;
+  return res.status(501).json({
+    status: 'not_applied',
+    approved: false,
+    executed: false,
+    verified: false,
+    executionId: req.params.id,
+    message: 'The unified approval token was consumed, but no safe AutoPilot execution adapter is configured. No workflow state was changed.'
   });
-
-  exec.logs.push(`[${new Date().toLocaleTimeString()}] Human operator approved execution with token [${approvalToken}]. Pipeline finished.`);
-
-  // If there is a corresponding workflow, update its status
-  const wf = await getOwnerOperationalRecord<AutoPilotWorkflow>(tenant.ownerId, tenant.tenantId, 'autopilot_workflow', exec.workflowId);
-  if (wf) {
-    wf.lastStatus = 'success';
-    await upsertOwnerOperationalRecord(tenant.ownerId, tenant.tenantId, 'autopilot_workflow', wf);
-  }
-  await upsertOwnerOperationalRecord(tenant.ownerId, tenant.tenantId, 'workflow_execution', exec);
-
-  recordAudit({
-    category: 'approval',
-    action: `Workflow Execution Approved [${id}]`,
-    status: 'success',
-    details: `Human operator authorized workflow "${exec.workflowName}" execution.`,
-    executionHash: approvalToken
-  });
-
-  res.json({ success: true, execution: exec, approvalToken });
 });
 
-// POST /api/autopilot/executions/:id/retry: Retry execution
+// POST /api/autopilot/executions/:id/retry: never simulate a retry or completion.
 app.post('/api/autopilot/executions/:id/retry', async (req: Request, res: Response) => {
-  const { id } = req.params;
   const tenant = res.locals.tenantContext as { ownerId: string; tenantId: string };
-  const exec = await getOwnerOperationalRecord<WorkflowExecutionRecord>(tenant.ownerId, tenant.tenantId, 'workflow_execution', id);
-  if (!exec) return res.status(404).json({ error: 'Execution record not found.' });
-
-  exec.status = 'running';
-  exec.progress = 50;
-  exec.logs.push(`[${new Date().toLocaleTimeString()}] Execution retried by operator.`);
-  await upsertOwnerOperationalRecord(tenant.ownerId, tenant.tenantId, 'workflow_execution', exec);
-
-  setTimeout(async () => {
-    exec.status = 'completed';
-    exec.progress = 100;
-    exec.completedAt = new Date().toISOString();
-    exec.logs.push(`[${new Date().toLocaleTimeString()}] Retried execution completed successfully.`);
-    try { await upsertOwnerOperationalRecord(tenant.ownerId, tenant.tenantId, 'workflow_execution', exec); }
-    catch (error) { console.error('Failed to persist AutoPilot retry completion:', error); }
-  }, 1000);
-
-  res.json({ success: true, execution: exec });
+  const execution = await getOwnerOperationalRecord<WorkflowExecutionRecord>(
+    tenant.ownerId, tenant.tenantId, 'workflow_execution', req.params.id
+  );
+  if (!execution) return res.status(404).json({ error: 'Execution record not found.' });
+  return res.status(501).json({
+    status: 'not_applied',
+    executed: false,
+    verified: false,
+    executionId: req.params.id,
+    message: 'No safe AutoPilot retry executor is configured. The execution record was not changed.'
+  });
 });
 
 // -----------------------------------------------------------------------------
