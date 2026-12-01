@@ -19,7 +19,7 @@ class WorkerDb {
         if (/SELECT id, tenant_id, owner_id, tenant_owner_id FROM candidate/.test(sql)) return { rows: this.returnTask ? [{
           id: TASK_ID, tenant_id: TENANT_ID, owner_id: 'creator-1', tenant_owner_id: '11111111-1111-4111-8111-111111111111'
         }] : [] };
-        if (/SELECT halted FROM owner_emergency_halt/.test(sql)) return { rows: this.hasHaltState ? [{ halted: this.halted }] : [] };
+        if (/SELECT halted FROM owner_emergency_halt/.test(sql)) return { rows: this.hasHaltState ? [{ halted: this.halted }] : [] };\n        if (/UPDATE action_approval_requests/.test(sql)) return { rows: [{ approval_id: '33333333-3333-4333-8333-333333333333' }] };
         if (/UPDATE agent_tasks/.test(sql) && /LEASE_EXPIRED_MAX_ATTEMPTS/.test(sql)) return { rows: [] };
         if (/UPDATE agent_tasks/.test(sql) && /CASE WHEN attempts/.test(sql)) return { rows: [{ id: TASK_ID, owner_id: 'creator-1', status: 'retry_wait' }] };
         if (/UPDATE agent_tasks/.test(sql)) return { rows: [{
