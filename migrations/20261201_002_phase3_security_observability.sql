@@ -23,16 +23,22 @@ CREATE OR REPLACE FUNCTION create_agent_task_approval_request()
 RETURNS TRIGGER LANGUAGE plpgsql AS $phase3$
 DECLARE tenant_owner UUID;
 DECLARE payload_digest CHAR(64);
+DECLARE provider_match TEXT[];
 DECLARE provider_name TEXT;
 BEGIN
   IF NEW.task_type NOT IN ('read_only','user_request','code_change','automation','media_generation','integration','research') THEN
     RAISE EXCEPTION 'Unclassified task type cannot enter the approval queue';
   END IF;
-  provider_name := lower(COALESCE(NEW.payload->>'provider', NEW.payload->>'providerName', ''));
-  IF provider_name <> '' AND provider_name NOT IN
-    ('gemini','google','brave','runway','elevenlabs','n8n','youtube','google_sheets','sheets','github','publishing_webhook','internal','none') THEN
-    RAISE EXCEPTION 'Unknown provider cannot enter the approval queue';
-  END IF;
+  FOR provider_match IN
+    SELECT regexp_matches(NEW.payload::text,
+      '"(provider|providerName|modelProvider)"[[:space:]]*:[[:space:]]*"([^"]+)"', 'g')
+  LOOP
+    provider_name := lower(provider_match[2]);
+    IF provider_name NOT IN
+      ('gemini','google','openai','brave','runway','elevenlabs','n8n','youtube','google_sheets','sheets','github','publishing_webhook','internal','none') THEN
+      RAISE EXCEPTION 'Unknown provider cannot enter the approval queue';
+    END IF;
+  END LOOP;
   SELECT owner_user_id INTO tenant_owner FROM app_tenants WHERE id = NEW.tenant_id;
   IF tenant_owner IS NULL THEN
     RAISE EXCEPTION 'Approval request cannot be created without a tenant Owner';
