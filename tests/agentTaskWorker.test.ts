@@ -44,7 +44,9 @@ test('worker claims only approved, non-null-tenant tasks with atomic SKIP LOCKED
   assert.match(claim!.sql, /tenant_id IS NOT NULL/);
   assert.match(claim!.sql, /JOIN app_tenants tenant ON tenant\.id = task\.tenant_id/);
   assert.match(claim!.sql, /FOR UPDATE OF task SKIP LOCKED/);
-  assert.match(claim!.sql, /approved_by IS NOT NULL AND task\.approved_at IS NOT NULL/);
+  assert.match(claim!.sql, /action_approval_requests/);
+  assert.match(claim!.sql, /approval\\.status = 'approved'/);
+  assert.match(claim!.sql, /approval\\.expires_at > NOW\\(\\)/);
   assert.deepEqual(claim!.values, [['read_only']]);
   assert.ok(db.queries.some(x => /set_config\('app\.owner_id'/.test(x.sql)));
   const haltCheck = db.queries.find(x => /SELECT halted FROM owner_emergency_halt/.test(x.sql));
