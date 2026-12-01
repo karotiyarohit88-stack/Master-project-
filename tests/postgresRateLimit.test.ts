@@ -22,6 +22,7 @@ test('shared limiter atomically blocks requests above the configured threshold',
   });
   app.use(createPostgresRateLimitMiddleware({
     pool,
+    hashSecret: 'unit-test-secret',
     resolvePolicy: () => ({ windowMs: 60_000, maxRequests: 1, scope: 'approval-write' })
   }));
   app.post('/approval', (_req, res) => res.json({ ok: true }));
