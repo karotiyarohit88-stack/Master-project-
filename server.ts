@@ -99,9 +99,10 @@ app.use('/api', (req, res, next) => {
   if (authEndpoint) return next();
   return authGuards.requireTenantMembership(req, res, next);
 });
-// Shared per-tenant/user/IP throttling for approval and consequential-action endpoints.
-app.use('/api', createPostgresRateLimitMiddleware({ pool: getPostgresPool() as any }));
 app.use('/api', createOwnerAuditMiddleware());
+// Shared per-tenant/user/IP throttling for approval and consequential-action endpoints.
+// Audit context is established first so throttling events can be recorded safely.
+app.use('/api', createPostgresRateLimitMiddleware({ pool: getPostgresPool() as any }));
 
 // Owner role is required for configuration, credential, approval, and publishing
 // mutations. Ordinary authenticated members retain access to non-admin workflows.
