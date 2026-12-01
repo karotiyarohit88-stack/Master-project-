@@ -258,7 +258,7 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
       await client.query('BEGIN');
       const approval = await client.query(
         `UPDATE action_approval_requests
-            SET status='rejected', updated_at=NOW()
+            SET status='rejected', rejected_by=$3, rejected_at=NOW(), updated_at=NOW()
           WHERE task_id=$1 AND tenant_id=$2 AND owner_id=$3
             AND status='pending' AND expires_at>NOW()
           RETURNING approval_id`,
