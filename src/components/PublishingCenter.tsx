@@ -23,19 +23,29 @@ export const PublishingCenter: React.FC = () => {
   const [isApproving, setIsApproving] = useState<boolean>(false);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [newTopic, setNewTopic] = useState<string>('');
-  const [newPlatform, setNewPlatform] = useState<'youtube' | 'tiktok' | 'x' | 'instagram' | 'linkedin'>('youtube');
+  const [newPlatform, setNewPlatform] = useState<'facebook_page' | 'youtube'>('facebook_page');
+  const [newVideoUrl, setNewVideoUrl] = useState<string>('');
   const [notification, setNotification] = useState<{ type: 'success' | 'warning' | 'error'; text: string } | null>(null);
   const [isReviewingGate, setIsReviewingGate] = useState<boolean>(false);
 
   const fetchQueue = async () => {
     try {
-      const res = await fetch('/api/publishing/queue');
+      const res = await fetch('/api/phase4/actions');
       if (res.ok) {
         const data = await res.json();
-        setQueue(data.queue || []);
-        if (!selectedPostId && data.queue?.length > 0) {
-          setSelectedPostId(data.queue[0].id);
-        }
+        const items = (data.actions || []).filter((item: any) => item.type === 'post_automation').map((item: any) => ({
+          id: item.id,
+          topic: item.prompt || 'Social post',
+          platform: item.platform || 'facebook_page',
+          caption: item.prompt || '',
+          hashtags: [],
+          status: item.status === 'completed' ? 'published' : item.status === 'queued' || item.status === 'running' ? 'approved' : item.status === 'failed' ? 'failed' : 'waiting_approval',
+          createdAt: item.createdAt,
+          publishedAt: item.completedAt,
+          externalPostId: item.result?.externalPostId
+        }));
+        setQueue(items);
+        if (!selectedPostId && items.length > 0) setSelectedPostId(items[0].id);
       }
     } catch (e) {
       console.warn('Failed to load publishing queue:', e);
@@ -50,82 +60,65 @@ export const PublishingCenter: React.FC = () => {
 
   const selectedPost = queue.find(p => p.id === selectedPostId) || queue[0] || null;
 
-  // Prepare a new draft
+  // Create a durable social-publishing task. The DB trigger creates the unified Owner approval.
   const handlePreparePost = async () => {
     if (!newTopic.trim()) return;
     try {
-      const res = await fetch('/api/publishing/prepare', {
+      const res = await fetch('/api/phase4/post-automation/create', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
-        body: JSON.stringify({ topic: newTopic.trim(), platform: newPlatform })
+        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders(), 'Idempotency-Key': 'social-' + crypto.randomUUID() },
+        body: JSON.stringify({ prompt: newTopic.trim(), summary: newTopic.trim(), platform: newPlatform, ...(newPlatform === 'youtube' ? { videoUrl: newVideoUrl.trim(), privacyStatus: 'private' } : {}) })
       });
-      if (res.ok) {
-        const data = await res.json();
-        setNewTopic('');
-        setNotification({ type: 'success', text: `Draft post created for ${newPlatform}. Staged for human review.` });
-        fetchQueue();
-        setSelectedPostId(data.post.id);
+      const data = await res.json();
+      if (!res.ok) {
+        setNotification({ type: 'error', text: data.error || 'Post request could not be queued.' });
+        return;
       }
-    } catch (e: any) {
-      setNotification({ type: 'error', text: 'Failed to prepare post draft.' });
+      setNewTopic(''); setNewVideoUrl('');
+      setNotification({ type: 'success', text: `Task ${data.task.id} saved. Tenant Owner approval is required before publishing.` });
+      await fetchQueue();
+      setSelectedPostId(data.task.id);
+    } catch {
+      setNotification({ type: 'error', text: 'Post request failed before it could be queued.' });
     }
   };
 
-  // Explicit Human Operator Approval
-  const handleApprove = async (postId: string) => {
+  // Owner decisions are recorded by the unified, single-use approval gateway.
+  const handleApprove = async (taskId: string) => {
     setIsApproving(true);
     setNotification(null);
     try {
-      const res = await fetch('/api/publishing/approve', {
+      const listResponse = await fetch('/api/approval-requests');
+      const listData = listResponse.ok ? await listResponse.json() : null;
+      const approval = (listData?.approvals || []).find((item: any) => item.task_id === taskId && item.status === 'pending');
+      if (!approval) {
+        setNotification({ type: 'error', text: 'Pending Owner approval was not found. Refresh the queue.' });
+        return;
+      }
+      const res = await fetch('/api/approval-requests/' + approval.approval_id + '/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
-        body: JSON.stringify({ postId })
+        body: JSON.stringify({})
       });
       const data = await res.json();
-      if (res.ok) {
-        setNotification({
-          type: 'success',
-          text: 'Human approval recorded in the shared task audit. The provider dispatch is now available.'
-        });
-        fetchQueue();
-      } else {
-        setNotification({ type: 'error', text: data.error || 'Approval failed.' });
+      if (!res.ok) {
+        setNotification({ type: 'error', text: data.error || 'Owner approval was rejected by the security gateway.' });
+        return;
       }
-    } catch (e: any) {
-      setNotification({ type: 'error', text: 'Approval failed due to network disruption.' });
-    } finally {
-      setIsApproving(false);
-    }
+      setNotification({ type: 'success', text: 'Owner approval recorded. The background worker will publish and report the verified provider result.' });
+      await fetchQueue();
+    } catch {
+      setNotification({ type: 'error', text: 'Approval request failed.' });
+    } finally { setIsApproving(false); }
   };
 
-  // Publish via platform adapter
-  const handlePublish = async (postId: string) => {
+  // Publishing is dispatched by the worker immediately after the single-use Owner approval.
+  const handlePublish = async (_taskId: string) => {
     setIsPublishing(true);
-    setNotification(null);
     try {
-      const res = await fetch('/api/publishing/publish', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
-        body: JSON.stringify({ postId })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setNotification({
-          type: 'success',
-          text: data.message || `Post published via verified platform adapter (${data.mode}).`
-        });
-        fetchQueue();
-      } else {
-        setNotification({
-          type: 'error',
-          text: data.error || 'Publishing blocked by safety gate.'
-        });
-      }
-    } catch (e: any) {
-      setNotification({ type: 'error', text: 'Publishing dispatch failed.' });
-    } finally {
-      setIsPublishing(false);
-    }
+      await fetchQueue();
+      setNotification({ type: 'warning', text: 'Status refreshed. Publishing runs only in the approved background worker; no second publish request is sent.' });
+    } finally { setIsPublishing(false); }
   };
 
   return (
@@ -201,17 +194,23 @@ export const PublishingCenter: React.FC = () => {
                 onChange={(e: any) => setNewPlatform(e.target.value)}
                 className="text-xs px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium cursor-pointer"
               >
+                <option value="facebook_page">Facebook Page</option>
                 <option value="youtube">YouTube</option>
-                <option value="tiktok">TikTok</option>
-                <option value="instagram">Instagram</option>
-                <option value="x">X / Twitter</option>
-                <option value="linkedin">LinkedIn</option>
               </select>
             </div>
+            {newPlatform === 'youtube' && (
+              <input
+                type="url"
+                value={newVideoUrl}
+                onChange={(e: any) => setNewVideoUrl(e.target.value)}
+                placeholder="Verified video URL (Runway CloudFront / approved storage)"
+                className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"
+              />
+            )}
             <button
               type="button"
               onClick={handlePreparePost}
-              disabled={!newTopic.trim()}
+              disabled={!newTopic.trim() || (newPlatform === 'youtube' && !newVideoUrl.trim())}
               className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-50"
             >
               Prepare Post Draft
@@ -388,7 +387,7 @@ export const PublishingCenter: React.FC = () => {
                     </div>
                   )}
 
-                  {/* Publish Button: Disabled until approved! */}
+                  {/* Publishing Status: worker dispatch follows Owner approval. */}
                   <button
                     type="button"
                     onClick={() => handlePublish(selectedPost.id)}
@@ -405,7 +404,7 @@ export const PublishingCenter: React.FC = () => {
                     <span>
                       {isPublishing ? 'Publishing...' :
                        selectedPost.status === 'published' ? 'Published' :
-                       'Publish Post Now'}
+                       'Refresh Publish Status'}
                     </span>
                   </button>
                 </div>

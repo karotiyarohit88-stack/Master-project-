@@ -41,14 +41,22 @@ export const VideoGeneratorCenter: React.FC = () => {
   // Fetch provider status & past jobs
   const fetchJobsAndStatus = async () => {
     try {
-      const [jobsRes, connRes] = await Promise.all([
+      const [jobsRes, connRes, phase4Res] = await Promise.all([
         fetch('/api/video/jobs'),
-        fetch('/api/connections')
+        fetch('/api/connections'),
+        fetch('/api/phase4/actions')
       ]);
 
       if (jobsRes.ok) {
         const data = await jobsRes.json();
-        setJobs(data.jobs || []);
+        const phase4Data = phase4Res.ok ? await phase4Res.json() : { actions: [] };
+        const phase4Jobs = (phase4Data.actions || []).filter((item: any) => item.type === 'marketing_video').map((item: any) => ({
+          id: item.id, topic: item.prompt || 'Marketing video', script: '', language: 'English', duration: 5, aspectRatio: '16:9', voiceId: '', voiceProvider: 'prototype',
+          status: item.status === 'completed' ? 'completed' : item.status === 'failed' ? 'failed' : item.status === 'running' ? 'processing' : 'queued',
+          progress: item.status === 'completed' ? 100 : item.status === 'running' ? 50 : 0, createdAt: item.createdAt, completedAt: item.completedAt,
+          providerName: 'Runway', videoUrl: item.result?.temporaryOutputUrl, error: item.error
+        }));
+        setJobs([...(data.jobs || []), ...phase4Jobs]);
       }
 
       if (connRes.ok) {
@@ -159,31 +167,28 @@ export const VideoGeneratorCenter: React.FC = () => {
     setNotification(null);
 
     try {
-      const res = await fetch('/api/video/render', {
+      const res = await fetch('/api/phase4/marketing-video/create', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
+        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders(), 'Idempotency-Key': 'video-' + crypto.randomUUID() },
         body: JSON.stringify({
-          topic: topic.trim(),
-          script: script.trim(),
-          language,
+          prompt: 'Topic: ' + topic.trim() + '\\nScript: ' + script.trim(),
+          summary: topic.trim(),
           duration,
-          aspectRatio,
-          voiceId: selectedVoice,
-          scenes
+          aspectRatio
         })
       });
 
       const data = await res.json();
       if (res.ok) {
-        if (data.job?.status === 'waiting_credentials') {
+        if (data.approvalRequired) {
           setNotification({
             type: 'warning',
-            message: data.message || 'Job created but provider credentials are required in Connection Settings.'
+            message: 'Video task ' + data.task.id + ' queued for Tenant Owner approval. Runway executes only after approval.'
           });
         } else {
           setNotification({
             type: 'success',
-            message: data.message || 'Video generation task enqueued successfully.'
+            message: data.message || 'Video task queued for approval.'
           });
         }
         fetchJobsAndStatus();

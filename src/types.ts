@@ -418,7 +418,7 @@ export interface WorkflowExecutionRecord {
 export interface PublishingPost {
   id: string;
   topic: string;
-  platform: 'youtube' | 'tiktok' | 'x' | 'instagram' | 'linkedin';
+  platform: 'youtube' | 'facebook_page' | 'tiktok' | 'x' | 'instagram' | 'linkedin';
   caption: string;
   hashtags: string[];
   videoJobId?: string;
