@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import type { Request, RequestHandler, Response } from 'express';
 import { getPostgresPool } from '../database.ts';
 import { queueOwnerAuditLog } from '../ownerAudit.ts';
@@ -11,8 +11,8 @@ type RatePolicy = { windowMs: number; maxRequests: number; scope: string };
 
 let lastCleanupMinute = -1;
 
-function digest(value: string): string {
-  return createHash('sha256').update(value).digest('hex');
+function digest(value: string, secret: string): string {
+  return createHmac('sha256', secret).update(value).digest('hex');
 }
 
 function positive(value: number, fallback: number): number {
@@ -46,15 +46,17 @@ function policyFor(path: string, method: string): RatePolicy | null {
  */
 export function createPostgresRateLimitMiddleware(options: {
   pool?: RateLimitPool | null;
+  hashSecret?: string;
   resolvePolicy?: (req: Request, res: Response) => RatePolicy | null;
 } = {}): RequestHandler {
   const pool = options.pool === undefined ? getPostgresPool() as unknown as RateLimitPool | null : options.pool;
   const resolvePolicy = options.resolvePolicy ?? ((req) => policyFor(req.path, req.method));
+  const hashSecret = options.hashSecret ?? process.env.RATE_LIMIT_HASH_SECRET ?? process.env.DATABASE_URL ?? process.env.POSTGRES_URL ?? '';
 
   return async (req, res, next) => {
     const policy = resolvePolicy(req, res);
     if (!policy) return next();
-    if (!pool) return res.status(503).json({ error: 'Shared request protection is unavailable; this action is blocked.' });
+    if (!pool || !hashSecret) return res.status(503).json({ error: 'Shared request protection is unavailable; this action is blocked.' });
 
     const windowMs = positive(policy.windowMs, 60_000);
     const maxRequests = positive(policy.maxRequests, 10);
@@ -62,7 +64,7 @@ export function createPostgresRateLimitMiddleware(options: {
     const session = res.locals.authSession as { id?: string } | undefined;
     const ip = req.ip || req.socket?.remoteAddress || 'unknown';
     const identity = [policy.scope, req.method, req.path, ip, tenant?.tenantId || 'preauth', session?.id || 'anonymous'].join('\n');
-    const key = digest(identity);
+    const key = digest(identity, hashSecret);
     const windowSeconds = Math.max(1, Math.ceil(windowMs / 1000));
 
     try {
