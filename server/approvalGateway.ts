@@ -163,7 +163,6 @@ export function createApprovalExecutionGuard(options: { pool?: DbPool | null; ro
       path === '/publishing/publish' ||
       path === '/publishing/publish-now' ||
       path === '/publishing/auto-post' ||
-      path === '/aaksh/publishing/prepare' ||
       path.startsWith('/autopilot/webhook/') ||
       path === '/autopilot/content-pipeline/prepare' ||
       path === '/autopilot/workflows' ||
