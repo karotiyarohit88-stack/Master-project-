@@ -133,6 +133,7 @@ async function runUnifiedPostgresE2E(pool: any) {
   }));
   const guards = createAuthGuards({ pool });
   app.use('/api', guards.requireSession, createCsrfMutationGuard(guards.requireCsrf));
+  app.use('/api/approval-requests', guards.requireTenantMembership);
   app.use('/api', createApprovalGatewayRouter({ pool }));
   app.use('/api', createApprovalExecutionGuard({ pool }));
   app.use('/api/tasks', guards.requireTenantMembership, createAgentTaskRouter({ pool }));
