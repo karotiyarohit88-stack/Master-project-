@@ -47,7 +47,7 @@ BEGIN
   PERFORM set_config('app.owner_id', tenant_owner::text, true);
   PERFORM set_config('app.tenant_id', NEW.tenant_id::text, true);
   payload_digest := encode(public.digest(convert_to(
-    NEW.task_type || E'\\n' || NEW.original_prompt || E'\\n' || NEW.payload::text, 'UTF8'
+    NEW.task_type || E'\n' || NEW.original_prompt || E'\n' || NEW.payload::text, 'UTF8'
   ), 'sha256'), 'hex');
   INSERT INTO action_approval_requests
     (tenant_id, owner_id, requested_by, task_id, action_type, cost_class, payload, payload_hash)
