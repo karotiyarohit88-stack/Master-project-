@@ -124,7 +124,14 @@ export async function claimNextAgentTask(
         'SELECT halted FROM owner_emergency_halt WHERE owner_id = $1 LIMIT 1',
         [tenantOwnerId]
       );
-      if (!halt.rows[0] || halt.rows[0].halted !== false) continue;
+      if (!halt.rows[0] || halt.rows[0].halted !== false) {
+        await client.query(
+          `INSERT INTO owner_audit_logs (owner_id, tenant_id, category, action, status, details)
+           VALUES ($1, $2, 'security', 'Worker dispatch blocked by Emergency Halt', 'blocked', $3)`,
+          [tenantOwnerId, candidate.tenant_id, 'Emergency Halt is active or its durable state is unavailable; task dispatch was skipped.']
+        );
+        continue;
+      }
 
       // Consume the durable approval atomically before leasing; replay is impossible.
       const approvalConsumed = await client.query(
@@ -136,10 +143,18 @@ export async function claimNextAgentTask(
               (SELECT task_type || E'\\n' || original_prompt || E'\\n' || payload::text
                  FROM agent_tasks WHERE id=$1 AND tenant_id=$2), 'UTF8'
             ), 'sha256'), 'hex')
-          RETURNING approval_id`,
+          RETURNING approval_id, payload_hash`,
         [candidate.id, candidate.tenant_id, tenantOwnerId]
       );
       if (!approvalConsumed.rows[0]) continue;
+
+      // Approval consumption and its audit record share this transaction.
+      await client.query(
+        `INSERT INTO owner_audit_logs
+           (owner_id, tenant_id, category, action, status, details, execution_hash)
+         VALUES ($1, $2, 'approval', 'Worker consumed Owner approval', 'success', $3, $4)`,
+        [tenantOwnerId, candidate.tenant_id, 'Single-use approval consumed immediately before task lease; provider execution remains separately guarded.', approvalConsumed.rows[0].payload_hash]
+      );
 
       const claimed = await client.query(
         `UPDATE agent_tasks task
