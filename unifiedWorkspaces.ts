@@ -401,20 +401,33 @@ export function createUnifiedWorkspaceRouter(options: {
   publishingRouter.post('/approve', async (req, res) => {
     const ctx = context(res);
     if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
-    if (!['owner', 'admin'].includes(ctx.tenant.role)) return error(res, 403, 'Only a workspace Owner or Admin can approve publishing.');
+    if (ctx.tenant.role !== 'owner' || ctx.session.id !== ctx.tenant.ownerId) return error(res, 403, 'Only the authenticated Tenant Owner can approve publishing.');
     if (!pool) return error(res, 503, 'Shared PostgreSQL task storage is unavailable.');
     const taskId = typeof req.body?.postId === 'string' ? req.body.postId : '';
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(taskId)) return error(res, 400, 'Publishing task ID is invalid.');
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      const approval = await client.query(
+        `UPDATE action_approval_requests
+            SET status='approved', approved_by=$3, approved_at=NOW(), updated_at=NOW()
+          WHERE task_id=$1 AND tenant_id=$2 AND owner_id=$3
+            AND status='pending' AND expires_at>NOW()
+          RETURNING approval_id`,
+        [taskId, ctx.tenant.tenantId, ctx.session.id]
+      );
+      if (!approval.rows[0]) {
+        await client.query('ROLLBACK');
+        return error(res, 409, 'Publishing approval is expired, already decided, or unavailable.');
+      }
       const update = await client.query(
         `UPDATE agent_tasks
-            SET status = 'queued', approved_by = $3, approved_at = NOW(), updated_at = NOW()
+            SET status = 'queued', approved_by = $3, approved_at = NOW(),
+                approval_request_id = $4, updated_at = NOW()
           WHERE id = $1 AND tenant_id = $2 AND payload->>'module' = 'publishing' AND payload->>'source' IN ('aaksh', 'master_publishing')
             AND status = 'waiting_approval' AND requires_approval = TRUE
           RETURNING id, owner_id`,
-        [taskId, ctx.tenant.tenantId, ctx.session.id]
+        [taskId, ctx.tenant.tenantId, ctx.session.id, approval.rows[0].approval_id]
       );
       if (!update.rows[0]) {
         await client.query('ROLLBACK');
@@ -424,12 +437,14 @@ export function createUnifiedWorkspaceRouter(options: {
         `INSERT INTO agent_task_events
            (task_id, tenant_id, owner_id, event_type, stage, status, message, details)
          VALUES ($1, $2, $3, 'approved', 'approval', 'queued', $4, $5::jsonb)`,
-        [taskId, ctx.tenant.tenantId, update.rows[0].owner_id, 'Publishing approval recorded; no external post has been sent.', JSON.stringify({ approvedBy: ctx.session.id })]
+        [taskId, ctx.tenant.tenantId, update.rows[0].owner_id, 'Publishing approval recorded; no external post has been sent.', JSON.stringify({ approvedBy: ctx.session.id, approvalId: approval.rows[0].approval_id })]
       );
       await client.query('COMMIT');
-      return res.json({ success: true, post: { id: taskId, status: 'approved' }, approvalRecorded: true });
-    } catch {
+      return res.json({ success: true, post: { id: taskId, status: 'approved' }, approvalId: approval.rows[0].approval_id, approvalRecorded: true, executed: false });
+    } catch (failure) {
       try { await client.query('ROLLBACK'); } catch { /* ignore rollback failure */ }
+      const code = (failure as { code?: string })?.code;
+      if (code === '42P01' || code === '42703') return error(res, 503, 'Unified approval storage is unavailable; publishing remains blocked.');
       return error(res, 503, 'Publishing approval could not be recorded.');
     } finally {
       client.release();
