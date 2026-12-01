@@ -10,7 +10,7 @@ type Session = { id: string };
 
 const ACTIONS = new Set(['agent_task','code_proposal','autopilot','video_generation','publishing','external_impact','paid_spending']);
 const KNOWN_PROVIDERS = new Set(['gemini','google','brave','runway','elevenlabs','n8n','youtube','google_sheets','sheets','github','publishing_webhook','internal','none']);
-const KNOWN_PAID_TASKS = new Set(['research','automation','media_generation','integration','video_generation','publishing','external_impact']);
+const KNOWN_PAID_TASKS = new Set(['user_request','code_change','research','automation','media_generation','integration','video_generation','publishing','external_impact']);
 const MAX_PAYLOAD_BYTES = 64 * 1024;
 
 function context(res: Response) {
