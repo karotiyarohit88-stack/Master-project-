@@ -7,7 +7,7 @@ import { promises as fsPromises } from 'fs';
 import dotenv from 'dotenv';
 import crypto from 'crypto';
 import { GoogleGenAI, FunctionCallingConfigMode } from '@google/genai';
-import { applyApprovedSocialCoreMigration, applyApprovedSocialExtensionsMigration, applyPendingPostgresMigrations, checkPostgresConnection, ensureCoreAuthSchema, getPostgresMigrationStatus } from './database.ts';
+import { applyApprovedSocialCoreMigration, applyApprovedSocialExtensionsMigration, applyPendingPostgresMigrations, checkPostgresConnection, ensureCoreAuthSchema, getPostgresMigrationStatus, getPostgresPool } from './database.ts';
 import { createAuthGuards, createAuthRouter, createCsrfMutationGuard } from './auth.ts';
 import { createAgentTaskRouter } from './taskQueue.ts';
 import { createApprovalGatewayRouter, createApprovalExecutionGuard } from './server/approvalGateway.ts';
@@ -15,6 +15,7 @@ import { createSchedulesRouter } from './server/schedules.ts';
 import { createUnifiedWorkspaceRouter } from './unifiedWorkspaces.ts';
 import { createSecretsRouter, resolveActiveSecretsForOwner, revokeSecretsForOwner, saveSecretForOwner } from './secrets.ts';
 import createSecurityMiddleware, { createRateLimitMiddleware } from './server/config/security.middleware.js';
+import { createPostgresRateLimitMiddleware } from './server/security/postgresRateLimit.ts';
 import { createRuntimeSecretsMiddleware, getRuntimeSecret } from './server/runtime-secrets-context.ts';
 import { requireOwnerForSecrets } from './server/requireOwnerSecrets.ts';
 import { createOwnerAuditMiddleware, queueOwnerAuditLog, listOwnerAuditLogs, countOwnerAuditLogs, type OwnerAuditEntry } from './server/ownerAudit.ts';
@@ -69,6 +70,9 @@ app.get('/health', (_req, res) => res.status(200).json({
   timestamp: new Date().toISOString()
 }));
 
+// Authentication throttling is shared across instances; matched routes fail closed if its migration is absent.
+app.use('/api/auth', createPostgresRateLimitMiddleware({ pool: getPostgresPool() as any }));
+
 // Application authentication endpoints; legacy business routes remain unchanged in Phase 1.
 app.use('/api/auth', createAuthRouter());
 
@@ -95,6 +99,8 @@ app.use('/api', (req, res, next) => {
   if (authEndpoint) return next();
   return authGuards.requireTenantMembership(req, res, next);
 });
+// Shared per-tenant/user/IP throttling for approval and consequential-action endpoints.
+app.use('/api', createPostgresRateLimitMiddleware({ pool: getPostgresPool() as any }));
 app.use('/api', createOwnerAuditMiddleware());
 
 // Owner role is required for configuration, credential, approval, and publishing
