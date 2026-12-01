@@ -1,5 +1,6 @@
 -- Phase 3: durable approval isolation and shared rate-limit counters.
--- Additive only. This migration is for CI/staging rehearsal; never auto-applied in production.
+-- Forward-only: updates approval metadata and adds security objects; it does not delete tasks.
+-- CI/staging rehearsal only; never auto-applied in Production.
 
 BEGIN;
 
