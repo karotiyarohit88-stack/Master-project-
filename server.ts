@@ -224,6 +224,10 @@ app.use('/api', createRuntimeSecretsMiddleware(resolveActiveSecretsForOwner));
 
 // Phase 4: durable, approval-gated active service actions and tenant-scoped public shares.
 app.use('/api/phase4', createPhase4ActiveServicesRouter());
+app.use('/share', createPostgresRateLimitMiddleware({
+  pool: getPostgresPool() as any,
+  resolvePolicy: () => ({ windowMs: 60_000, maxRequests: 60, scope: 'public-share-read' })
+}));
 app.use('/share', createRateLimitMiddleware({ windowMs: 60_000, maxRequests: 60, maxEntries: 5_000 }));
 app.use('/share', createPublicShareReadRouter());
 

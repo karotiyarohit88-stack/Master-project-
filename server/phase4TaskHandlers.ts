@@ -104,7 +104,15 @@ const marketingVideoHandler: AgentTaskHandler = async (task, { signal }) => {
   for (let attempt = 0; attempt < 120; attempt++) {
     if (signal.aborted) throw new Error('Task cancelled.');
     await wait(5000, signal);
-    await assertOwnerEmergencyHaltClear(task.tenant_owner_id);
+    try { await assertOwnerEmergencyHaltClear(task.tenant_owner_id); }
+    catch (haltError) {
+      // Cancellation is a safety-reducing action and remains allowed while halted.
+      try { await fetch('https://api.dev.runwayml.com/v1/tasks/' + encodeURIComponent(taskId), {
+        method: 'DELETE', headers: { Authorization: 'Bearer ' + secrets.video, 'X-Runway-Version': RUNWAY_VERSION },
+        signal: AbortSignal.timeout(10_000)
+      }); } catch { /* provider cancellation failure remains visible through the failed task */ }
+      throw haltError;
+    }
     const state = await fetchJson('https://api.dev.runwayml.com/v1/tasks/' + encodeURIComponent(taskId), {
       method: 'GET',
       headers: { Authorization: 'Bearer ' + secrets.video, 'X-Runway-Version': RUNWAY_VERSION }
