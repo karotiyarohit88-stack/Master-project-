@@ -180,7 +180,7 @@ test('tenant Owner approval and provider confirmation complete the shared publis
   assert.equal(db.task.status, 'queued');
   const request = await fetch(url + '/api/approval-requests', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ actionType: 'publishing', costClass: 'paid', payload: { postId: TASK_ID } })
+    body: JSON.stringify({ actionType: 'publishing', costClass: 'paid', payload: { postId: TASK_ID, provider: 'youtube' } })
   });
   assert.equal(request.status, 201);
   const requested = await request.json() as any;
