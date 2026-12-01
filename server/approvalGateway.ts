@@ -63,7 +63,7 @@ function providersFrom(value: unknown, output: string[] = []): string[] {
   }
   if (!value || typeof value !== 'object') return output;
   for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    if (['provider','providername','modelprovider'].includes(key.toLowerCase())) {
+    if (key.toLowerCase().replace(/[_-]/g, '').includes('provider')) {
       if (typeof child !== 'string') output.push('__invalid__');
       else if (child.trim()) output.push(child.trim().toLowerCase().replace(/[ -]+/g, '_'));
     }
