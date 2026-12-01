@@ -141,7 +141,7 @@ export const OwnerApprovalPanel: React.FC = () => {
         </button>
       </form>
 
-      <p className="text-xs text-slate-500 mb-3">Paid / spending requests ke liye provider aur ₹ estimate zaroori hai. Server cost class khud decide karta hai; client cost label trusted nahi hota. {canDecide ? 'Aap Tenant Owner ke roop mein approve/reject kar sakte hain.' : 'Aap request bana sakte hain; approve/reject sirf Tenant Owner kar sakta hai.'}</p>
+      <p className="text-xs text-slate-500 mb-3">Paid / spending requests ke liye provider aur ₹ estimate zaroori hai. Server cost class khud decide karta hai; client cost label trusted nahi hota. Approval se execution automatic nahi hota; executor result alag verify hoga. {canDecide ? 'Aap Tenant Owner ke roop mein approve/reject kar sakte hain.' : 'Aap request bana sakte hain; approve/reject sirf Tenant Owner kar sakta hai.'}</p>
       {error && <p role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2 mb-3">{error}</p>}
       {loading && approvals.length === 0 ? <p className="text-xs text-slate-500">Loading approval status…</p> :
         approvals.length === 0 ? <p className="text-xs text-slate-500">Abhi koi approval request nahi hai.</p> :
