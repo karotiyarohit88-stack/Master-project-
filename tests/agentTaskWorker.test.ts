@@ -49,6 +49,7 @@ test('worker claims only approved, non-null-tenant tasks with atomic SKIP LOCKED
   assert.match(claim!.sql, /approval\.expires_at > NOW\(\)/);
   assert.deepEqual(claim!.values, [['read_only']]);
   assert.ok(db.queries.some(x => /set_config\('app\.owner_id'/.test(x.sql)));
+  assert.ok(db.queries.some(x => /UPDATE action_approval_requests/.test(x.sql)));
   const haltCheck = db.queries.find(x => /SELECT halted FROM owner_emergency_halt/.test(x.sql));
   assert.ok(haltCheck);
   assert.deepEqual(haltCheck!.values, ['11111111-1111-4111-8111-111111111111']);
