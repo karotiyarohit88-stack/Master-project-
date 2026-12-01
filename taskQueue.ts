@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { getPostgresPool } from './database.ts';
+import { queueOwnerAuditLog } from './server/ownerAudit.ts';
 import type { TenantContext } from './auth.ts';
 
 type DbResult = { rows: any[]; rowCount?: number | null };
@@ -236,6 +237,11 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
           JSON.stringify({ approvedBy: context.session.id, approvalId: approval.rows[0].approval_id })]
       );
       await client.query('COMMIT');
+      queueOwnerAuditLog({
+        category: 'approval', action: 'Task approval recorded', status: 'success',
+        details: 'Tenant Owner approved a durable task; execution has not started.',
+        executionHash: approval.rows[0].approval_id, ip: req.ip
+      });
       return res.json({ taskId: req.params.taskId, approvalId: approval.rows[0].approval_id, status: 'queued', executionStarted: false });
     } catch (error) {
       try { await client.query('ROLLBACK'); } catch { /* ignore rollback failure */ }
