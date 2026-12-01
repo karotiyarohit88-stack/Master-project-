@@ -755,7 +755,7 @@ I am your central AI assistant and command center. You can manage engineering ta
         return conv;
       }));
 
-      setCurrentTaskStatus('Completed');
+      setCurrentTaskStatus(executionVerified ? 'Completed' : 'Waiting for Approval');
     } catch (e: any) {
       console.error('Failed to approve action:', e);
       setCurrentTaskStatus('Failed');
