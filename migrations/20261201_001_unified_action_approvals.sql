@@ -1,4 +1,4 @@
-BEGIN;
+BEGIN;\n\nCREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE TABLE IF NOT EXISTS action_approval_requests (
   approval_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
