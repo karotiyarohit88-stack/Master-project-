@@ -96,7 +96,8 @@ class MemoryAuthDb {
           this.tasks.push(task);
           return { rows: [task] };
         }
-        if (q.startsWith('update action_approval_requests')) return { rows: [{ approval_id: '33333333-3333-4333-8333-333333333333' }] };\n        if (q.startsWith('update agent_tasks') && (q.includes("set status = 'queued'") || q.includes("set status='queued'"))) {
+        if (q.startsWith('update action_approval_requests')) return { rows: [{ approval_id: '33333333-3333-4333-8333-333333333333' }] };
+        if (q.startsWith('update agent_tasks') && (q.includes("set status = 'queued'") || q.includes("set status='queued'"))) {
           const task = this.tasks.find(x => x.id === values[0] && x.tenant_id === values[1] && x.status === 'waiting_approval');
           if (!task) return { rows: [] };
           task.status = 'queued'; task.approved_by = values[2]; task.approved_at = new Date().toISOString();
