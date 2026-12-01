@@ -65,7 +65,15 @@ export function createPostgresRateLimitMiddleware(options: {
 
     try {
       const result = await pool.query(
-        `WITH clock AS (
+        `WITH cleanup AS (
+           DELETE FROM security_rate_limit_buckets
+            WHERE bucket_hash IN (
+              SELECT bucket_hash FROM security_rate_limit_buckets
+               WHERE expires_at < NOW() - INTERVAL '1 hour'
+               ORDER BY expires_at ASC LIMIT 100
+            )
+           RETURNING bucket_hash
+         ), clock AS (
            SELECT to_timestamp(floor(extract(epoch FROM NOW()) / $2) * $2) AS window_start
          )
          INSERT INTO security_rate_limit_buckets
