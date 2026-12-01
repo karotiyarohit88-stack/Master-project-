@@ -140,17 +140,30 @@ export function createApprovalGatewayRouter(options: { pool?: DbPool | null } = 
 
 export function createApprovalExecutionGuard(options: { pool?: DbPool | null; routes?: RegExp[] } = {}) {
   const pool = options.pool === undefined ? getPostgresPool() as unknown as DbPool | null : options.pool;
-  const routes = options.routes ?? [
-    new RegExp('^/tasks/[^/]+/execute
-    new RegExp('^/project/apply-proposal$'),
-    new RegExp('^/github/commit$'),
-    new RegExp('^/autopilot/trigger/manual
-    new RegExp('^/automation/trigger$'),
-    new RegExp('^/video/(generate-script|generate-voice|render)$'),
-    new RegExp('^/publishing/(publish|publish-now|auto-post)
-  ];
+  const isProtectedPath = (path: string) => {
+    if (options.routes) return options.routes.some(route => route.test(path));
+    return path === '/project/apply-proposal' ||
+      path === '/github/commit' ||
+      path === '/autopilot/trigger/manual' ||
+      path === '/automation/trigger' ||
+      path === '/worker-agents/delegate' ||
+      path === '/sheets/sync' ||
+      path === '/research' ||
+      path === '/video/generate-script' ||
+      path === '/video/generate-voice' ||
+      path === '/video/render' ||
+      path === '/publishing/publish' ||
+      path === '/publishing/publish-now' ||
+      path === '/publishing/auto-post' ||
+      path === '/aaksh/publishing/prepare' ||
+      path.startsWith('/autopilot/webhook/') ||
+      path === '/autopilot/content-pipeline/prepare' ||
+      /^\/autopilot\/workflows\/[^/]+\/run$/.test(path) ||
+      /^\/autopilot\/executions\/[^/]+\/retry$/.test(path) ||
+      /^\/tasks\/[^/]+\/execute$/.test(path);
+  };
   return async (req: Request, res: Response, next: NextFunction) => {
-    if (!routes.some(route => route.test(req.path)) || req.method === 'GET' || req.method === 'HEAD') return next();
+    if (!isProtectedPath(req.path) || req.method === 'GET' || req.method === 'HEAD') return next();
     const ctx = context(res);
     if (!ctx) return res.status(401).json({ error: 'Authenticated tenant context is required.' });
     if (!pool) return unavailable(res);
