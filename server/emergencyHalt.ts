@@ -69,7 +69,7 @@ export function createOwnerEmergencyHaltMiddleware(poolOverride?: EmergencyHaltD
       /^\/autopilot\/workflows\/[^/]+\/run$/,
       /^\/autopilot\/executions\/[^/]+\/retry$/,
       /^\/publishing\/(prepare|publish)$/,
-      /^\/phase4\/(customer-autopilot\/run|marketing-video\/create|post-automation\/create|public-share\/create)$/,
+      /^\/phase4\/(customer-autopilot\/(run|guide)|marketing-video\/create|post-automation\/create|public-share\/create)$/,
       /^\/github\/commit$/,
       /^\/project\/apply-proposal$/,
       /^\/sheets\/sync$/
