@@ -33,6 +33,15 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null;
 }
 
+function containsSensitiveKey(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(containsSensitiveKey);
+  if (!value || typeof value !== 'object') return false;
+  return Object.entries(value as Record<string, unknown>).some(([key, child]) =>
+    /^(authorization|api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|secrets|cookie|credential|private[_-]?key)$/i.test(key) ||
+    containsSensitiveKey(child)
+  );
+}
+
 function safeTask(row: Record<string, unknown>, context?: { session: TaskSession; tenant: TenantContext }) {
   const { last_error, owner_id, ...task } = row;
   return {
@@ -57,7 +66,7 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
     if (!TASK_TYPES.has(taskType)) return jsonError(res, 400, 'Unsupported task type.');
     if (taskType === 'research' && context.tenant.role !== 'owner') return jsonError(res, 403, 'Only the tenant Owner can queue research that uses encrypted provider secrets.');
     if (!prompt || prompt.length > MAX_PROMPT_LENGTH) return jsonError(res, 400, 'Prompt must contain between 1 and 12000 characters.');
-    if (!isPlainObject(payload) || Buffer.byteLength(JSON.stringify(payload), 'utf8') > MAX_PAYLOAD_BYTES) {
+    if (!isPlainObject(payload) || containsSensitiveKey(payload) || Buffer.byteLength(JSON.stringify(payload), 'utf8') > MAX_PAYLOAD_BYTES) {
       return jsonError(res, 400, 'Task payload must be a JSON object no larger than 16 KB.');
     }
     if ((taskType === 'read_only' && (payload.action !== 'read_project_status' || Object.keys(payload).some(key => key !== 'action'))) ||
