@@ -215,9 +215,9 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
       }
       const result = await client.query(
         `UPDATE agent_tasks
-            SET status='queued', approved_by=$3, approved_at=NOW(),
-                approval_request_id=$4, updated_at=NOW()
-          WHERE id=$1 AND tenant_id=$2 AND status='waiting_approval' AND requires_approval=TRUE
+            SET status = 'queued', approved_by = $3, approved_at = NOW(),
+                approval_request_id = $4, updated_at = NOW()
+          WHERE id = $1 AND tenant_id = $2 AND status = 'waiting_approval' AND requires_approval = TRUE
           RETURNING id, owner_id`,
         [req.params.taskId, context.tenant.tenantId, context.session.id, approval.rows[0].approval_id]
       );
@@ -270,9 +270,9 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
       }
       const result = await client.query(
         `UPDATE agent_tasks
-            SET status='rejected', updated_at=NOW(), completed_at=NOW(),
-                lease_owner=NULL, lease_expires_at=NULL
-          WHERE id=$1 AND tenant_id=$2 AND status='waiting_approval' AND requires_approval=TRUE
+            SET status = 'rejected', updated_at = NOW(), completed_at = NOW(),
+                lease_owner = NULL, lease_expires_at = NULL
+          WHERE id = $1 AND tenant_id = $2 AND status = 'waiting_approval' AND requires_approval = TRUE
           RETURNING id, owner_id`,
         [req.params.taskId, context.tenant.tenantId]
       );
