@@ -162,7 +162,7 @@ test('publishing cannot be dispatched before a tenant Owner/Admin approval', asy
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ postId: TASK_ID })
   });
-  assert.equal(response.status, 409);
+  assert.equal(response.status, 403);
   assert.equal(dispatches.length, 0);
 }));
 
@@ -171,6 +171,7 @@ test('tenant Owner approval and provider confirmation complete the shared publis
     id: TASK_ID, tenant_id: TENANT_A, owner_id: 'user-123', payload: { source: 'aaksh', topic: 'Test', platform: 'youtube', caption: 'Caption' },
     status: 'waiting_approval', requires_approval: true, approved_by: null, approved_at: null
   };
+  db.approvals.push({ approval_id: '55555555-5555-4555-8555-555555555555', task_id: TASK_ID, tenant_id: TENANT_A, owner_id: 'user-123', requested_by: 'user-123', action_type: 'agent_task', cost_class: 'paid', payload_hash: 'task-payload-hash', status: 'pending', expires_at: new Date(Date.now() + 86400000).toISOString() });
   const approval = await fetch(url + '/api/publishing/approve', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ postId: TASK_ID })
