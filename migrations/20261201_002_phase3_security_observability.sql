@@ -32,11 +32,14 @@ BEGIN
   IF NEW.payload::text ~* '"(authorization|api[-_]?key|access[-_]?token|refresh[-_]?token|password|secret|secrets|cookie|credential|private[-_]?key)"[[:space:]]*:' THEN
     RAISE EXCEPTION 'Secret-bearing task payload cannot enter the approval queue';
   END IF;
+  IF NEW.payload::text ~* '"[^"]*provider[^"]*"[[:space:]]*:[[:space:]]*[^"]' THEN
+    RAISE EXCEPTION 'Provider fields must be explicit strings';
+  END IF;
   FOR provider_match IN
     SELECT regexp_matches(NEW.payload::text,
-      '"(provider|providerName|modelProvider)"[[:space:]]*:[[:space:]]*"([^"]+)"', 'g')
+      '"[^"]*provider[^"]*"[[:space:]]*:[[:space:]]*"([^"]+)"', 'g')
   LOOP
-    provider_name := lower(provider_match[2]);
+    provider_name := lower(provider_match[1]);
     IF provider_name NOT IN
       ('gemini','google','openai','brave','runway','elevenlabs','n8n','youtube','google_sheets','sheets','github','publishing_webhook','internal','none') THEN
       RAISE EXCEPTION 'Unknown provider cannot enter the approval queue';
