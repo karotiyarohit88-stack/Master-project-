@@ -15,6 +15,8 @@ CREATE TABLE IF NOT EXISTS action_approval_requests (
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','expired','consumed')),
   approved_by UUID REFERENCES app_users(id) ON DELETE RESTRICT,
   approved_at TIMESTAMPTZ,
+  rejected_by UUID REFERENCES app_users(id) ON DELETE RESTRICT,
+  rejected_at TIMESTAMPTZ,
   expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '24 hours'),
   consumed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
