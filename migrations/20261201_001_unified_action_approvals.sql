@@ -47,7 +47,7 @@ BEGIN
     (tenant_id, owner_id, requested_by, task_id, action_type, cost_class, payload, payload_hash)
   VALUES (
     NEW.tenant_id, tenant_owner, NEW.owner_id::uuid, NEW.id, 'agent_task',
-    CASE WHEN NEW.task_type IN ('automation','media_generation','integration') THEN 'paid' ELSE 'free' END,
+    CASE WHEN NEW.task_type IN ('automation','media_generation','integration','research','video_generation','publishing','external_impact') THEN 'paid' ELSE 'free' END,
     jsonb_build_object('taskType', NEW.task_type, 'prompt', NEW.original_prompt, 'payload', NEW.payload),
     payload_digest
   );
@@ -69,7 +69,7 @@ UPDATE agent_tasks
 INSERT INTO action_approval_requests
   (tenant_id, owner_id, requested_by, task_id, action_type, cost_class, payload, payload_hash)
 SELECT task.tenant_id, tenant.owner_user_id, task.owner_id::uuid, task.id, 'agent_task',
-       CASE WHEN task.task_type IN ('automation','media_generation','integration') THEN 'paid' ELSE 'free' END,
+       CASE WHEN task.task_type IN ('automation','media_generation','integration','research','video_generation','publishing','external_impact') THEN 'paid' ELSE 'free' END,
        jsonb_build_object('taskType', task.task_type, 'prompt', task.original_prompt, 'payload', task.payload),
        encode(public.digest(convert_to(
          task.task_type || E'\\n' || task.original_prompt || E'\\n' || task.payload::text, 'UTF8'
