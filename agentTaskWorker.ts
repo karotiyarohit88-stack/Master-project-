@@ -97,7 +97,19 @@ export async function claimNextAgentTask(
             AND task.task_type = ANY($1::text[])
             AND task.available_at <= NOW()
             AND task.attempts < task.max_attempts
-            AND (task.requires_approval = FALSE OR (task.approved_by IS NOT NULL AND task.approved_at IS NOT NULL))
+            AND task.requires_approval = TRUE
+            AND EXISTS (
+              SELECT 1 FROM action_approval_requests approval
+               WHERE approval.task_id = task.id
+                 AND approval.tenant_id = task.tenant_id
+                 AND approval.owner_id = tenant.owner_user_id
+                 AND approval.status = 'approved'
+                 AND approval.expires_at > NOW()
+                 AND approval.consumed_at IS NULL
+                 AND approval.payload_hash = encode(digest(convert_to(
+                   task.task_type || E'\\n' || task.original_prompt || E'\\n' || task.payload::text, 'UTF8'
+                 ), 'sha256'), 'hex')
+            )
             AND (
               task.status IN ('queued', 'retry_wait')
               OR (task.status = 'running' AND task.lease_expires_at <= NOW())
@@ -125,6 +137,21 @@ export async function claimNextAgentTask(
         [tenantOwnerId]
       );
       if (!halt.rows[0] || halt.rows[0].halted !== false) continue;
+
+      // Consume the durable approval atomically before leasing; replay is impossible.
+      const approvalConsumed = await client.query(
+        `UPDATE action_approval_requests
+            SET status='consumed', consumed_at=NOW(), updated_at=NOW()
+          WHERE task_id=$1 AND tenant_id=$2 AND owner_id=$3
+            AND status='approved' AND expires_at>NOW() AND consumed_at IS NULL
+            AND payload_hash = encode(digest(convert_to(
+              (SELECT task_type || E'\\n' || original_prompt || E'\\n' || payload::text
+                 FROM agent_tasks WHERE id=$1 AND tenant_id=$2), 'UTF8'
+            ), 'sha256'), 'hex')
+          RETURNING approval_id`,
+        [candidate.id, candidate.tenant_id, tenantOwnerId]
+      );
+      if (!approvalConsumed.rows[0]) continue;
 
       const claimed = await client.query(
         `UPDATE agent_tasks task
