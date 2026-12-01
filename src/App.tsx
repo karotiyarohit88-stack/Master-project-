@@ -714,6 +714,29 @@ I am your central AI assistant and command center. You can manage engineering ta
 
       const data = await response.json();
 
+      // A transport success is not proof of approval or execution.
+      if (!response.ok || data?.status === 'not_applied' || data?.approved !== true) {
+        const notice = data?.message || data?.error || 'Approval was not recorded. No action was executed.';
+        setConversations(prev => prev.map(conv => conv.id === activeSessionId ? {
+          ...conv,
+          messages: conv.messages.map(msg => msg.id === messageId ? {
+            ...msg,
+            status: 'Failed',
+            isApproved: false,
+            executionHash: undefined,
+            verificationAudit: undefined,
+            error: notice,
+            content: `${msg.content}\n\n---\n\n**Not applied:** ${notice}`
+          } : msg)
+        } : conv));
+        setCurrentTaskStatus('Failed');
+        return;
+      }
+
+      const executionVerified = data.executed === true && data.verified === true;
+      const resultNotice = executionVerified
+        ? (data.agentResponse || 'Execution completed and verified.')
+        : 'Owner approval was recorded, but execution has not been verified and is not claimed.';
       setConversations(prev => prev.map(conv => {
         if (conv.id === activeSessionId) {
           return {
@@ -722,11 +745,11 @@ I am your central AI assistant and command center. You can manage engineering ta
               if (msg.id === messageId) {
                 return {
                   ...msg,
-                  status: 'Completed',
+                  status: executionVerified ? 'Completed' : 'Waiting for Approval',
                   isApproved: true,
                   executionHash: data.executionHash,
-                  verificationAudit: data.verificationAudit,
-                  content: `${msg.content}\n\n---\n\n${data.agentResponse}`
+                  verificationAudit: executionVerified ? data.verificationAudit : undefined,
+                  content: `${msg.content}\n\n---\n\n${resultNotice}`
                 };
               }
               return msg;
@@ -736,7 +759,7 @@ I am your central AI assistant and command center. You can manage engineering ta
         return conv;
       }));
 
-      setCurrentTaskStatus('Completed');
+      setCurrentTaskStatus(executionVerified ? 'Completed' : 'Waiting for Approval');
     } catch (e: any) {
       console.error('Failed to approve action:', e);
       setCurrentTaskStatus('Failed');

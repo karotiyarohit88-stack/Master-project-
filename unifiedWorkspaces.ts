@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Router, type Response } from 'express';
 import { getPostgresPool } from './database.ts';
 import type { TenantContext } from './auth.ts';
+import { queueOwnerAuditLog } from './server/ownerAudit.ts';
 
 type DbResult = { rows: any[]; rowCount?: number | null };
 type DbClient = { query: (sql: string, values?: unknown[]) => Promise<DbResult>; release: () => void };
@@ -120,6 +121,7 @@ export function createUnifiedWorkspaceRouter(options: {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)", [ctx.tenant.ownerId, ctx.tenant.tenantId]);
       const inserted = await client.query(
         `INSERT INTO agent_tasks
            (tenant_id, owner_id, idempotency_key, task_type, original_prompt, payload,
@@ -408,6 +410,7 @@ export function createUnifiedWorkspaceRouter(options: {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)", [ctx.tenant.ownerId, ctx.tenant.tenantId]);
       const approval = await client.query(
         `UPDATE action_approval_requests
             SET status='approved', approved_by=$3, approved_at=NOW(), updated_at=NOW()
@@ -440,6 +443,11 @@ export function createUnifiedWorkspaceRouter(options: {
         [taskId, ctx.tenant.tenantId, update.rows[0].owner_id, 'Publishing approval recorded; no external post has been sent.', JSON.stringify({ approvedBy: ctx.session.id, approvalId: approval.rows[0].approval_id })]
       );
       await client.query('COMMIT');
+      try { queueOwnerAuditLog({
+        category: 'approval', action: 'Publishing task approval recorded', status: 'success',
+        details: 'Tenant Owner approved a publishing task for queueing; no external post was sent.',
+        executionHash: approval.rows[0].approval_id
+      }); } catch { /* audit context is installed by the production API middleware */ }
       return res.json({ success: true, post: { id: taskId, status: 'queued' }, approvalId: approval.rows[0].approval_id, approvalRecorded: true, executed: false });
     } catch (failure) {
       try { await client.query('ROLLBACK'); } catch { /* ignore rollback failure */ }

@@ -186,6 +186,45 @@ async function runUnifiedPostgresE2E(pool: any) {
     assert.equal(me.status, 200);
     userId = (await me.json() as any).user.id;
 
+    const phase3ApprovalResponse = await fetch(base + '/api/approval-requests', {
+      method: 'POST', headers,
+      body: JSON.stringify({ actionType: 'code_proposal', costClass: 'spending', payload: { summary: 'RLS integration check' } })
+    });
+    assert.equal(phase3ApprovalResponse.status, 201);
+    const phase3Approval = (await phase3ApprovalResponse.json() as any).approval;
+    assert.equal(phase3Approval.cost_class, 'free', 'Server policy must ignore client-supplied costClass.');
+    const tenantRow = await pool.query('SELECT id FROM app_tenants WHERE owner_user_id = $1', [userId]);
+    const rlsClient = await pool.connect();
+    const rlsRole = 'phase3_rls_' + randomUUID().replace(/-/g, '');
+    try {
+      await rlsClient.query('BEGIN');
+      await rlsClient.query(`CREATE ROLE ${rlsRole} NOLOGIN`);
+      await rlsClient.query(`GRANT SELECT ON action_approval_requests TO ${rlsRole}`);
+      await rlsClient.query(`SET LOCAL ROLE ${rlsRole}`);
+      const hiddenWithoutContext = await rlsClient.query(
+        'SELECT approval_id FROM action_approval_requests WHERE approval_id = $1', [phase3Approval.approval_id]
+      );
+      assert.equal(hiddenWithoutContext.rows.length, 0, 'FORCE RLS must hide approvals without transaction-local identity.');
+      await rlsClient.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)",
+        ['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', tenantRow.rows[0].id]);
+      const hiddenWrongOwner = await rlsClient.query(
+        'SELECT approval_id FROM action_approval_requests WHERE approval_id = $1', [phase3Approval.approval_id]
+      );
+      assert.equal(hiddenWrongOwner.rows.length, 0, 'FORCE RLS must reject a mismatched Owner identity.');
+      await rlsClient.query("SELECT set_config('app.owner_id', $1, true)", [userId]);
+      const visibleForOwner = await rlsClient.query(
+        'SELECT approval_id FROM action_approval_requests WHERE approval_id = $1', [phase3Approval.approval_id]
+      );
+      assert.equal(visibleForOwner.rows.length, 1, 'The correct Owner/tenant context can access its own approval.');
+      await rlsClient.query('RESET ROLE');
+      await rlsClient.query(`DROP OWNED BY ${rlsRole}`);
+      await rlsClient.query(`DROP ROLE ${rlsRole}`);
+      await rlsClient.query('COMMIT');
+    } catch (error) {
+      try { await rlsClient.query('ROLLBACK'); } catch {}
+      throw error;
+    } finally { rlsClient.release(); }
+
     const aakshTaskResponse = await fetch(base + '/api/aaksh/work/tasks', {
       method: 'POST', headers,
       body: JSON.stringify({ platform: 'website', category: 'seo', title: 'PostgreSQL E2E task', description: 'Must use the Master tenant queue.' })
@@ -217,7 +256,7 @@ async function runUnifiedPostgresE2E(pool: any) {
     assert.equal(publishingApproval.status, 200);
     const publishApprovalRequest = await fetch(base + '/api/approval-requests', {
       method: 'POST', headers,
-      body: JSON.stringify({ actionType: 'publishing', costClass: 'paid', payload: { postId: publishingDraft.id } })
+      body: JSON.stringify({ actionType: 'publishing', costClass: 'paid', payload: { postId: publishingDraft.id, provider: 'youtube' } })
     });
     assert.equal(publishApprovalRequest.status, 201);
     const publishApproval = (await publishApprovalRequest.json() as any).approval;
@@ -227,7 +266,7 @@ async function runUnifiedPostgresE2E(pool: any) {
     assert.equal(publishDecision.status, 200);
     const publish = await fetch(base + '/api/publishing/publish', {
       method: 'POST', headers,
-      body: JSON.stringify({ postId: publishingDraft.id, payload: { postId: publishingDraft.id }, approvalId: publishApproval.approval_id })
+      body: JSON.stringify({ postId: publishingDraft.id, payload: { postId: publishingDraft.id, provider: 'youtube' }, approvalId: publishApproval.approval_id })
     });
     assert.equal(publish.status, 200);
     assert.equal((await publish.json() as any).post.status, 'published');

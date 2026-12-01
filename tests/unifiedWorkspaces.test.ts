@@ -34,6 +34,17 @@ class WorkspaceDb {
       query: async (sql: string, values: unknown[] = []) => {
         this.queries.push({ sql: sql.replace(/\\s+/g, ' ').trim(), values });
         if (/^(BEGIN|COMMIT|ROLLBACK)$/i.test(sql.trim())) return { rows: [] };
+        if (/INSERT INTO action_approval_requests/.test(sql)) {
+          const approval = {
+            approval_id: '66666666-6666-4666-8666-666666666666',
+            tenant_id: values[0], owner_id: values[1], requested_by: values[2],
+            action_type: values[3], cost_class: values[4], payload: JSON.parse(String(values[5])),
+            payload_hash: values[6], status: 'pending',
+            expires_at: new Date(Date.now() + 86400000).toISOString()
+          };
+          this.approvals.push(approval);
+          return { rows: [approval] };
+        }
         if (/UPDATE action_approval_requests/.test(sql)) {
           if (/status='consumed'/.test(sql)) {
             const approval = this.approvals.find(x => x.approval_id === values[0] && x.tenant_id === values[1] && x.owner_id === values[2] && x.status === 'approved' && x.payload_hash === values[3]);
@@ -180,7 +191,7 @@ test('tenant Owner approval and provider confirmation complete the shared publis
   assert.equal(db.task.status, 'queued');
   const request = await fetch(url + '/api/approval-requests', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ actionType: 'publishing', costClass: 'paid', payload: { postId: TASK_ID } })
+    body: JSON.stringify({ actionType: 'publishing', costClass: 'paid', payload: { postId: TASK_ID, provider: 'youtube' } })
   });
   assert.equal(request.status, 201);
   const requested = await request.json() as any;
@@ -188,7 +199,7 @@ test('tenant Owner approval and provider confirmation complete the shared publis
   assert.equal(ownerDecision.status, 200);
   const publish = await fetch(url + '/api/publishing/publish', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ postId: TASK_ID, payload: { postId: TASK_ID }, approvalId: requested.approval.approval_id })
+    body: JSON.stringify({ postId: TASK_ID, payload: { postId: TASK_ID, provider: 'youtube' }, approvalId: requested.approval.approval_id })
   });
   assert.equal(publish.status, 200);
   const body = await publish.json() as any;

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Activity, BarChart3, Bot, Camera, Clapperboard, Heart, Home, Link2, MessageCircle, Mic, Send, Settings, Sparkles, Video } from 'lucide-react';
 import type { AppView, ServerHealth } from '../types';
 import { SocialExtensionsPanel } from './SocialExtensionsPanel';
+import { OwnerApprovalPanel } from './OwnerApprovalPanel';
 
 type FeedPost = { id: string; userId: string; text: string; likes: number; commentsCount: number; likedByMe: boolean; createdAt: string };
 type FeedComment = { id: string; userId: string; text: string; createdAt: string };
@@ -105,6 +106,7 @@ export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; 
         </section>
       </aside>
       <section className="min-w-0 space-y-4">
+        <OwnerApprovalPanel />
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><p className="text-xs font-semibold uppercase tracking-wider text-blue-700">AAKSH Social</p><h2 className="text-2xl font-bold text-slate-900">Your world, together.</h2><p className="mt-1 text-sm text-slate-500">Share updates with people in your workspace.</p></div>

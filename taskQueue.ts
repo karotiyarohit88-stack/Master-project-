@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { getPostgresPool } from './database.ts';
+import { queueOwnerAuditLog } from './server/ownerAudit.ts';
 import type { TenantContext } from './auth.ts';
 
 type DbResult = { rows: any[]; rowCount?: number | null };
@@ -32,6 +33,15 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null;
 }
 
+function containsSensitiveKey(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(containsSensitiveKey);
+  if (!value || typeof value !== 'object') return false;
+  return Object.entries(value as Record<string, unknown>).some(([key, child]) =>
+    /^(authorization|api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|secrets|cookie|credential|private[_-]?key)$/i.test(key) ||
+    containsSensitiveKey(child)
+  );
+}
+
 function safeTask(row: Record<string, unknown>, context?: { session: TaskSession; tenant: TenantContext }) {
   const { last_error, owner_id, ...task } = row;
   return {
@@ -56,7 +66,7 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
     if (!TASK_TYPES.has(taskType)) return jsonError(res, 400, 'Unsupported task type.');
     if (taskType === 'research' && context.tenant.role !== 'owner') return jsonError(res, 403, 'Only the tenant Owner can queue research that uses encrypted provider secrets.');
     if (!prompt || prompt.length > MAX_PROMPT_LENGTH) return jsonError(res, 400, 'Prompt must contain between 1 and 12000 characters.');
-    if (!isPlainObject(payload) || Buffer.byteLength(JSON.stringify(payload), 'utf8') > MAX_PAYLOAD_BYTES) {
+    if (!isPlainObject(payload) || containsSensitiveKey(payload) || Buffer.byteLength(JSON.stringify(payload), 'utf8') > MAX_PAYLOAD_BYTES) {
       return jsonError(res, 400, 'Task payload must be a JSON object no larger than 16 KB.');
     }
     if ((taskType === 'read_only' && (payload.action !== 'read_project_status' || Object.keys(payload).some(key => key !== 'action'))) ||
@@ -71,6 +81,7 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)", [context.tenant.ownerId, context.tenant.tenantId]);
       const inserted = await client.query(
         `INSERT INTO agent_tasks
            (tenant_id, owner_id, idempotency_key, task_type, original_prompt, payload,
@@ -201,6 +212,7 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)", [context.tenant.ownerId, context.tenant.tenantId]);
       const approval = await client.query(
         `UPDATE action_approval_requests
             SET status='approved', approved_by=$3, approved_at=NOW(), updated_at=NOW()
@@ -234,6 +246,11 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
           JSON.stringify({ approvedBy: context.session.id, approvalId: approval.rows[0].approval_id })]
       );
       await client.query('COMMIT');
+      try { queueOwnerAuditLog({
+        category: 'approval', action: 'Task approval recorded', status: 'success',
+        details: 'Tenant Owner approved a durable task; execution has not started.',
+        executionHash: approval.rows[0].approval_id, ip: req.ip
+      }); } catch { /* audit context is installed by the production API middleware */ }
       return res.json({ taskId: req.params.taskId, approvalId: approval.rows[0].approval_id, status: 'queued', executionStarted: false });
     } catch (error) {
       try { await client.query('ROLLBACK'); } catch { /* ignore rollback failure */ }
@@ -256,6 +273,7 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)", [context.tenant.ownerId, context.tenant.tenantId]);
       const approval = await client.query(
         `UPDATE action_approval_requests
             SET status='rejected', rejected_by=$3, rejected_at=NOW(), updated_at=NOW()
@@ -289,6 +307,11 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
           JSON.stringify({ rejectedBy: context.session.id, approvalId: approval.rows[0].approval_id })]
       );
       await client.query('COMMIT');
+      try { queueOwnerAuditLog({
+        category: 'approval', action: 'Task approval rejected', status: 'warning',
+        details: 'Tenant Owner rejected a durable task before execution.',
+        executionHash: approval.rows[0].approval_id, ip: req.ip
+      }); } catch { /* audit context is installed by the production API middleware */ }
       return res.json({ taskId: req.params.taskId, approvalId: approval.rows[0].approval_id, status: 'rejected', executionStarted: false });
     } catch (error) {
       try { await client.query('ROLLBACK'); } catch { /* ignore rollback failure */ }
@@ -309,6 +332,7 @@ export function createAgentTaskRouter(options: { pool?: DbPool | null } = {}) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)", [context.tenant.ownerId, context.tenant.tenantId]);
       const result = await client.query(
         `UPDATE agent_tasks
             SET status = 'cancelled', updated_at = NOW(), completed_at = NOW(), lease_owner = NULL, lease_expires_at = NULL
