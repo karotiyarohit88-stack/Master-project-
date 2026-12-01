@@ -440,7 +440,7 @@ export function createUnifiedWorkspaceRouter(options: {
         [taskId, ctx.tenant.tenantId, update.rows[0].owner_id, 'Publishing approval recorded; no external post has been sent.', JSON.stringify({ approvedBy: ctx.session.id, approvalId: approval.rows[0].approval_id })]
       );
       await client.query('COMMIT');
-      return res.json({ success: true, post: { id: taskId, status: 'approved' }, approvalId: approval.rows[0].approval_id, approvalRecorded: true, executed: false });
+      return res.json({ success: true, post: { id: taskId, status: 'queued' }, approvalId: approval.rows[0].approval_id, approvalRecorded: true, executed: false });
     } catch (failure) {
       try { await client.query('ROLLBACK'); } catch { /* ignore rollback failure */ }
       const code = (failure as { code?: string })?.code;
