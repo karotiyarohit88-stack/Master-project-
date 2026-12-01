@@ -108,6 +108,10 @@ test('only authenticated Tenant Owner can approve and approval does not claim ex
     const response = await fetch(url + '/api/tasks/' + TASK_ID + '/approve', { method: 'POST' });
     assert.equal(response.status, 403);
   });
+  await withServer('admin', async url => {
+    const response = await fetch(url + '/api/tasks/' + TASK_ID + '/approve', { method: 'POST' });
+    assert.equal(response.status, 403);
+  });
   await withServer('owner', async (url, db) => {
     const response = await fetch(url + '/api/tasks/' + TASK_ID + '/approve', { method: 'POST' });
     assert.equal(response.status, 200);
