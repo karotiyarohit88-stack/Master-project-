@@ -10,6 +10,7 @@ import { GoogleGenAI, FunctionCallingConfigMode } from '@google/genai';
 import { applyApprovedSocialCoreMigration, applyApprovedSocialExtensionsMigration, applyPendingPostgresMigrations, checkPostgresConnection, ensureCoreAuthSchema, getPostgresMigrationStatus } from './database.ts';
 import { createAuthGuards, createAuthRouter, createCsrfMutationGuard } from './auth.ts';
 import { createAgentTaskRouter } from './taskQueue.ts';
+import { createApprovalGatewayRouter, createApprovalExecutionGuard } from './server/approvalGateway.ts';
 import { createSchedulesRouter } from './server/schedules.ts';
 import { createUnifiedWorkspaceRouter } from './unifiedWorkspaces.ts';
 import { createSecretsRouter, resolveActiveSecretsForOwner, revokeSecretsForOwner, saveSecretForOwner } from './secrets.ts';
@@ -155,6 +156,9 @@ app.use('/api', (req, res, next) => {
 // Emergency Halt must gate task mutations before the durable task router is mounted.
 // Read-only task history remains available; every task mutation fails closed while halted.
 app.use('/api', createOwnerEmergencyHaltMiddleware());
+// Unified approval API and execution gate. Approval storage failures block execution.
+app.use('/api', createApprovalGatewayRouter());
+app.use('/api', createApprovalExecutionGuard());
 app.use('/api/tasks', createAgentTaskRouter());
 app.use('/api/schedules', createSchedulesRouter());
 
