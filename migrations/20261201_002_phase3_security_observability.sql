@@ -19,13 +19,14 @@ CREATE INDEX IF NOT EXISTS security_rate_limit_expiry_idx
   ON security_rate_limit_buckets (expires_at);
 
 -- Reclassify durable task approvals from a server-owned task-type allowlist.
--- Unknown historical task types are rejected rather than silently treated as free.
+-- Unknown historical task types are expired/blocked rather than silently treated as free.
 CREATE OR REPLACE FUNCTION create_agent_task_approval_request()
 RETURNS TRIGGER LANGUAGE plpgsql AS $phase3$
-DECLARE tenant_owner UUID;
-DECLARE payload_digest CHAR(64);
-DECLARE provider_match TEXT[];
-DECLARE provider_name TEXT;
+DECLARE
+  tenant_owner UUID;
+  payload_digest CHAR(64);
+  provider_match TEXT[];
+  provider_name TEXT;
 BEGIN
   IF NEW.task_type NOT IN ('read_only','user_request','code_change','automation','media_generation','integration','research') THEN
     RAISE EXCEPTION 'Unclassified task type cannot enter the approval queue';
@@ -71,9 +72,9 @@ $phase3$;
 UPDATE action_approval_requests approval
    SET cost_class = CASE WHEN task.task_type = 'read_only' THEN 'free' ELSE 'paid' END,
        status = CASE WHEN task.task_type IN ('read_only','user_request','code_change','automation','media_generation','integration','research')
-                     THEN approval.status ELSE 'rejected' END,
-       rejected_at = CASE WHEN task.task_type IN ('read_only','user_request','code_change','automation','media_generation','integration','research')
-                          THEN approval.rejected_at ELSE COALESCE(approval.rejected_at, NOW()) END,
+                     THEN approval.status ELSE 'expired' END,
+       expires_at = CASE WHEN task.task_type IN ('read_only','user_request','code_change','automation','media_generation','integration','research')
+                         THEN approval.expires_at ELSE LEAST(approval.expires_at, NOW()) END,
        payload = jsonb_build_object('taskType', task.task_type,
          'promptHash', encode(public.digest(convert_to(task.original_prompt, 'UTF8'), 'sha256'), 'hex')),
        updated_at = NOW()
