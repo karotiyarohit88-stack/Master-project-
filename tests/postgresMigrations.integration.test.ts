@@ -186,6 +186,44 @@ async function runUnifiedPostgresE2E(pool: any) {
     assert.equal(me.status, 200);
     userId = (await me.json() as any).user.id;
 
+    const phase3ApprovalResponse = await fetch(base + '/api/approval-requests', {
+      method: 'POST', headers,
+      body: JSON.stringify({ actionType: 'code_proposal', costClass: 'spending', payload: { summary: 'RLS integration check' } })
+    });
+    assert.equal(phase3ApprovalResponse.status, 201);
+    const phase3Approval = (await phase3ApprovalResponse.json() as any).approval;
+    assert.equal(phase3Approval.cost_class, 'free', 'Server policy must ignore client-supplied costClass.');
+    const tenantRow = await pool.query('SELECT id FROM app_tenants WHERE owner_user_id = $1', [userId]);
+    const rlsClient = await pool.connect();
+    try {
+      await rlsClient.query('BEGIN');
+      await rlsClient.query('DROP ROLE IF EXISTS phase3_rls_test');
+      await rlsClient.query('CREATE ROLE phase3_rls_test NOLOGIN');
+      await rlsClient.query('GRANT SELECT ON action_approval_requests TO phase3_rls_test');
+      await rlsClient.query('SET LOCAL ROLE phase3_rls_test');
+      const hiddenWithoutContext = await rlsClient.query(
+        'SELECT approval_id FROM action_approval_requests WHERE approval_id = $1', [phase3Approval.approval_id]
+      );
+      assert.equal(hiddenWithoutContext.rows.length, 0, 'FORCE RLS must hide approvals without transaction-local identity.');
+      await rlsClient.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)",
+        ['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', tenantRow.rows[0].id]);
+      const hiddenWrongOwner = await rlsClient.query(
+        'SELECT approval_id FROM action_approval_requests WHERE approval_id = $1', [phase3Approval.approval_id]
+      );
+      assert.equal(hiddenWrongOwner.rows.length, 0, 'FORCE RLS must reject a mismatched Owner identity.');
+      await rlsClient.query("SELECT set_config('app.owner_id', $1, true)", [userId]);
+      const visibleForOwner = await rlsClient.query(
+        'SELECT approval_id FROM action_approval_requests WHERE approval_id = $1', [phase3Approval.approval_id]
+      );
+      assert.equal(visibleForOwner.rows.length, 1, 'The correct Owner/tenant context can access its own approval.');
+      await rlsClient.query('RESET ROLE');
+      await rlsClient.query('DROP ROLE phase3_rls_test');
+      await rlsClient.query('COMMIT');
+    } catch (error) {
+      try { await rlsClient.query('ROLLBACK'); } catch {}
+      throw error;
+    } finally { rlsClient.release(); }
+
     const aakshTaskResponse = await fetch(base + '/api/aaksh/work/tasks', {
       method: 'POST', headers,
       body: JSON.stringify({ platform: 'website', category: 'seo', title: 'PostgreSQL E2E task', description: 'Must use the Master tenant queue.' })
