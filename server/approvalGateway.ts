@@ -161,7 +161,9 @@ export function createApprovalGatewayRouter(options: { pool?: DbPool | null } = 
       const list = await client.query(
         `SELECT approval_id, requested_by, task_id, action_type, cost_class, status, approved_by,
                 approved_at, rejected_by, rejected_at, expires_at, consumed_at, created_at,
-                LEFT(COALESCE(payload->>'summary',''), 240) AS summary
+                LEFT(COALESCE(payload->>'summary',''), 240) AS summary,
+                COALESCE(payload->>'provider', payload->>'providerName', payload->>'modelProvider') AS provider,
+                NULLIF(payload->>'estimatedCostInr','') AS estimated_cost_inr
            FROM action_approval_requests WHERE tenant_id=$1 AND owner_id=$2
           ORDER BY created_at DESC LIMIT 100`,
         [ctx.tenant.tenantId, ctx.tenant.ownerId]
