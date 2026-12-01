@@ -3,21 +3,6 @@
 
 BEGIN;
 
-ALTER TABLE action_approval_requests ENABLE ROW LEVEL SECURITY;
-ALTER TABLE action_approval_requests FORCE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS action_approval_requests_owner_tenant_isolation ON action_approval_requests;
-CREATE POLICY action_approval_requests_owner_tenant_isolation
-  ON action_approval_requests
-  USING (
-    owner_id = NULLIF(current_setting('app.owner_id', true), '')::uuid
-    AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
-  )
-  WITH CHECK (
-    owner_id = NULLIF(current_setting('app.owner_id', true), '')::uuid
-    AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
-  );
-
 CREATE INDEX IF NOT EXISTS action_approval_owner_history_idx
   ON action_approval_requests (owner_id, tenant_id, created_at DESC);
 
@@ -77,6 +62,21 @@ UPDATE action_approval_requests approval
   FROM agent_tasks task
  WHERE approval.task_id = task.id
    AND approval.action_type = 'agent_task';
+
+ALTER TABLE action_approval_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE action_approval_requests FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS action_approval_requests_owner_tenant_isolation ON action_approval_requests;
+CREATE POLICY action_approval_requests_owner_tenant_isolation
+  ON action_approval_requests
+  USING (
+    owner_id = NULLIF(current_setting('app.owner_id', true), '')::uuid
+    AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+  )
+  WITH CHECK (
+    owner_id = NULLIF(current_setting('app.owner_id', true), '')::uuid
+    AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+  );
 
 COMMENT ON TABLE action_approval_requests IS
   'Unified approval requests. FORCE RLS requires transaction-local app.owner_id and app.tenant_id for every access.';
