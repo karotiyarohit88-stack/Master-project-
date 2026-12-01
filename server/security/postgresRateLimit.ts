@@ -31,7 +31,7 @@ function policyFor(path: string, method: string): RatePolicy | null {
   if (/^\/approval-requests(?:\/[^/]+\/(?:approve|reject))?$/.test(path)) {
     return { windowMs: 60_000, maxRequests: 12, scope: 'approval-write' };
   }
-  if (/^\/(video|research|publishing|github\/commit|autopilot\/trigger|automation\/trigger)(\/|$)/.test(path)) {
+  if (/^\/(video|research|publishing|accounting|sheets\/sync|worker-agents\/delegate|github\/commit|autopilot\/trigger|automation\/trigger)(\/|$)/.test(path)) {
     return { windowMs: 60_000, maxRequests: 8, scope: 'consequential-action' };
   }
   return null;
