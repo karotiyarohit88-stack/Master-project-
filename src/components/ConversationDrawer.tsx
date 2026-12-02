@@ -14,6 +14,7 @@ import {
   GitBranch
 } from 'lucide-react';
 import { ConversationSession, AppView } from '../types';
+import { PageState } from './PageState';
 
 interface ConversationDrawerProps {
   isOpen: boolean;
@@ -56,12 +57,12 @@ export const ConversationDrawer: React.FC<ConversationDrawerProps> = ({
         {/* Header */}
         <div className="p-3.5 sm:p-4 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-white border border-emerald-200 p-0.5 flex items-center justify-center shadow-xs flex-shrink-0 overflow-hidden">
+            <div className="w-8 h-8 rounded-xl bg-white border border-blue-200 p-0.5 flex items-center justify-center shadow-xs flex-shrink-0 overflow-hidden">
               <img src="/assets/aistudio/1791973196299_d0ac9fe0.png" alt="Master Project AI Agent Logo" className="w-full h-full object-contain rounded-lg" />
             </div>
             <div className="min-w-0">
               <h2 className="font-bold text-sm text-slate-900 truncate">Conversations</h2>
-              <p className="text-[10px] text-emerald-800 font-mono font-medium truncate">Master Project AI Agent</p>
+              <p className="text-[10px] text-blue-800 font-mono font-medium truncate">Master Project AI Agent</p>
             </div>
           </div>
           <button
@@ -82,7 +83,7 @@ export const ConversationDrawer: React.FC<ConversationDrawerProps> = ({
               onNewChat();
               onClose();
             }}
-            className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-medium text-xs md:text-sm shadow-xs transition-all cursor-pointer min-h-[42px]"
+            className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-medium text-xs md:text-sm shadow-xs transition-all cursor-pointer min-h-[42px]"
           >
             <Plus className="w-4 h-4 flex-shrink-0" />
             <span>New Chat</span>
@@ -93,7 +94,7 @@ export const ConversationDrawer: React.FC<ConversationDrawerProps> = ({
         <div className="p-2.5 sm:p-3 border-b border-slate-100 bg-slate-50/60 flex-shrink-0">
           <div className="flex items-center justify-between mb-1.5">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
               <span>GitHub Code Explorer</span>
             </div>
             <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-slate-200 text-slate-700">
@@ -104,7 +105,7 @@ export const ConversationDrawer: React.FC<ConversationDrawerProps> = ({
           <div className="p-2 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-1.5">
             <div className="flex items-center justify-between text-[11px] font-mono text-slate-600">
               <span className="truncate max-w-[170px] font-semibold text-slate-800">karotiyarohit88/...</span>
-              <span className="text-[10px] bg-emerald-50 text-emerald-800 px-1.5 py-0.2 rounded border border-emerald-200">main</span>
+              <span className="text-[10px] bg-blue-50 text-blue-800 px-1.5 py-0.2 rounded border border-blue-200">main</span>
             </div>
             <p className="text-[10px] text-slate-500 leading-tight">
               Read-only code viewer, full-text repo search & verified change staging.
@@ -119,7 +120,7 @@ export const ConversationDrawer: React.FC<ConversationDrawerProps> = ({
                 className="w-full py-1.5 px-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <span>Open Code Explorer</span>
-                <span className="text-emerald-400">➔</span>
+                <span className="text-blue-400">➔</span>
               </button>
             )}
           </div>
@@ -140,11 +141,11 @@ export const ConversationDrawer: React.FC<ConversationDrawerProps> = ({
                 }}
                 className={`p-2 rounded-xl flex items-center gap-1.5 text-left transition-colors cursor-pointer ${
                   activeView === 'home'
-                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-200 font-bold'
+                    ? 'bg-blue-50 text-blue-900 border border-blue-200 font-bold'
                     : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/60'
                 }`}
               >
-                <Home className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                <Home className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
                 <span className="truncate">Home</span>
               </button>
 
@@ -156,11 +157,11 @@ export const ConversationDrawer: React.FC<ConversationDrawerProps> = ({
                 }}
                 className={`p-2 rounded-xl flex items-center gap-1.5 text-left transition-colors cursor-pointer ${
                   activeView === 'chat'
-                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-200 font-bold'
+                    ? 'bg-blue-50 text-blue-900 border border-blue-200 font-bold'
                     : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/60'
                 }`}
               >
-                <Bot className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                <Bot className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
                 <span className="truncate">AI Chat</span>
               </button>
 
@@ -172,11 +173,11 @@ export const ConversationDrawer: React.FC<ConversationDrawerProps> = ({
                 }}
                 className={`p-2 rounded-xl flex items-center gap-1.5 text-left transition-colors cursor-pointer ${
                   activeView === 'autopilot'
-                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-200 font-bold'
+                    ? 'bg-blue-50 text-blue-900 border border-blue-200 font-bold'
                     : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/60'
                 }`}
               >
-                <Compass className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                <Compass className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
                 <span className="truncate">Auto Pilot</span>
               </button>
 
@@ -188,11 +189,11 @@ export const ConversationDrawer: React.FC<ConversationDrawerProps> = ({
                 }}
                 className={`p-2 rounded-xl flex items-center gap-1.5 text-left transition-colors cursor-pointer ${
                   activeView === 'logs'
-                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-200 font-bold'
+                    ? 'bg-blue-50 text-blue-900 border border-blue-200 font-bold'
                     : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/60'
                 }`}
               >
-                <Terminal className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                <Terminal className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
                 <span className="truncate">Audit Logs</span>
               </button>
 
@@ -204,11 +205,11 @@ export const ConversationDrawer: React.FC<ConversationDrawerProps> = ({
                 }}
                 className={`p-2 rounded-xl flex items-center gap-1.5 text-left transition-colors cursor-pointer ${
                   activeView === 'connections'
-                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-200 font-bold'
+                    ? 'bg-blue-50 text-blue-900 border border-blue-200 font-bold'
                     : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/60'
                 }`}
               >
-                <Cpu className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                <Cpu className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
                 <span className="truncate">Connections</span>
               </button>
             </div>
@@ -216,12 +217,9 @@ export const ConversationDrawer: React.FC<ConversationDrawerProps> = ({
         )}
 
         {/* Conversations List */}
-        <div className="flex-1 overflow-y-auto p-2.5 sm:p-3 space-y-1.5 scrollbar-thin scrollbar-thumb-emerald-100 min-h-0">
+        <div className="flex-1 overflow-y-auto p-2.5 sm:p-3 space-y-1.5 scrollbar-thin scrollbar-thumb-blue-100 min-h-0">
           {conversations.length === 0 ? (
-            <div className="text-center py-10 text-slate-400 text-xs">
-              <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-30 text-emerald-600" />
-              No conversations yet. Start a new chat!
-            </div>
+            <PageState state="empty" title="No conversations yet" detail="Start a new chat and it will appear here." className="my-6" />
           ) : (
             conversations.map((conv) => {
               const isActive = conv.id === activeId;
@@ -233,7 +231,7 @@ export const ConversationDrawer: React.FC<ConversationDrawerProps> = ({
                   key={conv.id}
                   className={`group relative flex items-center justify-between p-2.5 rounded-xl border transition-all ${
                     isActive
-                      ? 'bg-emerald-50/90 border-emerald-300 text-emerald-950 font-medium shadow-2xs'
+                      ? 'bg-blue-50/90 border-blue-300 text-blue-950 font-medium shadow-2xs'
                       : 'bg-white border-slate-200/70 text-slate-700 hover:bg-slate-50 hover:border-slate-300'
                   }`}
                 >
@@ -245,7 +243,7 @@ export const ConversationDrawer: React.FC<ConversationDrawerProps> = ({
                     }}
                     className="flex-1 text-left min-w-0 pr-2 flex items-center gap-2 cursor-pointer"
                   >
-                    <MessageSquare className={`w-3.5 h-3.5 flex-shrink-0 ${isActive ? 'text-emerald-600' : 'text-slate-400'}`} />
+                    <MessageSquare className={`w-3.5 h-3.5 flex-shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium truncate">{conv.title}</p>
                       <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mt-0.5 font-mono">
@@ -276,8 +274,8 @@ export const ConversationDrawer: React.FC<ConversationDrawerProps> = ({
 
         {/* Footer info */}
         <div className="p-3 border-t border-slate-100 bg-slate-50 text-[10px] text-slate-500 flex items-center justify-between flex-shrink-0">
-          <span className="flex items-center gap-1 text-emerald-800 font-medium truncate">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+          <span className="flex items-center gap-1 text-blue-800 font-medium truncate">
+            <ShieldCheck className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
             <span className="truncate">Master Project v1.0</span>
           </span>
           <span className="font-mono text-slate-400 flex-shrink-0 ml-1">Mobile Ready</span>
