@@ -67,13 +67,12 @@ test('Owner-only modules and secret vault are not exposed in Member dashboard na
   const app = source('src/App.tsx');
   const header = source('src/components/Header.tsx');
   const home = source('src/components/HomeDashboard.tsx');
-  const settings = source('src/components/SettingsModal.tsx');
   const social = source('src/components/SocialDashboard.tsx');
   assert.match(app, /sessionRole !== 'owner' && isOwnerOnlyView\(activeView\)/);
   assert.match(header, /userRole === 'owner' \? navTabs/);
   assert.match(home, /\{isOwner && <SecretManagerPanel \/>\}/);
   assert.match(home, /\{isOwner && \(/);
-  assert.match(settings, /onOpenConnections=\{sessionRole === 'owner' \?/);
+  assert.match(app, /onOpenConnections=\{sessionRole === 'owner' \?/);
   assert.match(social, /userRole === 'owner' && <button onClick=\{\(\) => onSelectView\('monitor'\)\}/);
 });
 
