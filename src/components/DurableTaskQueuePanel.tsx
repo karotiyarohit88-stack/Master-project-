@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getCsrfHeaders } from '../utils/csrf';
+import { PageState } from './PageState';
 import { Activity, CheckCircle2, Clock3, Loader2, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
 
 type QueueTask = {
@@ -169,8 +170,8 @@ export const DurableTaskQueuePanel: React.FC<{ refreshToken?: number }> = ({ ref
         </div>
       </div>
 
-      {error && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{error}</div>}
-      {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">{notice}</div>}
+      {error && <PageState state="error" title="Task update unavailable" detail="We could not complete that request. Please refresh and try again." />}
+      {notice && <PageState state="success" title="Update received" detail={notice} />}
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
