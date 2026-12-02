@@ -37,12 +37,14 @@ import { AllConnectionsStatus } from '../types';
 import { getCsrfHeaders } from '../utils/csrf';
 import { SystemCapabilityRegistry, CapabilityStatus } from '../config/capabilityRegistry';
 import { PublicSharePanel } from './PublicSharePanel';
+import { PageState } from './PageState';
 
 export const ConnectionsCenter: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'connections' | 'google_workspace' | 'capabilities'>('google_workspace');
   const [connections, setConnections] = useState<AllConnectionsStatus | null>(null);
   const [registry, setRegistry] = useState<SystemCapabilityRegistry | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState('');
   const [testingProvider, setTestingProvider] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<{ provider: string; success: boolean; message: string } | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
@@ -101,6 +103,7 @@ export const ConnectionsCenter: React.FC = () => {
   // Fetch status on mount
   const fetchData = async () => {
     setIsLoading(true);
+    setLoadError('');
     try {
       const [connRes, regRes] = await Promise.all([
         fetch('/api/connections'),
@@ -126,8 +129,8 @@ export const ConnectionsCenter: React.FC = () => {
         const regData: SystemCapabilityRegistry = await regRes.json();
         setRegistry(regData);
       }
-    } catch (e) {
-      console.warn('Failed to load connections or registry data:', e);
+    } catch {
+      setLoadError('Connection settings are temporarily unavailable. Please refresh.');
     } finally {
       setIsLoading(false);
     }
@@ -247,6 +250,8 @@ export const ConnectionsCenter: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col h-full max-w-5xl w-full mx-auto p-2.5 sm:p-4 overflow-y-auto min-w-0">
       <PublicSharePanel />
+      {isLoading && <PageState state="loading" title="Loading connection settings" />}
+      {loadError && <PageState state="error" title="Connections unavailable" detail={loadError} actionLabel="Refresh" onAction={() => void fetchData()} />}
       {/* Top Banner */}
       <div className="bg-white border border-emerald-100 rounded-2xl p-4 sm:p-5 shadow-2xs mb-4 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
