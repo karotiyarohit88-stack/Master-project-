@@ -142,7 +142,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-600 mt-0.5 font-medium">
-                Techar Aaksh Personal AI Programming & App-Building Command Center • Mobile Design guidance
+                Techar Aaksh Personal AI Programming & App-Building Command Center • Mobile Ready
               </p>
             </div>
           </div>
@@ -512,7 +512,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                     : 'bg-slate-100 text-slate-600 border-slate-200'
                 }`}>
-                  {elevenlabsConfigured ? 'Setup Required' : 'Setup Required'}
+                  {elevenlabsConfigured ? 'Configured · not verified' : 'Setup Required'}
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
