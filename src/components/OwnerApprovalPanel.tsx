@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Clock3, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
 import { getCsrfHeaders } from '../utils/csrf';
+import { PageState } from './PageState';
 
 type Approval = {
   approval_id: string;
@@ -142,9 +143,9 @@ export const OwnerApprovalPanel: React.FC = () => {
       </form>
 
       <p className="text-xs text-slate-500 mb-3">Paid / spending requests ke liye provider aur ₹ estimate zaroori hai. Server cost class khud decide karta hai; client cost label trusted nahi hota. Approval se execution automatic nahi hota; executor result alag verify hoga. {canDecide ? 'Aap Tenant Owner ke roop mein approve/reject kar sakte hain.' : 'Aap request bana sakte hain; approve/reject sirf Tenant Owner kar sakta hai.'}</p>
-      {error && <p role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2 mb-3">{error}</p>}
-      {loading && approvals.length === 0 ? <p className="text-xs text-slate-500">Loading approval status…</p> :
-        approvals.length === 0 ? <p className="text-xs text-slate-500">Abhi koi approval request nahi hai.</p> :
+      {error && <PageState state="error" title="Approval update unavailable" detail={error} className="mb-3" actionLabel="Try again" onAction={() => void load()} />}
+      {loading && approvals.length === 0 ? <PageState state="loading" title="Loading approvals" detail="Checking your pending requests." /> :
+        approvals.length === 0 ? <PageState state="empty" title="No approval requests" detail="New requests will appear here." /> :
         <div className="space-y-2">
           {approvals.slice(0, 8).map(item => (
             <div key={item.approval_id} className="rounded-xl border border-slate-200 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">

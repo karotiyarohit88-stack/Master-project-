@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CalendarClock, Plus, Pause, Play, Trash2, RefreshCw } from 'lucide-react';
 import { getCsrfHeaders } from '../utils/csrf';
+import { PageState } from './PageState';
 
 type Schedule = { id: string; title: string; original_prompt: string; recurrence_type: 'daily' | 'interval'; timezone: string; daily_time: string | null; interval_minutes: number | null; next_run_at: string; enabled: boolean; last_run_at: string | null; last_task_id: string | null };
 type Language = 'hi' | 'hinglish' | 'en';
@@ -16,6 +17,7 @@ export const ScheduleManager: React.FC = () => {
   });
   const copy = COPY[language];
   const [items, setItems] = useState<Schedule[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [title, setTitle] = useState('');
   const [prompt, setPrompt] = useState('Read the current project status and save the result.');
   const [recurrenceType, setRecurrenceType] = useState<'daily' | 'interval'>('daily');
@@ -26,8 +28,9 @@ export const ScheduleManager: React.FC = () => {
   const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
-    try { const response = await fetch('/api/schedules'); const data = await response.json(); if (response.ok) setItems(data.schedules || []); else setMessage(data.error || 'Schedules unavailable.'); }
-    catch { setMessage('Schedule service unavailable.'); }
+    try { const response = await fetch('/api/schedules'); const data = await response.json(); if (response.ok) { setItems(data.schedules || []); setMessage(''); } else setMessage('Schedules are temporarily unavailable.'); }
+    catch { setMessage('Schedule service is temporarily unavailable.'); }
+    finally { setLoaded(true); }
   }, []);
   useEffect(() => { void load(); const timer = window.setInterval(() => void load(), 30000); return () => window.clearInterval(timer); }, [load]);
 
@@ -57,8 +60,8 @@ export const ScheduleManager: React.FC = () => {
     finally { setBusy(false); }
   };
 
-  return <section className="rounded-2xl border border-[#14183E]/15 bg-white p-4 sm:p-5 mb-4 shadow-sm">
-    <div className="flex items-center gap-2 mb-2"><CalendarClock className="w-5 h-5 text-[#14183E]"/><h3 className="font-bold text-sm text-slate-900">{copy.title}</h3></div>
+  return <section className="rounded-2xl border border-[#1877F2]/15 bg-white p-4 sm:p-5 mb-4 shadow-sm">
+    <div className="flex items-center gap-2 mb-2"><CalendarClock className="w-5 h-5 text-[#1877F2]"/><h3 className="font-bold text-sm text-slate-900">{copy.title}</h3></div>
     <p className="text-xs text-slate-500 mb-3">{copy.description}</p>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">\n      <label className="text-xs font-semibold">Task type<select value={taskType} onChange={e=>setTaskType(e.target.value as 'read_only'|'research')} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"><option value="read_only">Project status (automatic)</option><option value="research">Web research (approval each run)</option></select></label>
       <label className="text-xs font-semibold">{copy.name}<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm font-normal" placeholder="Daily project report"/></label>
@@ -66,12 +69,12 @@ export const ScheduleManager: React.FC = () => {
       <label className="text-xs font-semibold">Recurrence<select value={recurrenceType} onChange={e=>setRecurrenceType(e.target.value as 'daily'|'interval')} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"><option value="daily">{copy.daily}</option><option value="interval">{copy.interval}</option></select></label>
       {recurrenceType === 'daily' ? <label className="text-xs font-semibold">{copy.time}<input type="time" value={dailyTime} onChange={e=>setDailyTime(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"/></label> : <label className="text-xs font-semibold">{copy.hours}<input type="number" min={15} max={10080} step={15} value={intervalMinutes} onChange={e=>setIntervalMinutes(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"/></label>}
       <div className="text-xs text-slate-500 self-end pb-2">{copy.timezone}: {Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata'}</div>
-      <button type="button" onClick={()=>void create()} disabled={busy} className="rounded-xl bg-[#14183E] text-white px-3 py-2 text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-50"><Plus size={15}/>{copy.create}</button>
+      <button type="button" onClick={()=>void create()} disabled={busy} className="rounded-xl bg-[#1877F2] text-white px-3 py-2 text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-50"><Plus size={15}/>{copy.create}</button>
     </div>
     <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-3">{copy.safety}</p>
     {message && <p role="status" className="text-xs mt-2 text-slate-700">{message}</p>}
     <div className="mt-3 space-y-2">
-      {items.length === 0 ? <p className="text-xs text-slate-500">{copy.empty}</p> : items.map(item=><div key={item.id} className="rounded-xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2">
+      {!loaded ? <PageState state="loading" title="Loading schedules" detail="Refreshing your saved schedule list." /> : message && items.length === 0 ? <PageState state="error" title="Schedules unavailable" detail={message} actionLabel="Try again" onAction={() => void load()} /> : items.length === 0 ? <PageState state="empty" title={copy.empty} detail="Your saved schedules will appear here." /> : items.map(item=><div key={item.id} className="rounded-xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0"><p className="text-xs font-bold text-slate-900">{item.title}</p><p className="text-[11px] text-slate-500">{item.recurrence_type === 'daily' ? 'Daily ' + String(item.daily_time || '').slice(0,5) : 'Every ' + item.interval_minutes + ' min'} · {copy.next}: {new Date(item.next_run_at).toLocaleString()}</p><p className="text-[10px] text-slate-500 truncate">{item.original_prompt}</p></div>
         <div className="flex gap-1"><button type="button" disabled={busy} onClick={()=>void toggle(item)} aria-label={item.enabled?copy.pause:copy.resume} className="rounded-lg border border-slate-300 p-2 text-[#14183E]">{item.enabled?<Pause size={15}/>:<Play size={15}/>}</button><button type="button" disabled={busy} onClick={()=>void remove(item)} aria-label={copy.delete} className="rounded-lg border border-slate-300 p-2 text-red-700"><Trash2 size={15}/></button><button type="button" onClick={()=>void load()} aria-label="Refresh" className="rounded-lg border border-slate-300 p-2"><RefreshCw size={15}/></button></div>
       </div>)}
