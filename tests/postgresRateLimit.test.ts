@@ -64,5 +64,7 @@ test('route policies cover auth, approval, and costly actions with separate thre
   assert.equal(resolveRateLimitPolicy('/bootstrap-owner', 'POST')?.maxRequests, 12);
   assert.equal(resolveRateLimitPolicy('/approval-requests/123/approve', 'POST')?.maxRequests, 12);
   assert.equal(resolveRateLimitPolicy('/video/render', 'POST')?.maxRequests, 8);
+  assert.equal(resolveRateLimitPolicy('/phase4/marketing-video/create', 'POST')?.maxRequests, 8);
+  assert.equal(resolveRateLimitPolicy('/phase4/customer-autopilot/guide', 'POST')?.scope, 'phase4-active-action');
   assert.equal(resolveRateLimitPolicy('/health', 'GET'), null);
 });

@@ -22,8 +22,8 @@ const makeTask = (payload: Record<string, unknown>, taskType = 'read_only'): Lea
   lease_expires_at: new Date(Date.now() + 60_000).toISOString()
 });
 
-test('worker registers only the reviewed read-only and approval-gated research task types', () => {
-  assert.deepEqual(getRegisteredAgentTaskTypes(), ['read_only', 'research']);
+test('worker registers only reviewed read-only, research, and Phase 4 approval-gated service handlers', () => {
+  assert.deepEqual([...getRegisteredAgentTaskTypes()].sort(), ['automation', 'integration', 'media_generation', 'read_only', 'research'].sort());
 });
 
 test('read-only handler rejects arbitrary actions and task types', async () => {

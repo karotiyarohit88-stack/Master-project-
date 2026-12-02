@@ -8,7 +8,7 @@ type DbPool = DbClient & { connect: () => Promise<DbClient> };
 type TenantContext = { tenantId: string; ownerId: string; role: 'owner' | 'admin' | 'member' };
 type Session = { id: string };
 
-const ACTIONS = new Set(['agent_task','code_proposal','autopilot','video_generation','publishing','external_impact','paid_spending']);
+const ACTIONS = new Set(['agent_task','code_proposal','autopilot','video_generation','publishing','external_impact','paid_spending','public_share']);
 const KNOWN_PROVIDERS = new Set(['gemini','google','openai','brave','runway','elevenlabs','n8n','youtube','google_sheets','sheets','github','publishing_webhook','internal','none']);
 const KNOWN_PAID_TASKS = new Set(['user_request','code_change','research','automation','media_generation','integration','video_generation','publishing','external_impact']);
 const MAX_PAYLOAD_BYTES = 64 * 1024;
@@ -82,6 +82,7 @@ function containsSensitiveKey(value: unknown): boolean {
 export function classifyApprovalCost(actionType: string, payload: Record<string, any>): 'free'|'paid'|'spending'|null {
   const providers = providersFrom(payload);
   if (providers.some(provider => !KNOWN_PROVIDERS.has(provider))) return null;
+  if (actionType === 'public_share') return providers.length === 1 && providers[0] === 'internal' ? 'free' : null;
   if (actionType === 'code_proposal') return providers.some(provider => !['internal','none'].includes(provider)) ? 'paid' : 'free';
   if (actionType === 'agent_task') {
     const taskType = typeof payload.taskType === 'string' ? payload.taskType : '';
@@ -238,7 +239,8 @@ export function createApprovalExecutionGuard(options: { pool?: DbPool | null; ro
   const pool = options.pool === undefined ? getPostgresPool() as unknown as DbPool | null : options.pool;
   const isProtectedPath = (path: string) => {
     if (options.routes) return options.routes.some(route => route.test(path));
-    return path === '/project/apply-proposal' ||
+    return path === '/phase4/public-share/create' ||
+      path === '/project/apply-proposal' ||
       path === '/github/commit' ||
       path === '/autopilot/trigger/manual' ||
       path === '/automation/trigger' ||
@@ -278,7 +280,8 @@ export function createApprovalExecutionGuard(options: { pool?: DbPool | null; ro
     }
     const payload = req.body?.payload ?? req.body;
     const hash = approvalPayloadHash(payload);
-    const requiredAction = req.path.includes('apply-proposal') ? 'code_proposal'
+    const requiredAction = req.path.includes('public-share') ? 'public_share'
+      : req.path.includes('apply-proposal') ? 'code_proposal'
       : req.path.includes('/research') || req.path.includes('accounting') ? 'paid_spending'
       : req.path.includes('/github/commit') ? 'external_impact'
       : req.path.includes('autopilot') || req.path.includes('automation') ? 'autopilot'

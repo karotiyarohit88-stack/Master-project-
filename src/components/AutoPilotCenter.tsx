@@ -323,15 +323,15 @@ export const AutoPilotCenter: React.FC<{
     if (!safetyControlsEnabled) { setActionMessage({ type: 'warning', text: 'Safe Chat-Only Mode is ON. Enable Safety & Security first.' }); return; }
     setIsTriggering(true);
     try {
-      const res = await fetch('/api/autopilot/trigger/manual', {
+      const res = await fetch('/api/phase4/customer-autopilot/run', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
-        body: JSON.stringify({ topicOverride: manualTopic || config.topic })
+        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders(), 'Idempotency-Key': 'autopilot-' + crypto.randomUUID() },
+        body: JSON.stringify({ prompt: manualTopic || config.topic, summary: 'Customer Auto-Pilot request' })
       });
       const data = await res.json();
       if (res.ok) {
         setManualTopic('');
-        setActionMessage({ type: 'success', text: `Auto Pilot job [${data.task.id}] started.` });
+        setActionMessage({ type: 'success', text: `Auto-Pilot task [${data.task.id}] queued. Tenant Owner approval is required before Gemini runs.` });
         fetchData();
       } else {
         setActionMessage({ type: 'error', text: data.error || 'Failed to trigger task.' });
@@ -342,6 +342,24 @@ export const AutoPilotCenter: React.FC<{
       setIsTriggering(false);
       setTimeout(() => setActionMessage(null), 4000);
     }
+  };
+
+  const handleHelperGuide = async () => {
+    if (!safetyControlsEnabled) { setActionMessage({ type: 'warning', text: 'Safe Chat-Only Mode is ON. Enable Safety & Security first.' }); return; }
+    setIsTriggering(true);
+    try {
+      const response = await fetch('/api/phase4/customer-autopilot/guide', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders(), 'Idempotency-Key': 'helper-guide-' + crypto.randomUUID() },
+        body: JSON.stringify({ prompt: manualTopic || config.topic, summary: 'Helper Auto-Pilot Guide' })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Helper guide request failed.');
+      setActionMessage({ type: 'success', text: 'Helper Guide task ' + data.task.id + ' queued. Owner approval is required before Gemini runs.' });
+      fetchData();
+    } catch (error: any) {
+      setActionMessage({ type: 'error', text: error?.message || 'Helper Guide request failed.' });
+    } finally { setIsTriggering(false); }
   };
 
   // Task Actions (pause/resume/stop)
@@ -535,6 +553,16 @@ export const AutoPilotCenter: React.FC<{
             >
               <Zap className="w-3.5 h-3.5 text-amber-600 fill-current" />
               <span>{isTriggering ? 'Running...' : 'Run Default'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleHelperGuide}
+              disabled={isTriggering}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 text-xs font-semibold disabled:opacity-50"
+              title="Generate a safe Helper Auto-Pilot guide"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Helper Guide</span>
             </button>
             <button
               type="button"

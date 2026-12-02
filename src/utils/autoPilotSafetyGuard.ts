@@ -9,7 +9,7 @@ export function createAutoPilotSafetyGuard(
 ): RequestHandler {
   return (req, res, next) => {
     const isAutoPilotMutation =
-      req.path.startsWith('/autopilot/') || req.path === '/automation/trigger';
+      req.path.startsWith('/autopilot/') || req.path === '/automation/trigger' || req.path.startsWith('/phase4/customer-autopilot/');
 
     if (!isAutoPilotMutation || req.method === 'GET' || req.path === '/autopilot/safety') {
       next();

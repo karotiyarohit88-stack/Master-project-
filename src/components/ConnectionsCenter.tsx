@@ -36,6 +36,7 @@ import {
 import { AllConnectionsStatus } from '../types';
 import { getCsrfHeaders } from '../utils/csrf';
 import { SystemCapabilityRegistry, CapabilityStatus } from '../config/capabilityRegistry';
+import { PublicSharePanel } from './PublicSharePanel';
 
 export const ConnectionsCenter: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'connections' | 'google_workspace' | 'capabilities'>('google_workspace');
@@ -245,6 +246,7 @@ export const ConnectionsCenter: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col h-full max-w-5xl w-full mx-auto p-2.5 sm:p-4 overflow-y-auto min-w-0">
+      <PublicSharePanel />
       {/* Top Banner */}
       <div className="bg-white border border-emerald-100 rounded-2xl p-4 sm:p-5 shadow-2xs mb-4 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">

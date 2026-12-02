@@ -32,6 +32,7 @@ import { searchGoogleCustom } from './server/googleCustomSearch.ts';
 import { getRecentConversationMemory, saveConversationTurn } from './server/aiMemoryStore.ts';
 import { assertOwnerEmergencyHaltClear, getOwnerEmergencyHaltState, setOwnerEmergencyHaltState, createOwnerEmergencyHaltMiddleware } from './server/emergencyHalt.ts';
 import { createNotAppliedApprovalResult, markProposalNotApplied } from './server/phase1Truthfulness.ts';
+import { createPhase4ActiveServicesRouter, createPublicShareReadRouter } from './server/phase4ActiveServices.ts';
 
 dotenv.config();
 
@@ -121,6 +122,7 @@ app.use('/api', (req, res, next) => {
       /^\/autopilot\/queue\/[^/]+\/(pause|resume|stop)$/,
       /^\/autopilot\/executions\/[^/]+\/(approve|retry)$/,
       /^\/publishing\/(auto-post-policy|attach-verified-asset)$/,
+      /^\/phase4\/public-share\/(create|[^/]+\/revoke)$/,
       /^\/accounting\/payout-requests(?:\/[^/]+\/approve)?$/,
       /^\/github\/auth\/(token|disconnect)$/,
       /^\/github\/select$/,
@@ -219,6 +221,15 @@ app.use('/api', createAutoPilotSafetyGuard(() => serverStore.autopilot.safetyEna
 
 // Decrypted owner credentials remain request-scoped; never write them into serverStore.
 app.use('/api', createRuntimeSecretsMiddleware(resolveActiveSecretsForOwner));
+
+// Phase 4: durable, approval-gated active service actions and tenant-scoped public shares.
+app.use('/api/phase4', createPhase4ActiveServicesRouter());
+app.use('/share', createPostgresRateLimitMiddleware({
+  pool: getPostgresPool() as any,
+  resolvePolicy: () => ({ windowMs: 60_000, maxRequests: 60, scope: 'public-share-read' })
+}));
+app.use('/share', createRateLimitMiddleware({ windowMs: 60_000, maxRequests: 60, maxEntries: 5_000 }));
+app.use('/share', createPublicShareReadRouter());
 
 app.use('/api/publishing', unifiedWorkspaceRouters.publishing);
 
