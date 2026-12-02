@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, Bot, Camera, ChartNoAxesCombined, Clapperboard, GitBranch, Home, ListChecks, MessageCircle, Mic, PanelsTopLeft, Plug, ScrollText, Send, Settings, Video, Workflow, X } from 'lucide-react';
+import { Activity, ArrowUpRight, Bot, Camera, ChartNoAxesCombined, Clapperboard, GitBranch, Home, ListChecks, MessageCircle, Mic, PanelsTopLeft, Plug, ScrollText, Send, Settings, Video, Workflow, X } from 'lucide-react';
 import type { AppView } from '../types';
 import { getVisibleModules, type TenantRole } from '../utils/navigation';
 
