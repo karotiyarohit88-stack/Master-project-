@@ -32,7 +32,11 @@ async function audit(task: any, action: string, status: 'success'|'error'|'warni
 async function fetchJson(url: string, init: RequestInit, signal: AbortSignal) {
   const response = await fetch(url, { ...init, signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]) });
   const data = await response.json().catch(() => ({})) as JsonObject;
-  if (!response.ok) throw new Error('Provider request failed with HTTP ' + response.status);
+  if (!response.ok) {
+    const providerCode = Number(data?.error?.code);
+    if ([401,403].includes(response.status) || [10,200].includes(providerCode)) throw new Error('setup_required: Provider credentials or account publishing permissions were rejected.');
+    throw new Error('Provider request failed with HTTP ' + response.status);
+  }
   return data;
 }
 
@@ -81,7 +85,7 @@ const marketingVideoHandler: AgentTaskHandler = async (task, { signal }) => {
   }
   await assertOwnerEmergencyHaltClear(task.tenant_owner_id);
   const secrets = await resolveActiveSecretsForOwner(task.tenant_owner_id, task.tenant_id);
-  if (!secrets.video) throw new Error('Owner-scoped encrypted Runway API secret is required.');
+  if (!secrets.video) throw new Error('setup_required: Owner-scoped encrypted Runway API secret is required.');
   await audit(task, 'Runway video generation dispatch started', 'info', 'Owner-approved Runway request is being sent.');
   const started = await fetchJson('https://api.dev.runwayml.com/v1/text_to_video', {
     method: 'POST',

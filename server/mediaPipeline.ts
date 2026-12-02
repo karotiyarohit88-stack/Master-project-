@@ -24,7 +24,7 @@ async function runFfmpeg(args: string[], signal: AbortSignal): Promise<void> {
     child.stderr?.on('data', chunk => { stderr = (stderr + String(chunk)).slice(-4000); });
     const abort = () => child.kill('SIGKILL');
     signal.addEventListener('abort', abort, { once: true });
-    child.once('error', () => { signal.removeEventListener('abort', abort); reject(new Error('FFmpeg is unavailable; configure the server FFmpeg binary.')); });
+    child.once('error', () => { signal.removeEventListener('abort', abort); reject(new Error('setup_required: FFmpeg is unavailable; configure the server FFmpeg binary.')); });
     child.once('close', code => {
       signal.removeEventListener('abort', abort);
       if (signal.aborted) return reject(new Error('Media assembly was cancelled.'));
@@ -34,6 +34,7 @@ async function runFfmpeg(args: string[], signal: AbortSignal): Promise<void> {
   });
 }
 async function readBounded(response: Response, max: number): Promise<Buffer> {
+  if (response.status === 401 || response.status === 403) throw new Error('setup_required: Media asset or storage credentials/permissions were rejected.');
   if (!response.ok || !response.body) throw new Error('Media asset could not be fetched.');
   const declared = Number(response.headers.get('content-length') || 0);
   if (declared > max) throw new Error('Media asset exceeds the configured size limit.');
