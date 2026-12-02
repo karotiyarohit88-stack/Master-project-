@@ -178,11 +178,7 @@ export const DurableTaskQueuePanel: React.FC<{ refreshToken?: number }> = ({ ref
           <h4 className="text-xs font-bold uppercase tracking-wide text-slate-700">Recent tasks ({tasks.length})</h4>
           {loading && <span className="text-[10px] text-slate-500">Loading…</span>}
         </div>
-        {tasks.length === 0 && !loading ? (
-          <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
-            No durable tasks found in this workspace yet.
-          </div>
-        ) : tasks.map(task => (
+        {loading ? <PageState state="loading" title="Loading tasks" /> : tasks.length === 0 ? <PageState state="empty" title="No tasks yet" detail="Tasks you submit will appear here." /> : tasks.map(task => (
           <article key={task.id} className="rounded-xl border border-slate-200 p-3 space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
