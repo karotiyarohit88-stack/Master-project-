@@ -23,7 +23,7 @@ test('sign-in and profile screens use shared, user-friendly feedback states', ()
 
 test('floating voice guide stays clear of mobile bottom navigation', () => {
   const guide = read('src/components/UniversalVoiceGuide.tsx');
-  assert.match(guide, /bottom-\\[calc\\(5rem\\+env\\(safe-area-inset-bottom\\)\\)\\] sm:bottom-4/);
+  assert.match(guide, /bottom-\[calc\(5rem\+env\(safe-area-inset-bottom\)\)\] sm:bottom-4/);
   assert.match(guide, /#1877F2/);
 });
 
