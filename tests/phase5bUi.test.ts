@@ -21,6 +21,12 @@ test('sign-in and profile screens use shared, user-friendly feedback states', ()
   assert.doesNotMatch(profile, /data\.error/);
 });
 
+test('floating voice guide stays clear of mobile bottom navigation', () => {
+  const guide = read('src/components/UniversalVoiceGuide.tsx');
+  assert.match(guide, /bottom-\\[calc\\(5rem\\+env\\(safe-area-inset-bottom\\)\\)\\] sm:bottom-4/);
+  assert.match(guide, /#1877F2/);
+});
+
 test('PWA manifest has standalone launch, royal-blue theme and required icon sizes', () => {
   const manifest = JSON.parse(read('public/manifest.json'));
   assert.equal(manifest.display, 'standalone');
