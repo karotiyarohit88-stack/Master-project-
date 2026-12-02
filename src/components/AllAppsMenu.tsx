@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Activity, ArrowUpRight, Bot, Camera, ChartNoAxesCombined, Clapperboard, GitBranch, Home, ListChecks, MessageCircle, Mic, PanelsTopLeft, Plug, ScrollText, Send, Video, Workflow, X } from 'lucide-react';
+import { ArrowUpRight, Bot, Camera, ChartNoAxesCombined, Clapperboard, GitBranch, Home, ListChecks, MessageCircle, Mic, PanelsTopLeft, Plug, ScrollText, Send, Settings, Video, Workflow, X } from 'lucide-react';
 import type { AppView } from '../types';
 import { getVisibleModules, type TenantRole } from '../utils/navigation';
 
@@ -30,13 +30,9 @@ export const AllAppsMenu: React.FC<{
               </button>;
             })}
           </div>
-          <div className="mt-4 border-t border-slate-100 pt-3"><button type="button" onClick={() => { onOpenSettings(); setOpen(false); }} className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"><SettingsIcon /> Account Settings</button></div>
+          <div className="mt-4 border-t border-slate-100 pt-3"><button type="button" onClick={() => { onOpenSettings(); setOpen(false); }} className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"><Settings className="h-4 w-4 text-blue-700" /> Account Settings</button></div>
         </section>
       </div>}
     </>
   );
 };
-
-function SettingsIcon() {
-  return <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><Activity className="h-4 w-4" /></span>;
-}
