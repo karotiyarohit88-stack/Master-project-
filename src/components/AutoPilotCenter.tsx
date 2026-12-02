@@ -1488,7 +1488,7 @@ export const AutoPilotCenter: React.FC<{
                         <div className="flex-shrink-0">
                           {tool.configured ? (
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">
-                              Connected
+                              Configured · not verified
                             </span>
                           ) : (
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold border border-amber-200" title={tool.setupUrl}>
