@@ -23,6 +23,7 @@ import {
   X
 } from 'lucide-react';
 import { ServerHealth, AppView } from '../types';
+import type { TenantRole } from '../utils/navigation';
 
 interface HeaderProps {
   onOpenDrawer: () => void;
@@ -33,6 +34,7 @@ interface HeaderProps {
   serverHealth: ServerHealth | null;
   activeView: AppView;
   onSelectView: (view: AppView) => void;
+  userRole: TenantRole;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -43,16 +45,17 @@ export const Header: React.FC<HeaderProps> = ({
   conversationCount,
   serverHealth,
   activeView,
-  onSelectView
+  onSelectView,
+  userRole
 }) => {
   const language = useUiLanguage();
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const navTabs: { id: AppView; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'home', label: 'Social Feed', icon: Home },
     { id: 'command', label: 'AAKSH Command Center', icon: Bot },
     { id: 'monitor', label: 'System Monitor', icon: Cpu },
   ];
+  const visibleNavTabs = userRole === 'owner' ? navTabs : navTabs.filter(tab => tab.id !== 'monitor');
 
   return (
     <header className="sticky top-0 z-40 w-full max-w-full bg-white/95 backdrop-blur-md border-b border-slate-200 px-2.5 sm:px-4 md:px-6 py-1.5 shadow-2xs">
@@ -96,7 +99,7 @@ export const Header: React.FC<HeaderProps> = ({
                   </span>
                 </div>
                 <p className="text-[10px] text-slate-500 font-mono hidden xs:block truncate">
-                  Midnight Navy AI Control Center
+                  Royal Blue AI Workspace
                 </p>
               </div>
             </div>
@@ -104,18 +107,9 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Right: Actions */}
           <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
+            <button type="button" onClick={() => { setMoreMenuOpen(false); onSelectView('profile'); }} className="p-2 min-w-[40px] min-h-[40px] rounded-full border border-slate-200 bg-white text-blue-700 hover:bg-blue-50" aria-label="Open personal profile and account dashboard" title="My Profile"><UserCircle2 className="w-5 h-5" /></button>
             <div className="relative">
-              <button type="button" onClick={() => { setProfileMenuOpen(v => !v); setMoreMenuOpen(false); }} className="p-2 min-w-[40px] min-h-[40px] rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-blue-50" aria-label="Switch dashboard" aria-expanded={profileMenuOpen}>
-                <UserCircle2 className="w-5 h-5" />
-              </button>
-              {profileMenuOpen && <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
-                <button type="button" onClick={() => { onOpenSettings(); setProfileMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-slate-800 hover:bg-blue-50"><Settings className="h-4 w-4 text-blue-700"/>Profile & Settings</button>
-                <div className="my-1 border-t border-slate-100"/><p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Switch dashboard</p>
-                {navTabs.map(tab => { const Icon = tab.icon; return <button key={tab.id} type="button" onClick={() => { onSelectView(tab.id); setProfileMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><Icon className="h-4 w-4 text-blue-700"/><span>{tab.label}</span></button>; })}
-              </div>}
-            </div>
-            <div className="relative">
-              <button type="button" onClick={() => { setMoreMenuOpen(v => !v); setProfileMenuOpen(false); }} className="p-2 min-w-[40px] min-h-[40px] rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-blue-50" aria-label="More settings" aria-expanded={moreMenuOpen}>
+              <button type="button" onClick={() => { setMoreMenuOpen(v => !v); }} className="p-2 min-w-[40px] min-h-[40px] rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-blue-50" aria-label="More settings" aria-expanded={moreMenuOpen}>
                 {moreMenuOpen ? <X className="w-5 h-5"/> : <MoreVertical className="w-5 h-5"/>}
               </button>
               {moreMenuOpen && <div className="absolute right-0 top-12 z-50 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
@@ -160,7 +154,7 @@ export const Header: React.FC<HeaderProps> = ({
           aria-label="Triple dashboard navigation"
           className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none py-1 -mx-1 px-1 min-w-0"
         >
-          {navTabs.map((tab) => {
+          {visibleNavTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeView === tab.id;
             return (

@@ -605,7 +605,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.gemini.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
               }`}>
-                {connections?.gemini.configured ? 'Connected' : 'Missing Key'}
+                {connections?.gemini.configured ? 'Configured · not verified' : 'Missing Key'}
               </span>
             </div>
 
@@ -626,7 +626,7 @@ export const ConnectionsCenter: React.FC = () => {
                 <label className="font-semibold text-slate-700 block">Server API Key Override</label>
                 <input
                   type="password"
-                  placeholder={connections?.gemini.configured ? '•••••••••••••••• (Active)' : 'Enter GEMINI_API_KEY'}
+                  placeholder={connections?.gemini.configured ? '•••••••••••••••• (Saved)' : 'Enter GEMINI_API_KEY'}
                   value={geminiKeyInput}
                   onChange={(e) => setGeminiKeyInput(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none font-mono text-[11px]"
@@ -735,7 +735,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.video.status === 'connected' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
               }`}>
-                {connections?.video.status === 'connected' ? 'Connected' : 'Prototype Adapter'}
+                {connections?.video.status === 'connected' ? 'Configured · not verified' : 'Prototype Adapter'}
               </span>
             </div>
 
@@ -803,7 +803,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.elevenlabs.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.elevenlabs.configured ? 'Connected' : 'Unconfigured'}
+                {connections?.elevenlabs.configured ? 'Configured · not verified' : 'Unconfigured'}
               </span>
             </div>
 
@@ -869,12 +869,12 @@ export const ConnectionsCenter: React.FC = () => {
                 </div>
               </div>
               <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex-shrink-0">
-                Ready
+                Setup Required
               </span>
             </div>
 
             <div className="space-y-2 text-xs">
-              <label className="font-semibold text-slate-700 block">Active Target Channels</label>
+              <label className="font-semibold text-slate-700 block">Selected Target Channels</label>
               <div className="grid grid-cols-2 gap-2">
                 {Object.entries(platforms).map(([platform, enabled]) => (
                   <label key={platform} className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
@@ -928,7 +928,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.sheets.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.sheets.configured ? 'Connected' : 'Local Memory'}
+                {connections?.sheets.configured ? 'Configured · not verified' : 'Local Memory'}
               </span>
             </div>
 
@@ -1006,7 +1006,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.github?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.github?.configured ? 'Connected' : 'Sandbox Mode'}
+                {connections?.github?.configured ? 'Configured · not verified' : 'Sandbox Mode'}
               </span>
             </div>
 
@@ -1096,7 +1096,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.openai?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.openai?.configured ? 'Connected' : 'Unconfigured'}
+                {connections?.openai?.configured ? 'Configured · not verified' : 'Unconfigured'}
               </span>
             </div>
 
@@ -1162,7 +1162,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.workspace?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.workspace?.configured ? 'Client Ready' : 'Interactive Authorization'}
+                {connections?.workspace?.configured ? 'Configured · not verified' : 'Setup Required'}
               </span>
             </div>
 
@@ -1218,7 +1218,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.database?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.database?.configured ? 'Connected' : 'In-Memory Persistence'}
+                {connections?.database?.configured ? 'Configured · not verified' : 'In-Memory Persistence'}
               </span>
             </div>
 

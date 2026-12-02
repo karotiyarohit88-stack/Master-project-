@@ -43,6 +43,7 @@ interface HomeDashboardProps {
   serverHealth: ServerHealth | null;
   currentTaskStatus: TaskStatus;
   onLaunchTaskWithPrompt: (prompt: string) => void;
+  isOwner: boolean;
 }
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
@@ -51,17 +52,19 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onOpenSettings,
   serverHealth,
   currentTaskStatus,
-  onLaunchTaskWithPrompt
+  onLaunchTaskWithPrompt,
+  isOwner
 }) => {
   const language = useUiLanguage();
   // Live states from backend
   const [connectionsData, setConnectionsData] = useState<any>(null);
-  const [workflowsCount, setWorkflowsCount] = useState<number>(3);
-  const [pendingApprovalsCount, setPendingApprovalsCount] = useState<number>(1);
-  const [logsCount, setLogsCount] = useState<number>(1);
+  const [workflowsCount, setWorkflowsCount] = useState<number>(0);
+  const [pendingApprovalsCount, setPendingApprovalsCount] = useState<number>(0);
+  const [logsCount, setLogsCount] = useState<number>(0);
   const [isLoadingHealth, setIsLoadingHealth] = useState<boolean>(true);
 
   const fetchHealthAndStats = async () => {
+    if (!isOwner) { setIsLoadingHealth(false); return; }
     setIsLoadingHealth(true);
     try {
       const [connRes, wfRes, pubRes, logsRes] = await Promise.all([
@@ -99,7 +102,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     fetchHealthAndStats();
     const interval = setInterval(fetchHealthAndStats, 8000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isOwner]);
 
   // Compute configured count
   const geminiConfigured = Boolean(connectionsData?.gemini?.configured);
@@ -223,7 +226,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="text-[10px] text-slate-500 block">{translateUi('Core Backend', language)}</span>
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className={`w-2 h-2 rounded-full ${serverHealth?.status === 'ok' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
               <span className="font-bold text-slate-800" >{translateUi(serverHealth?.status === 'ok' ? 'Backend available' : 'Status unavailable', language)}</span>
             </div>
             <p className="text-[10px] text-slate-400">{serverHealth?.appName || 'Live server health not confirmed'}</p>
@@ -233,8 +236,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="text-[10px] text-slate-500 block">{translateUi('AI Model Engine', language)}</span>
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span className="font-bold text-slate-800">{connectionsData?.gemini?.configured ? (connectionsData?.gemini?.model || serverHealth?.model || 'Configured') : 'Model status unavailable'}</span>
+              <span className={`w-2 h-2 rounded-full ${connectionsData?.gemini?.configured ? 'bg-amber-500' : 'bg-slate-400'}`} />
+              <span className="font-bold text-slate-800">{connectionsData?.gemini?.configured ? 'Configured · not verified' : 'Setup Required'}</span>
             </div>
             <p className="text-[10px] text-slate-400">Multi-Turn + Code Analysis</p>
           </div>
@@ -245,7 +248,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div className="flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${githubConfigured ? 'bg-emerald-500' : 'bg-amber-500'}`} />
               <span className="font-bold text-slate-800 truncate">
-                {githubConfigured ? 'Connected (PAT)' : 'Demo Sandbox'}
+                {githubConfigured ? 'Configured · not verified' : 'Setup Required'}
               </span>
             </div>
             <p className="text-[10px] text-slate-400 truncate">karotiyarohit88/master...</p>
@@ -257,7 +260,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div className="flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${n8nConfigured ? 'bg-emerald-500' : 'bg-slate-400'}`} />
               <span className="font-bold text-slate-800">
-                {n8nConfigured ? 'Configured' : 'Local fallback'}
+                {n8nConfigured ? 'Configured · not verified' : 'Setup Required'}
               </span>
             </div>
             <p className="text-[10px] text-slate-400">
@@ -271,7 +274,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div className="flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${elevenlabsConfigured ? 'bg-emerald-500' : 'bg-slate-400'}`} />
               <span className="font-bold text-slate-800">
-                {elevenlabsConfigured ? 'Connected' : 'Prototype Audio'}
+                {elevenlabsConfigured ? 'Configured · not verified' : 'Setup Required'}
               </span>
             </div>
             <p className="text-[10px] text-slate-400">Neural Voice Synthesis</p>
@@ -282,17 +285,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <span className="text-[10px] text-slate-500 block">Publishing Safety Gate</span>
             <div className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span className="font-bold text-slate-800">Enforced</span>
+              <span className="font-bold text-slate-800">Approval Required</span>
             </div>
-            <p className="text-[10px] text-slate-400">Zero Unapproved Dispatches</p>
+            <p className="text-[10px] text-slate-400">External dispatch requires Owner approval</p>
           </div>
 
           {/* Auto Pilot */}
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="text-[10px] text-slate-500 block">Auto Pilot Status</span>
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span className="font-bold text-slate-800">{workflowsCount} Active Workflows</span>
+              <span className={`w-2 h-2 rounded-full ${workflowsCount > 0 ? 'bg-amber-500' : 'bg-slate-400'}`} />
+              <span className="font-bold text-slate-800">{workflowsCount} Configured Workflows</span>
             </div>
             <p className="text-[10px] text-slate-400">Scheduled + Webhooks</p>
           </div>
@@ -320,8 +323,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <h3 className="text-sm font-bold text-slate-900">Personal AI Workspace & Control Modules</h3>
             <p className="text-xs text-slate-500">Tap any module to launch its dedicated workspace or workflow</p>
           </div>
-          <span className="text-xs font-mono text-emerald-800 font-semibold bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200">
-            12 Modules Active
+          <span className="text-xs font-mono text-blue-800 font-semibold bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-200">
+            Available Modules
           </span>
         </div>
 
@@ -337,7 +340,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <Code2 className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                  Connected
+                  Available in AI Chat
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
@@ -364,7 +367,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <Smartphone className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                  Ready
+                  Design guidance
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
@@ -391,7 +394,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <Gamepad2 className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                  Ready
+                  Design guidance
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
@@ -407,6 +410,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
+{isOwner && (
+          <React.Fragment>
           {/* Card 4: Auto Pilot & Workflows */}
           <div
             onClick={() => onSelectView('autopilot')}
@@ -418,7 +423,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <Compass className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">
-                  {workflowsCount} Active
+                  {workflowsCount} Configured
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
@@ -434,7 +439,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
-          {/* Card 5: Image Generation */}
+
+          </React.Fragment>
+        )}
+
+                  {/* Card 5: Image Generation */}
           <div
             onClick={() => onLaunchTaskWithPrompt('Image Generation Studio: Generate asset prompts, UI visual mockups, texture palettes, and sprite sheet specifications.')}
             className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
@@ -445,7 +454,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <Palette className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                  Connected
+                  Setup Required
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
@@ -472,7 +481,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <Film className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                  Connected
+                  Setup Required
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
@@ -503,7 +512,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                     : 'bg-slate-100 text-slate-600 border-slate-200'
                 }`}>
-                  {elevenlabsConfigured ? 'Connected' : 'Prototype Audio'}
+                  {elevenlabsConfigured ? 'Configured · not verified' : 'Setup Required'}
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
@@ -519,6 +528,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
+{isOwner && (
+          <React.Fragment>
           {/* Card 8: Connections Center */}
           <div
             onClick={() => onSelectView('connections')}
@@ -530,7 +541,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <Cpu className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">
-                  {configuredCount} / 6 Active
+                  {configuredCount} / 6 Configured
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
@@ -546,7 +557,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
-          {/* Card 9: Task Status Tracker */}
+
+          </React.Fragment>
+        )}
+
+                  {/* Card 9: Task Status Tracker */}
           <div
             onClick={() => onSelectView('tasks')}
             className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
@@ -573,6 +588,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
+{isOwner && (
+          <React.Fragment>
           {/* Worker Agents: profiles only; task execution remains in the shared queue. */}
           <div
             onClick={() => onSelectView('agents')}
@@ -594,7 +611,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
-          {/* Card 10: Human Approval Gate */}
+
+          </React.Fragment>
+        )}
+
+                  {/* Card 10: Human Approval Gate */}
           <div
             onClick={() => onSelectView('publishing')}
             className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
@@ -650,6 +671,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
+{isOwner && (
+          <React.Fragment>
           {/* Card 12: Audit Logs */}
           <div
             onClick={() => onSelectView('logs')}
@@ -676,10 +699,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
           </div>
-        </div>
+
+          </React.Fragment>
+        )}
+
+                </div>
       </div>
 
-      <SecretManagerPanel />
+      {isOwner && <SecretManagerPanel />}
     </div>
   );
 };

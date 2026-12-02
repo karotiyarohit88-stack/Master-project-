@@ -192,6 +192,36 @@ export function createUnifiedWorkspaceRouter(options: {
     }
   });
 
+  socialRouter.get('/posts/:postId', async (req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.params.postId)) {
+      return error(res, 400, 'Post ID is invalid.');
+    }
+    try {
+      const result = await pool.query(
+        `SELECT p.id, p.author_user_id, p.body, p.created_at,
+                (SELECT COUNT(*)::int FROM aaksh_social_likes l WHERE l.tenant_id = p.tenant_id AND l.post_id = p.id) AS likes_count,
+                (SELECT COUNT(*)::int FROM aaksh_social_comments c WHERE c.tenant_id = p.tenant_id AND c.post_id = p.id) AS comments_count,
+                EXISTS (SELECT 1 FROM aaksh_social_likes l WHERE l.tenant_id = p.tenant_id AND l.post_id = p.id AND l.user_id = $3) AS liked_by_me
+           FROM aaksh_social_posts p
+          WHERE p.id = $1 AND p.tenant_id = $2 AND p.deleted_at IS NULL
+          LIMIT 1`,
+        [req.params.postId, ctx.tenant.tenantId, ctx.session.id]
+      );
+      const post = result.rows[0];
+      if (!post) return error(res, 404, 'Post not found in this workspace.');
+      return res.json({ success: true, post: {
+        id: post.id, userId: post.author_user_id, text: post.body,
+        likes: post.likes_count, commentsCount: post.comments_count,
+        likedByMe: post.liked_by_me, createdAt: post.created_at
+      } });
+    } catch {
+      return error(res, 503, 'Shared post could not be loaded.');
+    }
+  });
+
   socialRouter.post('/posts', async (req, res) => {
     const ctx = context(res);
     if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, BarChart3, Bot, Camera, Clapperboard, Heart, Home, Link2, MessageCircle, Mic, Send, Settings, Sparkles, Video } from 'lucide-react';
 import type { AppView, ServerHealth } from '../types';
 import { SocialExtensionsPanel } from './SocialExtensionsPanel';
@@ -7,7 +7,7 @@ import { OwnerApprovalPanel } from './OwnerApprovalPanel';
 type FeedPost = { id: string; userId: string; text: string; likes: number; commentsCount: number; likedByMe: boolean; createdAt: string };
 type FeedComment = { id: string; userId: string; text: string; createdAt: string };
 
-export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; onOpenSettings: () => void; serverHealth: ServerHealth | null }> = ({ onSelectView, onOpenSettings, serverHealth }) => {
+export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; onOpenSettings: () => void; serverHealth: ServerHealth | null; userRole: 'owner' | 'admin' | 'member' }> = ({ onSelectView, onOpenSettings, serverHealth, userRole }) => {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(true);
@@ -17,6 +17,8 @@ export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; 
   const [comments, setComments] = useState<FeedComment[]>([]);
   const [commentDraft, setCommentDraft] = useState('');
   const [busyPost, setBusyPost] = useState<string | null>(null);
+  const postElements = useRef<Record<string, HTMLElement | null>>({});
+  const sharedPostId = new URLSearchParams(window.location.search).get('post');
 
   const loadFeed = useCallback(async () => {
     setLoading(true); setError('');
@@ -24,12 +26,25 @@ export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; 
       const response = await fetch('/api/aaksh/social/feed', { credentials: 'same-origin', cache: 'no-store' });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Social feed is unavailable. Check PostgreSQL and social migrations.');
-      setPosts(Array.isArray(data.posts) ? data.posts : []);
+      let feedPosts: FeedPost[] = Array.isArray(data.posts) ? data.posts : [];
+      if (sharedPostId && !feedPosts.some(post => post.id === sharedPostId)) {
+        const sharedResponse = await fetch('/api/aaksh/social/posts/' + encodeURIComponent(sharedPostId), { credentials: 'same-origin', cache: 'no-store' });
+        const sharedData = await sharedResponse.json().catch(() => ({}));
+        if (sharedResponse.ok && sharedData.post) feedPosts = [sharedData.post as FeedPost, ...feedPosts];
+        else if (sharedResponse.status === 404) setError('This shared post is unavailable in your current workspace.');
+        else if (!sharedResponse.ok) setError(sharedData.error || 'The shared post could not be loaded.');
+      }
+      setPosts(feedPosts);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not load social feed.'); }
     finally { setLoading(false); }
-  }, []);
+  }, [sharedPostId]);
 
   useEffect(() => { void loadFeed(); }, [loadFeed]);
+
+  useEffect(() => {
+    if (!sharedPostId || !posts.some(post => post.id === sharedPostId)) return;
+    postElements.current[sharedPostId]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [posts, sharedPostId]);
 
   const createPost = async () => {
     if (!draft.trim() || posting) return;
@@ -91,18 +106,18 @@ export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; 
         <section className="sticky top-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
           <p className="px-2 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Your shortcuts</p>
           {[
-            { label: 'Social Feed', icon: Home, view: 'home' as AppView },
-            { label: 'AI Chat', icon: MessageCircle, view: 'chat' as AppView },
-            { label: 'AI Video Call', icon: Video, view: 'videoCall' as AppView },
-            { label: 'AAKSH Command', icon: Bot, view: 'command' as AppView },
-            { label: 'AutoPilot', icon: Sparkles, view: 'autopilot' as AppView },
-            { label: 'Video Studio', icon: Clapperboard, view: 'video' as AppView },
-            { label: 'Camera Studio', icon: Camera, view: 'camera' as AppView },
-            { label: 'Analytics', icon: BarChart3, view: 'analytics' as AppView },
-            { label: 'Voice Studio', icon: Mic, view: 'voice' as AppView },
-            { label: 'Settings', icon: Settings, view: 'home' as AppView }
-          ].map(item => { const Icon = item.icon; return <button key={item.view} type="button" onClick={() => item.label === 'Settings' ? onOpenSettings() : onSelectView(item.view)} className={'mb-1 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors ' + (item.label === 'Social Feed' ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-50 hover:text-blue-800')}><Icon className="h-4 w-4"/>{item.label}</button>; })}
-          <div className="mt-3 border-t border-slate-100 pt-3"><p className="px-2 text-[10px] leading-4 text-slate-400">Workspace-scoped feed and tools. Dashboard switching is available from your profile menu.</p></div>
+            { id: 'social-feed', label: 'Social Feed', icon: Home, view: 'home' as AppView },
+            { id: 'ai-chat', label: 'AI Chat', icon: MessageCircle, view: 'chat' as AppView },
+            { id: 'ai-video-call', label: 'AI Video Call', icon: Video, view: 'videoCall' as AppView },
+            { id: 'aaksh-command', label: 'AAKSH Command', icon: Bot, view: 'command' as AppView },
+            { id: 'autopilot', label: 'AutoPilot', icon: Sparkles, view: 'autopilot' as AppView, ownerOnly: true },
+            { id: 'video-studio', label: 'Video Studio', icon: Clapperboard, view: 'video' as AppView },
+            { id: 'camera-studio', label: 'Camera Studio', icon: Camera, view: 'camera' as AppView },
+            { id: 'analytics', label: 'Analytics', icon: BarChart3, view: 'analytics' as AppView, ownerOnly: true },
+            { id: 'voice-studio', label: 'Voice Studio', icon: Mic, view: 'voice' as AppView },
+            { id: 'settings', label: 'Settings', icon: Settings, view: 'home' as AppView }
+          ].filter(item => !item.ownerOnly || userRole === 'owner').map(item => { const Icon = item.icon; return <button key={item.id} type="button" onClick={() => item.label === 'Settings' ? onOpenSettings() : onSelectView(item.view)} className={'mb-1 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors ' + (item.label === 'Social Feed' ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-50 hover:text-blue-800')}><Icon className="h-4 w-4"/>{item.label}</button>; })}
+          <div className="mt-3 border-t border-slate-100 pt-3"><p className="px-2 text-[10px] leading-4 text-slate-400">Workspace-scoped feed and tools. Open your personal account dashboard from the profile icon.</p></div>
         </section>
       </aside>
       <section className="min-w-0 space-y-4">
@@ -126,7 +141,7 @@ export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; 
         </div>
 
         {error && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error}</div>}
-        {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Loading your workspace feed…</div> : posts.length === 0 ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center"><Sparkles className="mx-auto h-8 w-8 text-blue-600"/><h3 className="mt-2 font-semibold text-slate-900">Your feed starts here</h3><p className="mt-1 text-sm text-slate-500">Create the first post for your workspace.</p></div> : posts.map(post => <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Loading your workspace feed…</div> : posts.length === 0 ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center"><Sparkles className="mx-auto h-8 w-8 text-blue-600"/><h3 className="mt-2 font-semibold text-slate-900">Your feed starts here</h3><p className="mt-1 text-sm text-slate-500">Create the first post for your workspace.</p></div> : posts.map(post => <article key={post.id} id={'post-' + post.id} ref={node => { postElements.current[post.id] = node; }} className={'rounded-2xl border bg-white p-4 shadow-sm ' + (sharedPostId === post.id ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200')}>
           <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-800">AA</div><div className="min-w-0"><p className="text-sm font-semibold text-slate-900">Workspace member</p><p className="text-xs text-slate-500">{new Date(post.createdAt).toLocaleString()}</p></div></div>
           <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-slate-800">{post.text}</p>
           <div className="mt-4 flex items-center justify-between border-b border-slate-100 pb-3 text-xs text-slate-500"><span>{post.likes} likes</span><span>{post.commentsCount} comments</span></div>
@@ -146,7 +161,7 @@ export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; 
           <button type="button" onClick={() => onSelectView('videoCall')} className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-3 text-xs font-semibold text-white"><Video className="h-4 w-4"/>Start AI Video Call</button>
         </section>
         <SocialExtensionsPanel />
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-center gap-2"><Activity className="h-4 w-4 text-blue-700"/><h3 className="font-semibold text-slate-900">System status</h3></div><div className="mt-3 space-y-3 text-sm"><div className="flex items-center justify-between"><span className="text-slate-600">Backend</span><span className="font-semibold">{serverHealth?.backend?.status === 'online' ? 'Online' : 'Unavailable'}</span></div><div className="flex items-center justify-between"><span className="text-slate-600">Gemini</span><span className="font-semibold">{serverHealth?.ai?.status === 'online' ? 'Online' : serverHealth?.ai?.status === 'blocked' ? 'Blocked by Emergency Halt' : serverHealth?.ai?.status === 'offline' ? 'Offline' : serverHealth?.ai?.status === 'unavailable' ? 'Owner check unavailable' : serverHealth?.ai?.configured ? 'Configured · not verified' : 'Not configured'}</span></div><p className="text-xs leading-5 text-slate-500">Gemini status uses a model-metadata connectivity check, not billable text generation.</p><button onClick={() => onSelectView('monitor')} className="w-full rounded-xl border border-slate-200 p-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Open live monitoring</button></div></section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-center gap-2"><Activity className="h-4 w-4 text-blue-700"/><h3 className="font-semibold text-slate-900">System status</h3></div><div className="mt-3 space-y-3 text-sm"><div className="flex items-center justify-between"><span className="text-slate-600">Backend</span><span className="font-semibold">{serverHealth?.backend?.status === 'online' ? 'Online' : 'Unavailable'}</span></div><div className="flex items-center justify-between"><span className="text-slate-600">Gemini</span><span className="font-semibold">{serverHealth?.ai?.status === 'online' ? 'Online' : serverHealth?.ai?.status === 'blocked' ? 'Blocked by Emergency Halt' : serverHealth?.ai?.status === 'offline' ? 'Offline' : serverHealth?.ai?.status === 'unavailable' ? 'Owner check unavailable' : serverHealth?.ai?.configured ? 'Configured · not verified' : 'Not configured'}</span></div><p className="text-xs leading-5 text-slate-500">Gemini status uses a model-metadata connectivity check, not billable text generation.</p>{userRole === 'owner' && <button onClick={() => onSelectView('monitor')} className="w-full rounded-xl border border-slate-200 p-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Open live monitoring</button>}</div></section>
 
       </aside>
     </div>

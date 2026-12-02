@@ -278,11 +278,17 @@ export const AutoPilotCenter: React.FC<{
       const res = await fetch(`/api/autopilot/workflows/${workflowId}/run`, { method: 'POST', credentials: 'same-origin', headers: getCsrfHeaders() });
       const data = await res.json();
       if (res.ok) {
+        const rawStatus = String(data.execution?.status || (data.execution?.approvalRequired ? 'waiting_approval' : 'queued')).toLowerCase();
+        const statusLabel = rawStatus === 'waiting_approval' ? 'Waiting for Approval'
+          : rawStatus === 'approved' ? 'Approved'
+          : rawStatus === 'queued' ? 'Queued'
+          : rawStatus === 'running' ? 'Running'
+          : rawStatus === 'completed' ? 'Completed'
+          : rawStatus === 'setup_required' ? 'Setup Required'
+          : rawStatus.replaceAll('_', ' ');
         setActionMessage({
-          type: data.execution?.approvalRequired ? 'warning' : 'success',
-          text: data.execution?.approvalRequired
-            ? `Workflow executed and staged at Human Approval Gate.`
-            : `Workflow pipeline executed successfully.`
+          type: rawStatus === 'completed' ? 'success' : 'warning',
+          text: `Workflow status: ${statusLabel}. Approval or queueing alone does not mean execution completed.`
         });
         fetchData();
         setActiveTab('history');
@@ -303,9 +309,17 @@ export const AutoPilotCenter: React.FC<{
       const res = await fetch(`/api/autopilot/executions/${executionId}/approve`, { method: 'POST', credentials: 'same-origin', headers: getCsrfHeaders() });
       const data = await res.json();
       if (res.ok) {
+        const approvalStatus = String(data.execution?.status || data.status || 'approved').toLowerCase();
+        const approvalLabel = approvalStatus === 'waiting_approval' ? 'Waiting for Approval'
+          : approvalStatus === 'approved' ? 'Approved'
+          : approvalStatus === 'queued' ? 'Queued'
+          : approvalStatus === 'running' ? 'Running'
+          : approvalStatus === 'completed' ? 'Completed'
+          : approvalStatus === 'setup_required' ? 'Setup Required'
+          : approvalStatus.replaceAll('_', ' ');
         setActionMessage({
-          type: 'success',
-          text: `Execution approved by human operator (Token: ${data.approvalToken}). Pipeline completed.`
+          type: approvalStatus === 'completed' ? 'success' : 'warning',
+          text: `Workflow status: ${approvalLabel}. Owner approval is recorded; worker completion is shown only after a confirmed completed status.`
         });
         fetchData();
       } else {
@@ -490,7 +504,7 @@ export const AutoPilotCenter: React.FC<{
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 truncate">Auto Pilot & Trigger Center</h2>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-200 flex-shrink-0">
-                  {workflows.filter(w => w.enabled).length} Active Workflows
+                  {workflows.filter(w => w.enabled).length} Enabled Workflows
                 </span>
               </div>
               <p className="text-xs text-slate-500 truncate">
@@ -1474,7 +1488,7 @@ export const AutoPilotCenter: React.FC<{
                         <div className="flex-shrink-0">
                           {tool.configured ? (
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">
-                              Connected
+                              Configured · not verified
                             </span>
                           ) : (
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold border border-amber-200" title={tool.setupUrl}>
