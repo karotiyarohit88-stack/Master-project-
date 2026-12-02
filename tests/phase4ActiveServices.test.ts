@@ -47,6 +47,6 @@ test('Phase 4.5 media assembly rejects media URLs outside the approved host allo
 });
 
 test('Meta Graph media provider is explicitly classified and unknown providers remain blocked', () => {
-  assert.equal(classifyApprovalCost('agent_task', { taskType:'integration', provider:'meta_graph' }), 'paid');
+  assert.equal(classifyApprovalCost('agent_task', { taskType:'integration', provider:'meta_graph' }), 'free');
   assert.equal(classifyApprovalCost('agent_task', { taskType:'integration', provider:'unknown_social_provider' }), null);
 });

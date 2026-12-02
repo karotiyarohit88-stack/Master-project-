@@ -87,6 +87,7 @@ export function classifyApprovalCost(actionType: string, payload: Record<string,
   if (actionType === 'agent_task') {
     const taskType = typeof payload.taskType === 'string' ? payload.taskType : '';
     if (taskType === 'read_only') return 'free';
+    if (taskType === 'integration' && providers.length === 1 && ['meta_graph','youtube_data'].includes(providers[0])) return 'free';
     if (KNOWN_PAID_TASKS.has(taskType)) return 'paid';
     return null;
   }
