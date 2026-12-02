@@ -91,12 +91,8 @@ export const AnalyticsCenter: React.FC = () => {
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-center gap-2 mb-4">
-          <AlertCircle className="w-4 h-4 text-amber-700 flex-shrink-0" />
-          <PageState state="error" title="Analytics unavailable" detail={error} actionLabel="Refresh" onAction={() => void fetchAnalytics()} />
-        </div>
-      )}
+      {isLoading && <PageState state="loading" title="Loading analytics" detail="Refreshing workspace metrics." />}
+      {error && <PageState state="error" title="Analytics unavailable" detail={error} actionLabel="Refresh" onAction={() => void fetchAnalytics()} />}
 
       {/* Metrics Overview Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
