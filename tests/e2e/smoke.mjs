@@ -91,7 +91,7 @@ try {
   for (const [iconPath, expectedSize] of [['/icons/icon-192.png', 192], ['/icons/icon-512.png', 512], ['/icons/icon-maskable-512.png', 512]]) {
     const response = await page.request.get(baseUrl + iconPath);
     assert.equal(response.status(), 200, `${iconPath} must be available to the browser`);
-    assert.match(response.headers()['content-type'] || '', /image\\/png/i, `${iconPath} must be served as PNG`);
+    assert.match(response.headers()['content-type'] || '', /image\/png/i, `${iconPath} must be served as PNG`);
     const bytes = await response.body();
     assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a', `${iconPath} must have a PNG signature`);
     assert.equal(bytes.readUInt32BE(16), expectedSize, `${iconPath} width must be ${expectedSize}px`);
