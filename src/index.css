@@ -10,11 +10,11 @@
     background: transparent;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: rgba(16, 185, 129, 0.25);
+    background: rgba(24, 119, 242, 0.22);
     border-radius: 9999px;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background: rgba(16, 185, 129, 0.45);
+    background: rgba(24, 119, 242, 0.42);
   }
 
   .overflow-wrap-anywhere {
@@ -100,23 +100,21 @@ main, section, article, aside, header, footer, nav { min-width: 0; }
 }
 
 
-/* AAKSH AI AUTOPILOT — Midnight Navy / White brand palette.
-   Tailwind emerald utilities are remapped centrally so every existing screen,
-   button, badge, focus ring and card follows the approved #6 colorway. */
+/* AAKSH AI AUTOPILOT — clean white and royal-blue workspace palette. */
 :root {
-  --color-emerald-50: #f3f4fa;
-  --color-emerald-100: #e7e9f4;
-  --color-emerald-200: #d1d5e8;
-  --color-emerald-300: #aeb5d4;
-  --color-emerald-400: #737da9;
-  --color-emerald-500: #3c477b;
-  --color-emerald-600: #14183e;
-  --color-emerald-700: #101432;
-  --color-emerald-800: #0c102b;
-  --color-emerald-900: #080c23;
-  --color-emerald-950: #050719;
-  --color-sky-50: #f4f5fa;
-  --color-teal-50: #f3f4fa;
+  --color-emerald-50: #eff6ff;
+  --color-emerald-100: #dbeafe;
+  --color-emerald-200: #bfdbfe;
+  --color-emerald-300: #93c5fd;
+  --color-emerald-400: #60a5fa;
+  --color-emerald-500: #1877f2;
+  --color-emerald-600: #1666d8;
+  --color-emerald-700: #1456b8;
+  --color-emerald-800: #10458f;
+  --color-emerald-900: #0b3470;
+  --color-emerald-950: #082653;
+  --color-sky-50: #eff6ff;
+  --color-teal-50: #eff6ff;
 }
 
 
@@ -127,3 +125,12 @@ button, input, textarea, select { font: inherit; }
 @supports (padding: max(0px)) {
   body { padding-bottom: env(safe-area-inset-bottom); }
 }
+
+
+/* Consistent, readable feedback surfaces used by page-level states. */
+.page-state { display:flex; align-items:center; gap:.75rem; min-width:0; border:1px solid #dbeafe; border-radius:1rem; background:#fff; padding:1rem; color:#334155; }
+.page-state[data-state="loading"] { color:#475569; }
+.page-state[data-state="empty"] { border-style:dashed; background:#f8fbff; }
+.page-state[data-state="error"], [role="alert"] { border-color:#fecaca; background:#fff7f7; color:#991b1b; }
+.page-state[data-state="success"] { border-color:#bfdbfe; background:#eff6ff; color:#1e40af; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
