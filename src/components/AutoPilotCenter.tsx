@@ -278,11 +278,17 @@ export const AutoPilotCenter: React.FC<{
       const res = await fetch(`/api/autopilot/workflows/${workflowId}/run`, { method: 'POST', credentials: 'same-origin', headers: getCsrfHeaders() });
       const data = await res.json();
       if (res.ok) {
+        const rawStatus = String(data.execution?.status || (data.execution?.approvalRequired ? 'waiting_approval' : 'queued')).toLowerCase();
+        const statusLabel = rawStatus === 'waiting_approval' ? 'Waiting for Approval'
+          : rawStatus === 'approved' ? 'Approved'
+          : rawStatus === 'queued' ? 'Queued'
+          : rawStatus === 'running' ? 'Running'
+          : rawStatus === 'completed' ? 'Completed'
+          : rawStatus === 'setup_required' ? 'Setup Required'
+          : rawStatus.replaceAll('_', ' ');
         setActionMessage({
-          type: data.execution?.approvalRequired ? 'warning' : 'success',
-          text: data.execution?.approvalRequired
-            ? `Workflow executed and staged at Human Approval Gate.`
-            : `Workflow pipeline executed successfully.`
+          type: rawStatus === 'completed' ? 'success' : 'warning',
+          text: `Workflow status: ${statusLabel}. Approval or queueing alone does not mean execution completed.`
         });
         fetchData();
         setActiveTab('history');
@@ -303,9 +309,17 @@ export const AutoPilotCenter: React.FC<{
       const res = await fetch(`/api/autopilot/executions/${executionId}/approve`, { method: 'POST', credentials: 'same-origin', headers: getCsrfHeaders() });
       const data = await res.json();
       if (res.ok) {
+        const approvalStatus = String(data.execution?.status || data.status || 'approved').toLowerCase();
+        const approvalLabel = approvalStatus === 'waiting_approval' ? 'Waiting for Approval'
+          : approvalStatus === 'approved' ? 'Approved'
+          : approvalStatus === 'queued' ? 'Queued'
+          : approvalStatus === 'running' ? 'Running'
+          : approvalStatus === 'completed' ? 'Completed'
+          : approvalStatus === 'setup_required' ? 'Setup Required'
+          : approvalStatus.replaceAll('_', ' ');
         setActionMessage({
-          type: 'success',
-          text: `Execution approved by human operator (Token: ${data.approvalToken}). Pipeline completed.`
+          type: approvalStatus === 'completed' ? 'success' : 'warning',
+          text: `Workflow status: ${approvalLabel}. Owner approval is recorded; worker completion is shown only after a confirmed completed status.`
         });
         fetchData();
       } else {
