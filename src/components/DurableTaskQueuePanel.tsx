@@ -132,7 +132,7 @@ export const DurableTaskQueuePanel: React.FC<{ refreshToken?: number }> = ({ ref
     }
   };
 
-  const canApprove = tenantRole === 'owner' || tenantRole === 'admin';
+  const canApprove = tenantRole === 'owner';
 
   return (
     <section className="mt-5 bg-white border border-emerald-100 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4 min-w-0">
@@ -160,7 +160,7 @@ export const DurableTaskQueuePanel: React.FC<{ refreshToken?: number }> = ({ ref
           maxLength={12000} rows={3} placeholder="Describe the task. Do not paste passwords or API keys."
           className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-emerald-500 focus:outline-none" />
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] text-slate-500">All tasks wait for Owner/Admin approval. Read-only currently reads PROJECT_STATUS.md only.</span>
+          <span className="text-[10px] text-slate-500">All tasks wait for authenticated Tenant Owner approval. Read-only currently reads PROJECT_STATUS.md only.</span>
           <button type="button" onClick={() => void submitTask()} disabled={submitting || !prompt.trim()}
             className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 flex items-center gap-1.5">
             {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5" />}
