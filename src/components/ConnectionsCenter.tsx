@@ -605,7 +605,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.gemini.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
               }`}>
-                {connections?.gemini.configured ? 'Connected' : 'Missing Key'}
+                {connections?.gemini.configured ? 'Configured · not verified' : 'Missing Key'}
               </span>
             </div>
 
@@ -735,7 +735,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.video.status === 'connected' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
               }`}>
-                {connections?.video.status === 'connected' ? 'Connected' : 'Prototype Adapter'}
+                {connections?.video.status === 'connected' ? 'Configured · not verified' : 'Prototype Adapter'}
               </span>
             </div>
 
@@ -803,7 +803,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.elevenlabs.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.elevenlabs.configured ? 'Connected' : 'Unconfigured'}
+                {connections?.elevenlabs.configured ? 'Configured · not verified' : 'Unconfigured'}
               </span>
             </div>
 
@@ -928,7 +928,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.sheets.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.sheets.configured ? 'Connected' : 'Local Memory'}
+                {connections?.sheets.configured ? 'Configured · not verified' : 'Local Memory'}
               </span>
             </div>
 
@@ -1006,7 +1006,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.github?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.github?.configured ? 'Connected' : 'Sandbox Mode'}
+                {connections?.github?.configured ? 'Configured · not verified' : 'Sandbox Mode'}
               </span>
             </div>
 
@@ -1096,7 +1096,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.openai?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.openai?.configured ? 'Connected' : 'Unconfigured'}
+                {connections?.openai?.configured ? 'Configured · not verified' : 'Unconfigured'}
               </span>
             </div>
 
@@ -1162,7 +1162,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.workspace?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.workspace?.configured ? 'Client Ready' : 'Interactive Authorization'}
+                {connections?.workspace?.configured ? 'Configured · not verified' : 'Setup Required'}
               </span>
             </div>
 
@@ -1218,7 +1218,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.database?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.database?.configured ? 'Connected' : 'In-Memory Persistence'}
+                {connections?.database?.configured ? 'Configured · not verified' : 'In-Memory Persistence'}
               </span>
             </div>
 
