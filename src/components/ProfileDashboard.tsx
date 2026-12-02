@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, CircleUserRound, Settings, ShieldCheck, UserRound } from 'lucide-react';
 import type { AppView } from '../types';
 import { roleLabel, type TenantRole } from '../utils/navigation';
+import { PageState } from './PageState';
 
 type SessionUser = { id: string; email: string; displayName: string; role: TenantRole };
 
@@ -13,20 +14,22 @@ export const ProfileDashboard: React.FC<{
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
-      .then(async response => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || 'Account details are unavailable.');
-        if (!cancelled) setUser(data.user as SessionUser);
-      })
-      .catch(cause => {
-        if (!cancelled) setError(cause instanceof Error ? cause.message : 'Account details are unavailable.');
-      })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+  const loadUser = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.user) throw new Error('unavailable');
+      setUser(data.user as SessionUser);
+    } catch {
+      setError('We could not load your account details. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => { void loadUser(); }, [loadUser]);
 
   return (
     <main className="flex-1 min-w-0 overflow-y-auto bg-slate-50 p-3 sm:p-5">
@@ -42,9 +45,11 @@ export const ProfileDashboard: React.FC<{
             </div>
           </div>
           <div className="space-y-4 p-4 sm:p-6">
-            {loading && <p role="status" className="text-sm text-slate-500">Loading account details…</p>}
-            {error && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}
+            {loading && <PageState state="loading" title="Loading account details" detail="Please wait while we open your profile." />}
+            {error && <PageState state="error" title="Account details unavailable" detail={error} actionLabel="Try again" onAction={() => void loadUser()} />}
+            {!loading && !error && !user && <PageState state="empty" title="No account details available" detail="Sign in again or contact your workspace owner if this continues." />}
             {!loading && !error && user && <>
+              <PageState state="success" title="Your account is ready" detail="Your profile details were loaded successfully." />
               <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <UserRound className="h-5 w-5 text-blue-700" />
                 <div className="min-w-0"><p className="text-xs text-slate-500">Name</p><p className="break-words text-sm font-semibold text-slate-900">{user.displayName || 'Account user'}</p></div>
@@ -59,7 +64,6 @@ export const ProfileDashboard: React.FC<{
                 <button type="button" onClick={() => onSelectView('home')} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"><ArrowLeft className="h-4 w-4" /> Return to Dashboard</button>
               </div>
             </>}
-            {!loading && !error && !user && <p className="text-sm text-slate-500">No authenticated account details were returned.</p>}
           </div>
         </div>
       </section>

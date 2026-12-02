@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getCsrfHeaders } from '../utils/csrf';
+import { PageState } from './PageState';
 import { Activity, CheckCircle2, Clock3, Loader2, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
 
 type QueueTask = {
@@ -169,19 +170,15 @@ export const DurableTaskQueuePanel: React.FC<{ refreshToken?: number }> = ({ ref
         </div>
       </div>
 
-      {error && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{error}</div>}
-      {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">{notice}</div>}
+      {error && <PageState state="error" title="Task update unavailable" detail="We could not complete that request. Please refresh and try again." />}
+      {notice && <PageState state="success" title="Update received" detail={notice} />}
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-bold uppercase tracking-wide text-slate-700">Recent tasks ({tasks.length})</h4>
           {loading && <span className="text-[10px] text-slate-500">Loading…</span>}
         </div>
-        {tasks.length === 0 && !loading ? (
-          <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
-            No durable tasks found in this workspace yet.
-          </div>
-        ) : tasks.map(task => (
+        {loading ? <PageState state="loading" title="Loading tasks" /> : tasks.length === 0 ? <PageState state="empty" title="No tasks yet" detail="Tasks you submit will appear here." /> : tasks.map(task => (
           <article key={task.id} className="rounded-xl border border-slate-200 p-3 space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">

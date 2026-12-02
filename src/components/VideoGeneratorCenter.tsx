@@ -17,6 +17,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { VideoGenerationJob, VideoConnectionStatus, ElevenLabsConnectionStatus } from '../types';
+import { PageState } from './PageState';
 
 export const VideoGeneratorCenter: React.FC = () => {
   const [topic, setTopic] = useState<string>('How Modern AI Agents Work Under the Hood');
@@ -444,11 +445,7 @@ export const VideoGeneratorCenter: React.FC = () => {
               <span className="text-[10px] text-slate-400 font-mono">Live Status</span>
             </div>
 
-            {jobs.length === 0 ? (
-              <div className="p-6 text-center text-slate-400 text-xs">
-                No video jobs yet. Generate your first video on the left.
-              </div>
-            ) : (
+            {jobs.length === 0 ? <PageState state="empty" title="No video jobs yet" detail="Create a video to see its progress here." /> : (
               jobs.map((job) => (
                 <div key={job.id} className="p-3 rounded-xl border border-slate-200 hover:border-emerald-200 transition-colors bg-slate-50/60 space-y-2.5 min-w-0">
                   <div className="flex items-center justify-between gap-2 min-w-0">

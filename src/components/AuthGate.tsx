@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { getCsrfHeaders } from '../utils/csrf';
 import { LockKeyhole, LogIn, UserPlus, ShieldCheck, LogOut, Copy, Users, LoaderCircle, AlertCircle } from 'lucide-react';
 import { UniversalVoiceGuide } from './UniversalVoiceGuide';
+import { PageState } from './PageState';
 
 type AuthUser = { id: string; email: string; displayName: string; role: 'owner' | 'admin' | 'member' };
 type AuthMode = 'login' | 'bootstrap' | 'invite';
@@ -211,7 +212,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
   };
 
   if (checking) {
-    return <><div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-600"><LoaderCircle className="w-5 h-5 animate-spin mr-2" /> Checking secure session…</div><UniversalVoiceGuide /></>;
+    return <><main className="min-h-screen bg-slate-50 flex items-center justify-center p-4"><div className="w-full max-w-md"><PageState state="loading" title="Checking your secure session" detail="Please wait while we prepare your workspace." /></div></main><UniversalVoiceGuide /></>;
   }
 
   if (!user) {

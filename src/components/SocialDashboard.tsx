@@ -3,6 +3,7 @@ import { Activity, BarChart3, Bot, Camera, Clapperboard, Heart, Home, Link2, Mes
 import type { AppView, ServerHealth } from '../types';
 import { SocialExtensionsPanel } from './SocialExtensionsPanel';
 import { OwnerApprovalPanel } from './OwnerApprovalPanel';
+import { PageState } from './PageState';
 
 type FeedPost = { id: string; userId: string; text: string; likes: number; commentsCount: number; likedByMe: boolean; createdAt: string };
 type FeedComment = { id: string; userId: string; text: string; createdAt: string };
@@ -140,8 +141,8 @@ export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-slate-400">{draft.length}/5000</span><button onClick={() => void createPost()} disabled={!draft.trim() || posting} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"><Send className="h-4 w-4"/>{posting ? 'Posting…' : 'Post'}</button></div>
         </div>
 
-        {error && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error}</div>}
-        {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Loading your workspace feed…</div> : posts.length === 0 ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center"><Sparkles className="mx-auto h-8 w-8 text-blue-600"/><h3 className="mt-2 font-semibold text-slate-900">Your feed starts here</h3><p className="mt-1 text-sm text-slate-500">Create the first post for your workspace.</p></div> : posts.map(post => <article key={post.id} id={'post-' + post.id} ref={node => { postElements.current[post.id] = node; }} className={'rounded-2xl border bg-white p-4 shadow-sm ' + (sharedPostId === post.id ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200')}>
+        {error && <PageState state="error" title="Something went wrong" detail="We could not complete that update. Please try again." />}
+        {loading ? <PageState state="loading" title="Loading your workspace feed" /> : posts.length === 0 ? <PageState state="empty" title="Your feed starts here" detail="Create the first post for your workspace." /> : posts.map(post => <article key={post.id} id={'post-' + post.id} ref={node => { postElements.current[post.id] = node; }} className={'rounded-2xl border bg-white p-4 shadow-sm ' + (sharedPostId === post.id ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200')}>
           <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-800">AA</div><div className="min-w-0"><p className="text-sm font-semibold text-slate-900">Workspace member</p><p className="text-xs text-slate-500">{new Date(post.createdAt).toLocaleString()}</p></div></div>
           <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-slate-800">{post.text}</p>
           <div className="mt-4 flex items-center justify-between border-b border-slate-100 pb-3 text-xs text-slate-500"><span>{post.likes} likes</span><span>{post.commentsCount} comments</span></div>
