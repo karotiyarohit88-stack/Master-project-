@@ -97,10 +97,10 @@ export const VoiceStudioCenter: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col h-full max-w-5xl w-full mx-auto p-2.5 sm:p-4 overflow-y-auto min-w-0">
       {/* Top Banner */}
-      <div className="bg-white border border-emerald-100 rounded-2xl p-4 sm:p-5 shadow-2xs mb-4 min-w-0">
+      <div className="bg-white border border-blue-100 rounded-2xl p-4 sm:p-5 shadow-2xs mb-4 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center flex-shrink-0">
               <Mic className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -115,7 +115,7 @@ export const VoiceStudioCenter: React.FC = () => {
               onClick={handleTestElevenLabs}
               className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5"
             >
-              <Radio className="w-3.5 h-3.5 text-emerald-600" />
+              <Radio className="w-3.5 h-3.5 text-blue-600" />
               <span>Test ElevenLabs</span>
             </button>
           </div>
@@ -124,7 +124,7 @@ export const VoiceStudioCenter: React.FC = () => {
         {/* Status Message */}
         {statusMessage && (
           <div className={`mt-3 p-2.5 rounded-xl text-xs flex items-center gap-2 ${
-            statusMessage.type === 'success' ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' :
+            statusMessage.type === 'success' ? 'bg-blue-50 border border-blue-200 text-blue-800' :
             statusMessage.type === 'info' ? 'bg-slate-50 border border-slate-200 text-slate-800' :
             'bg-amber-50 border border-amber-200 text-amber-900'
           }`}>
@@ -138,8 +138,8 @@ export const VoiceStudioCenter: React.FC = () => {
         {/* Left: Voice Selection Library (5 cols) */}
         <div className="lg:col-span-5 space-y-4 min-w-0">
           <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3 min-w-0">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-              <Volume2 className="w-4 h-4 text-emerald-600" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
+              <Volume2 className="w-4 h-4 text-blue-600" />
               Voice Personas Library
             </h3>
             <p className="text-[11px] text-slate-500">Select an active narrator for automated video generation:</p>
@@ -157,14 +157,14 @@ export const VoiceStudioCenter: React.FC = () => {
                   onClick={() => setSelectedVoiceId(voice.id)}
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     selectedVoiceId === voice.id
-                      ? 'border-emerald-500 bg-emerald-50/50 shadow-2xs'
+                      ? 'border-blue-500 bg-blue-50/50 shadow-2xs'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-900">{voice.name}</span>
                     {selectedVoiceId === voice.id && (
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 font-bold">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-200 text-blue-900 font-bold">
                         ACTIVE
                       </span>
                     )}
@@ -176,7 +176,7 @@ export const VoiceStudioCenter: React.FC = () => {
 
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
               <p className="font-semibold text-slate-800 flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
                 Connection Status
               </p>
               <p>
@@ -191,8 +191,8 @@ export const VoiceStudioCenter: React.FC = () => {
         {/* Right: Synthesis Tester & Audio Player (7 cols) */}
         <div className="lg:col-span-7 space-y-4 min-w-0">
           <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4 min-w-0">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-emerald-600" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-blue-600" />
               Live Speech Synthesis & Preview
             </h3>
 
@@ -203,7 +203,7 @@ export const VoiceStudioCenter: React.FC = () => {
                 value={testText}
                 onChange={(e) => setTestText(e.target.value)}
                 placeholder="Type script text to preview voice..."
-                className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none leading-relaxed"
+                className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-blue-500 focus:outline-none leading-relaxed"
               />
             </div>
 
@@ -216,7 +216,7 @@ export const VoiceStudioCenter: React.FC = () => {
                 type="button"
                 onClick={handleSynthesize}
                 disabled={isSynthesizing || !testText.trim()}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
               >
                 <Mic className="w-3.5 h-3.5" />
                 <span>{isSynthesizing ? 'Synthesizing...' : 'Synthesize Speech'}</span>
@@ -225,16 +225,16 @@ export const VoiceStudioCenter: React.FC = () => {
 
             {/* Audio Player Card */}
             {audioUrl && (
-              <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-2">
+              <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-200 space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-emerald-950 flex items-center gap-1.5">
-                    <Volume2 className="w-4 h-4 text-emerald-600" />
+                  <span className="font-semibold text-blue-950 flex items-center gap-1.5">
+                    <Volume2 className="w-4 h-4 text-blue-600" />
                     Generated Audio Output
                   </span>
                   <a
                     href={audioUrl}
                     download="master_agent_voice.mp3"
-                    className="text-[11px] text-emerald-700 hover:text-emerald-800 font-medium"
+                    className="text-[11px] text-blue-700 hover:text-blue-800 font-medium"
                   >
                     Download Clip
                   </a>
