@@ -117,7 +117,7 @@ export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; 
             { id: 'voice-studio', label: 'Voice Studio', icon: Mic, view: 'voice' as AppView },
             { id: 'settings', label: 'Settings', icon: Settings, view: 'home' as AppView }
           ].filter(item => !item.ownerOnly || userRole === 'owner').map(item => { const Icon = item.icon; return <button key={item.id} type="button" onClick={() => item.label === 'Settings' ? onOpenSettings() : onSelectView(item.view)} className={'mb-1 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors ' + (item.label === 'Social Feed' ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-50 hover:text-blue-800')}><Icon className="h-4 w-4"/>{item.label}</button>; })}
-          <div className="mt-3 border-t border-slate-100 pt-3"><p className="px-2 text-[10px] leading-4 text-slate-400">Workspace-scoped feed and tools. Dashboard switching is available from your profile menu.</p></div>
+          <div className="mt-3 border-t border-slate-100 pt-3"><p className="px-2 text-[10px] leading-4 text-slate-400">Workspace-scoped feed and tools. Open your personal account dashboard from the profile icon.</p></div>
         </section>
       </aside>
       <section className="min-w-0 space-y-4">
