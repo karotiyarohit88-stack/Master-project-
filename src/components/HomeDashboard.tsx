@@ -226,7 +226,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="text-[10px] text-slate-500 block">{translateUi('Core Backend', language)}</span>
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className={`w-2 h-2 rounded-full ${serverHealth?.status === 'ok' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
               <span className="font-bold text-slate-800" >{translateUi(serverHealth?.status === 'ok' ? 'Backend available' : 'Status unavailable', language)}</span>
             </div>
             <p className="text-[10px] text-slate-400">{serverHealth?.appName || 'Live server health not confirmed'}</p>
@@ -236,8 +236,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="text-[10px] text-slate-500 block">{translateUi('AI Model Engine', language)}</span>
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span className="font-bold text-slate-800">{connectionsData?.gemini?.configured ? (connectionsData?.gemini?.model || serverHealth?.model || 'Configured') : 'Model status unavailable'}</span>
+              <span className={`w-2 h-2 rounded-full ${connectionsData?.gemini?.configured ? 'bg-amber-500' : 'bg-slate-400'}`} />
+              <span className="font-bold text-slate-800">{connectionsData?.gemini?.configured ? 'Configured · not verified' : 'Setup Required'}</span>
             </div>
             <p className="text-[10px] text-slate-400">Multi-Turn + Code Analysis</p>
           </div>
@@ -285,16 +285,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <span className="text-[10px] text-slate-500 block">Publishing Safety Gate</span>
             <div className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span className="font-bold text-slate-800">Enforced</span>
+              <span className="font-bold text-slate-800">Approval Required</span>
             </div>
-            <p className="text-[10px] text-slate-400">Zero Unapproved Dispatches</p>
+            <p className="text-[10px] text-slate-400">External dispatch requires Owner approval</p>
           </div>
 
           {/* Auto Pilot */}
           <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="text-[10px] text-slate-500 block">Auto Pilot Status</span>
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span className={`w-2 h-2 rounded-full ${workflowsCount > 0 ? 'bg-amber-500' : 'bg-slate-400'}`} />
               <span className="font-bold text-slate-800">{workflowsCount} Configured Workflows</span>
             </div>
             <p className="text-[10px] text-slate-400">Scheduled + Webhooks</p>
