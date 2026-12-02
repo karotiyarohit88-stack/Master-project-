@@ -626,7 +626,7 @@ export const ConnectionsCenter: React.FC = () => {
                 <label className="font-semibold text-slate-700 block">Server API Key Override</label>
                 <input
                   type="password"
-                  placeholder={connections?.gemini.configured ? '•••••••••••••••• (Active)' : 'Enter GEMINI_API_KEY'}
+                  placeholder={connections?.gemini.configured ? '•••••••••••••••• (Saved)' : 'Enter GEMINI_API_KEY'}
                   value={geminiKeyInput}
                   onChange={(e) => setGeminiKeyInput(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none font-mono text-[11px]"
@@ -869,12 +869,12 @@ export const ConnectionsCenter: React.FC = () => {
                 </div>
               </div>
               <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex-shrink-0">
-                Ready
+                Setup Required
               </span>
             </div>
 
             <div className="space-y-2 text-xs">
-              <label className="font-semibold text-slate-700 block">Active Target Channels</label>
+              <label className="font-semibold text-slate-700 block">Selected Target Channels</label>
               <div className="grid grid-cols-2 gap-2">
                 {Object.entries(platforms).map(([platform, enabled]) => (
                   <label key={platform} className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
