@@ -27,6 +27,25 @@ test('floating voice guide stays clear of mobile bottom navigation', () => {
   assert.match(guide, /#1877F2/);
 });
 
+
+test('shared feedback states are integrated across primary workspace pages', () => {
+  const pages = [
+    'src/components/SocialDashboard.tsx',
+    'src/components/AutoPilotCenter.tsx',
+    'src/components/AnalyticsCenter.tsx',
+    'src/components/AutomationLogsCenter.tsx',
+    'src/components/AAKSHWorkspaceCenter.tsx',
+    'src/components/DurableTaskQueuePanel.tsx',
+    'src/components/ConnectionsCenter.tsx',
+    'src/components/VideoGeneratorCenter.tsx',
+    'src/components/PublishingCenter.tsx'
+  ];
+  for (const path of pages) {
+    const page = read(path);
+    assert.match(page, /PageState/, path + ' should use shared feedback states');
+  }
+});
+
 test('PWA manifest has standalone launch, royal-blue theme and required icon sizes', () => {
   const manifest = JSON.parse(read('public/manifest.json'));
   assert.equal(manifest.display, 'standalone');
