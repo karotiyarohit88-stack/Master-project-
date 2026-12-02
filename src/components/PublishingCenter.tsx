@@ -23,8 +23,9 @@ export const PublishingCenter: React.FC = () => {
   const [isApproving, setIsApproving] = useState<boolean>(false);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [newTopic, setNewTopic] = useState<string>('');
-  const [newPlatform, setNewPlatform] = useState<'facebook_page' | 'youtube'>('facebook_page');
+  const [newPlatform, setNewPlatform] = useState<'facebook_page' | 'instagram' | 'youtube'>('facebook_page');
   const [newVideoUrl, setNewVideoUrl] = useState<string>('');
+  const [newImageUrl, setNewImageUrl] = useState<string>('');
   const [notification, setNotification] = useState<{ type: 'success' | 'warning' | 'error'; text: string } | null>(null);
   const [isReviewingGate, setIsReviewingGate] = useState<boolean>(false);
 
@@ -67,14 +68,14 @@ export const PublishingCenter: React.FC = () => {
       const res = await fetch('/api/phase4/post-automation/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...getCsrfHeaders(), 'Idempotency-Key': 'social-' + crypto.randomUUID() },
-        body: JSON.stringify({ prompt: newTopic.trim(), summary: newTopic.trim(), platform: newPlatform, ...(newPlatform === 'youtube' ? { videoUrl: newVideoUrl.trim(), privacyStatus: 'private' } : {}) })
+        body: JSON.stringify({ prompt: newTopic.trim(), summary: newTopic.trim(), platform: newPlatform, ...(newVideoUrl.trim() ? { videoUrl: newVideoUrl.trim() } : {}), ...(newImageUrl.trim() ? { imageUrl: newImageUrl.trim() } : {}), privacyStatus: 'private' })
       });
       const data = await res.json();
       if (!res.ok) {
         setNotification({ type: 'error', text: data.error || 'Post request could not be queued.' });
         return;
       }
-      setNewTopic(''); setNewVideoUrl('');
+      setNewTopic(''); setNewVideoUrl(''); setNewImageUrl('');
       setNotification({ type: 'success', text: `Task ${data.task.id} saved. Tenant Owner approval is required before publishing.` });
       await fetchQueue();
       setSelectedPostId(data.task.id);
@@ -156,7 +157,7 @@ export const PublishingCenter: React.FC = () => {
 
         <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3">
           <h4 className="text-xs font-bold text-slate-900">Per-Post Human Approval Required</h4>
-          <p className="text-[11px] text-slate-700 mt-1">Automatic publishing is disabled. Every external post must be individually approved by a workspace Owner/Admin and confirmed by the configured provider.</p>
+          <p className="text-[11px] text-slate-700 mt-1">Automatic publishing is disabled. Every external post must be individually approved by the authenticated Tenant Owner and confirmed by the configured provider.</p>
         </div>
 
         {/* Notification feedback */}
@@ -195,22 +196,29 @@ export const PublishingCenter: React.FC = () => {
                 className="text-xs px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium cursor-pointer"
               >
                 <option value="facebook_page">Facebook Page</option>
+                <option value="instagram">Instagram Business</option>
                 <option value="youtube">YouTube</option>
               </select>
             </div>
+            {newPlatform !== 'youtube' && (
+              <>
+                <input type="url" value={newImageUrl} onChange={(e: any) => setNewImageUrl(e.target.value)} placeholder="Optional approved public image URL" className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+                <input type="url" value={newVideoUrl} onChange={(e: any) => setNewVideoUrl(e.target.value)} placeholder="Optional approved public video URL" className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+              </>
+            )}
             {newPlatform === 'youtube' && (
               <input
                 type="url"
                 value={newVideoUrl}
                 onChange={(e: any) => setNewVideoUrl(e.target.value)}
-                placeholder="Verified video URL (Runway CloudFront / approved storage)"
+                placeholder="Verified video URL (approved storage)"
                 className="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"
               />
             )}
             <button
               type="button"
               onClick={handlePreparePost}
-              disabled={!newTopic.trim() || (newPlatform === 'youtube' && !newVideoUrl.trim())}
+              disabled={!newTopic.trim() || (newPlatform === 'youtube' && !newVideoUrl.trim()) || (newPlatform === 'instagram' && !newImageUrl.trim() && !newVideoUrl.trim())}
               className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-50"
             >
               Prepare Post Draft

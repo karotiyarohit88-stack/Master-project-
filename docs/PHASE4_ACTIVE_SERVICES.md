@@ -30,3 +30,14 @@ The Meta and YouTube credentials must be Owner-authorized OAuth credentials for 
 ## Required Phase 4 migration
 
 20261201_003_phase4_active_services.sql creates the public-share table/RLS and extends the approval provider/action allowlists. It is a migration file only. Keep RUN_DB_MIGRATIONS=false; do not apply it to Production without separate approval.
+
+
+## Phase 4.5 — Voiceover, FFmpeg assembly and Meta media publishing
+
+- Marketing video worker now requires the encrypted Owner secrets `elevenlabs` and `media_storage` in addition to the Runway secret. The ElevenLabs request uses `eleven_flash_v2_5`; FFmpeg muxes the synthesized MP3 narration with the generated video.
+- Configure the `media_storage` Owner secret as JSON with a short-lived presigned HTTPS PUT URL and a public HTTPS URL, for example: `{"putUrl":"https://storage.googleapis.com/…signed…","publicUrl":"https://storage.googleapis.com/…/render.mp4","contentType":"video/mp4"}`. Use a narrowly scoped, single-object upload URL. The public URL must be on the existing approved media-host allowlist. Do not store a permanent storage access key in this secret.
+- The worker requires an installed FFmpeg binary (or `FFMPEG_PATH` server environment setting). Missing ElevenLabs, FFmpeg or storage setup fails the task; it never returns a completed media result. The final output URL and byte count are stored in the durable agent task result; local temp files are deleted.
+- Post Automation now supports Facebook Page image/video media and Instagram Business image/Reels publishing through Meta Graph API. Configure the encrypted `meta_graph` secret as JSON containing `pageId`, `pageAccessToken`, and, for Instagram, `instagramUserId`. The Instagram account must be a Business/Creator account linked to that Page with the required publishing permissions.
+- Requests must include a public approved-host `imageUrl` or `videoUrl`; URLs are validated server-side. Instagram container processing is polled and only a confirmed media publication ID is returned as published.
+- These are approval-gated queued actions. The existing database trigger creates the Phase 3 approval record; unknown providers remain blocked. Emergency Halt is rechecked before provider calls and before Instagram publication.
+- No Dashboard layout/navigation redesign, Production migration, Render deployment, or environment mutation is included. The existing Phase 4 migration remains separately gated; no new Production migration is required for this worker/result implementation.

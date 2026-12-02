@@ -90,18 +90,25 @@ export function createPhase4ActiveServicesRouter(options: { pool?: DbPool | null
         source: 'phase4_active_services', module, action, provider: actionProvider,
         summary: (summary || prompt).slice(0, 240),
         ...(module === 'marketing_video' ? {
+          voiceoverText: validText(req.body?.voiceoverText, 5000) ? req.body.voiceoverText.trim() : prompt.slice(0, 5000),
+          ...(validText(req.body?.voiceId, 64) ? { voiceId: req.body.voiceId.trim() } : {}),
           duration: Math.min(Math.max(Number(req.body?.duration) || 5, 5), 10),
           aspectRatio: ['16:9','9:16','1:1'].includes(req.body?.aspectRatio) ? req.body.aspectRatio : '16:9'
         } : {}),
         ...(module === 'post_automation' ? {
           platform: req.body?.platform,
           ...(validText(req.body?.videoUrl, 2048) && validHttpsUrl(req.body.videoUrl) ? { videoUrl: req.body.videoUrl } : {}),
+          ...(validText(req.body?.imageUrl, 2048) && validHttpsUrl(req.body.imageUrl) ? { imageUrl: req.body.imageUrl } : {}),
+          ...(validText(req.body?.caption, 5000) ? { caption: req.body.caption.trim() } : {}),
           ...(validText(req.body?.pageId, 128) ? { pageId: req.body.pageId } : {}),
           privacyStatus: ['private','unlisted','public'].includes(req.body?.privacyStatus) ? req.body.privacyStatus : 'private'
         } : {})
       };
-      if (module === 'post_automation' && !['facebook_page','youtube'].includes(String(req.body?.platform))) {
-        return res.status(400).json({ error: 'Supported platforms are facebook_page and youtube.' });
+      if (module === 'post_automation' && !['facebook_page','instagram','youtube'].includes(String(req.body?.platform))) {
+        return res.status(400).json({ error: 'Supported platforms are facebook_page, instagram and youtube.' });
+      }
+      if (module === 'post_automation' && req.body?.platform === 'instagram' && !validHttpsUrl(req.body?.videoUrl) && !validHttpsUrl(req.body?.imageUrl)) {
+        return res.status(409).json({ status: 'setup_required', code: 'MEDIA_ASSET_REQUIRED', message: 'A public HTTPS imageUrl or videoUrl asset is required before this Instagram post can be queued.' });
       }
       if (module === 'post_automation' && req.body?.platform === 'youtube' && !validHttpsUrl(req.body?.videoUrl)) {
         return res.status(400).json({ error: 'YouTube publishing requires a verified HTTPS video asset URL.' });
@@ -141,7 +148,7 @@ export function createPhase4ActiveServicesRouter(options: { pool?: DbPool | null
     try {
       const rows = await withTenant(pool, ctx, client => client.query(
         `SELECT id,task_type,status,requires_approval,created_at,updated_at,completed_at,
-                payload->>'module' AS module, payload->>'provider' AS provider,
+                payload->>'module' AS module, payload->>'provider' AS provider, payload->>'platform' AS platform, payload->>'platform' AS platform,
                 result,last_error
            FROM agent_tasks
           WHERE tenant_id=$1 AND owner_id=$2 AND payload->>'source'='phase4_active_services'
@@ -149,11 +156,11 @@ export function createPhase4ActiveServicesRouter(options: { pool?: DbPool | null
         [ctx.tenantId, ctx.userId]
       ));
       return res.json({ actions: rows.rows.map(row => ({
-        id: row.id, type: row.module, provider: row.provider, status: row.status,
+        id: row.id, type: row.module, provider: row.provider, platform: row.platform, status: row.status,
         requiresApproval: row.requires_approval, createdAt: row.created_at,
         updatedAt: row.updated_at, completedAt: row.completed_at,
         result: row.status === 'completed' ? row.result : undefined,
-        error: row.last_error ? 'Action failed. Review Owner audit logs.' : undefined
+        error: row.last_error === 'SETUP_REQUIRED' ? 'setup_required: Configure the required Owner provider secret or media service.' : row.last_error ? 'Action failed. Review Owner audit logs.' : undefined
       })) });
     } catch {
       return res.status(503).json({ error: 'Action history is unavailable.' });
