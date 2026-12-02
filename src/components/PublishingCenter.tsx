@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { PublishingPost } from '../types';
 import { getCsrfHeaders } from '../utils/csrf';
+import { PageState } from './PageState';
 
 export const PublishingCenter: React.FC = () => {
   const [queue, setQueue] = useState<PublishingPost[]>([]);
@@ -235,9 +236,7 @@ export const PublishingCenter: React.FC = () => {
               <span className="text-[10px] text-slate-400 font-mono">Select to review</span>
             </div>
 
-            {queue.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-4">No posts in publishing queue.</p>
-            ) : (
+            {queue.length === 0 ? <PageState state="empty" title="Publishing queue is empty" detail="Approved and prepared posts will appear here for review." /> : (
               <div className="space-y-2">
                 {queue.map((post) => (
                   <div
