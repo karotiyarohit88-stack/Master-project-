@@ -51,6 +51,7 @@ export interface SystemCapabilityRegistry {
   lastUpdated: string;
 }
 
+// Defaults never claim a live connection or verification; only a successful runtime test may promote a capability status.
 export const INITIAL_CAPABILITY_REGISTRY: SystemCapabilityRegistry = {
   lastUpdated: new Date().toISOString(),
   googleApps: [
@@ -59,10 +60,9 @@ export const INITIAL_CAPABILITY_REGISTRY: SystemCapabilityRegistry = {
       name: 'Google Sheets',
       purpose: 'Read, append, and query automated workflow records and analytics data',
       iconName: 'Table',
-      status: 'Connected',
+      status: 'Needs configuration',
       requiredScopes: ['https://www.googleapis.com/auth/spreadsheets', 'https://www.googleapis.com/auth/drive.readonly'],
       supportedActions: ['Read Rows', 'Append Log Row', 'Create Spreadsheet', 'Sync AutoPilot Data'],
-      lastTested: new Date().toISOString(),
       docsUrl: 'https://developers.google.com/sheets/api'
     },
     {
@@ -171,7 +171,7 @@ export const INITIAL_CAPABILITY_REGISTRY: SystemCapabilityRegistry = {
       name: 'AI Image Generation & Editing',
       category: 'image',
       purpose: 'Generate futuristic graphics, banners, thumbnails, and edit existing assets',
-      status: 'Working — verified',
+      status: 'Needs configuration',
       provider: 'Google Gemini Imagen 3 / AI Studio Tool',
       supportedActions: ['Generate Image Prompt', 'Edit Image Asset', 'Export High-Res PNG'],
       lastTested: new Date().toISOString()
