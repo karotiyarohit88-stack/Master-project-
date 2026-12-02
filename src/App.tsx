@@ -112,7 +112,7 @@ export default function App() {
   const [workflowCurrentStep, setWorkflowCurrentStep] = useState<number>(0);
   const [workflowSteps, setWorkflowSteps] = useState<WorkflowStepItem[]>([
     { id: 's1', name: 'Durable Task Intake', description: 'Store the requested read-only project-status task in the tenant PostgreSQL queue', toolName: 'Task Queue API', status: 'pending', expectedResult: 'PostgreSQL task ID' },
-    { id: 's2', name: 'Human Approval Gate', description: 'Require an authenticated tenant Owner/Admin approval before execution', toolName: 'Approval API', status: 'waiting_approval', expectedResult: 'Recorded approval timestamp' },
+    { id: 's2', name: 'Human Approval Gate', description: 'Require an authenticated tenant Owner approval before execution', toolName: 'Approval API', status: 'waiting_approval', expectedResult: 'Recorded approval timestamp' },
     { id: 's3', name: 'Background Worker Execution', description: 'Read the fixed PROJECT_STATUS.md source; no shell commands or arbitrary file paths', toolName: 'Read-only Worker', status: 'pending', expectedResult: 'Bounded task result' },
     { id: 's4', name: 'Persist & Review Result', description: 'Save the verified output and show the task state from PostgreSQL', toolName: 'PostgreSQL', status: 'pending', expectedResult: 'Completed task result' }
   ]);
