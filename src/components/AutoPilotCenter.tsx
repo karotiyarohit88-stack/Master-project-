@@ -504,7 +504,7 @@ export const AutoPilotCenter: React.FC<{
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 truncate">Auto Pilot & Trigger Center</h2>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-200 flex-shrink-0">
-                  {workflows.filter(w => w.enabled).length} Active Workflows
+                  {workflows.filter(w => w.enabled).length} Enabled Workflows
                 </span>
               </div>
               <p className="text-xs text-slate-500 truncate">
