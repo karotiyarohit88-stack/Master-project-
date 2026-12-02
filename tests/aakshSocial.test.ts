@@ -34,6 +34,15 @@ class SocialDb {
       this.posts.push(post);
       return { rows: [{ id: post.id, author_user_id: post.author_user_id, body: post.body, created_at: post.created_at }] };
     }
+    if (/SELECT p\.id, p\.author_user_id, p\.body/.test(sql) && /WHERE p\.id = \$1 AND p\.tenant_id = \$2/.test(sql)) {
+      const post = this.posts.find(p => p.id === values[0] && p.tenant_id === values[1] && !p.deleted_at);
+      return { rows: post ? [{
+        id: post.id, author_user_id: post.author_user_id, body: post.body, created_at: post.created_at,
+        likes_count: this.likes.filter(x => x.tenant_id === post.tenant_id && x.post_id === post.id).length,
+        comments_count: this.comments.filter(x => x.tenant_id === post.tenant_id && x.post_id === post.id).length,
+        liked_by_me: this.likes.some(x => x.tenant_id === post.tenant_id && x.post_id === post.id && x.user_id === values[2])
+      }] : [] };
+    }
     if (/SELECT p\.id, p\.author_user_id, p\.body/.test(sql)) {
       return { rows: this.posts.filter(p => p.tenant_id === values[0] && !p.deleted_at).map(p => ({
         id: p.id, author_user_id: p.author_user_id, body: p.body, created_at: p.created_at,
@@ -110,6 +119,10 @@ test('AAKSH social post, feed, likes and comments use shared tenant-scoped Postg
   assert.equal(feed.status, 200);
   assert.equal((await feed.json() as any).posts.length, 1);
 
+  const shared = await fetch(url + '/api/aaksh/social/posts/' + POST_ID);
+  assert.equal(shared.status, 200);
+  assert.equal((await shared.json() as any).post.text, 'Shared social workspace');
+
   const liked = await fetch(url + '/api/aaksh/social/posts/' + POST_ID + '/like', { method: 'POST' });
   assert.equal(liked.status, 200);
   assert.equal((await liked.json() as any).likes, 1);
@@ -141,6 +154,8 @@ test('AAKSH social routes do not reveal or mutate another tenant posts', async (
   try {
     const feed = await fetch(url + '/api/aaksh/social/feed');
     assert.equal((await feed.json() as any).posts.length, 0);
+    const shared = await fetch(url + '/api/aaksh/social/posts/' + POST_ID);
+    assert.equal(shared.status, 404);
     const comment = await fetch(url + '/api/aaksh/social/posts/' + POST_ID + '/comments', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Cross tenant attempt' })
     });
