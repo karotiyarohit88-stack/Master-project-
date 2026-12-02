@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { APP_MODULES, getVisibleModules, isOwnerOnlyView, roleLabel } from '../src/utils/navigation.ts';
+import { INITIAL_CAPABILITY_REGISTRY } from '../src/config/capabilityRegistry.ts';
 
 const source = (path: string) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
@@ -84,6 +85,19 @@ test('Social shortcuts use unique stable keys and shared post links resolve tena
   assert.match(social, /\/api\/aaksh\/social\/posts\//);
   assert.match(router, /socialRouter\.get\('\/posts\/:postId'/);
   assert.match(router, /WHERE p\.id = \$1 AND p\.tenant_id = \$2 AND p\.deleted_at IS NULL/);
+});
+
+test('capability registry defaults never claim live connection or verification without a runtime test', () => {
+  const entries = [
+    ...INITIAL_CAPABILITY_REGISTRY.googleApps,
+    ...INITIAL_CAPABILITY_REGISTRY.mediaCapabilities,
+    ...INITIAL_CAPABILITY_REGISTRY.appBuildingCapabilities
+  ];
+  for (const item of entries) {
+    assert.notEqual(item.status, 'Connected', item.name + ' must not default to Connected');
+    assert.notEqual(item.status, 'Working — verified', item.name + ' must not default to verified');
+    assert.equal(item.lastTested, undefined, item.name + ' must not receive a fabricated test timestamp');
+  }
 });
 
 test('AutoPilot status copy never treats approval alone as completed execution', () => {
