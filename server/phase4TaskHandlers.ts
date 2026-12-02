@@ -3,6 +3,7 @@ import { resolveActiveSecretsForOwner } from '../secrets.ts';
 import { assertOwnerEmergencyHaltClear } from './emergencyHalt.ts';
 import { writeOwnerAuditLog } from './ownerAudit.ts';
 import { registerAgentTaskHandler, type AgentTaskHandler } from '../agentTaskWorkerRuntime.ts';
+import { synthesizeAndAssembleVoiceover } from './mediaPipeline.ts';
 
 type JsonObject = Record<string, any>;
 const RUNWAY_VERSION = '2024-11-06';
@@ -121,26 +122,89 @@ const marketingVideoHandler: AgentTaskHandler = async (task, { signal }) => {
     if (state.status === 'SUCCEEDED') {
       const output = Array.isArray(state.output) ? state.output[0] : undefined;
       if (typeof output !== 'string' || !output.startsWith('https://')) throw new Error('Runway completed without a valid HTTPS output.');
-      try { await audit(task, 'Runway video generation completed', 'success', 'Provider confirmed generation. Output URL is temporary and must be moved to durable storage before long-term use.'); }
+      await assertOwnerEmergencyHaltClear(task.tenant_owner_id);
+      const media = await synthesizeAndAssembleVoiceover({
+        videoUrl: output,
+        text: String(payload.voiceoverText || task.original_prompt).slice(0, 5000),
+        voiceId: typeof payload.voiceId === 'string' ? payload.voiceId : undefined,
+        elevenLabsKey: secrets.elevenlabs,
+        storageSecret: secrets.media_storage,
+        signal
+      });
+      try { await audit(task, 'Marketing video voiceover assembled and stored', 'success', 'ElevenLabs synthesis, FFmpeg assembly and durable media upload were confirmed.'); }
       catch { auditPersisted = false; }
-      return { provider: 'runway', providerTaskId: taskId, status: 'completed', temporaryOutputUrl: output, outputExpiresInHours: 24, durableStorage: false, auditPersisted };
+      return { provider: 'runway', voiceProvider: 'elevenlabs', providerTaskId: taskId, status: 'completed', outputUrl: media.outputUrl, durableStorage: true, bytes: media.bytes, auditPersisted };
     }
   }
   throw new Error('Runway generation exceeded the worker polling window; provider task may still be running.');
 };
 
+function approvedMetaAsset(value: unknown): string {
+  if (typeof value !== 'string' || value.length > 2048) throw new Error('A public media asset URL is required.');
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.username || url.password || url.hash ||
+      !(url.hostname === 'storage.googleapis.com' || url.hostname.endsWith('.cloudfront.net') || url.hostname.endsWith('.googleusercontent.com'))) {
+    throw new Error('Media asset host is not on the approved HTTPS media host allowlist.');
+  }
+  return url.toString();
+}
 async function publishFacebookPage(task: any, signal: AbortSignal, secrets: Record<string,string>) {
   const config = parseSecret(secrets.meta_graph);
   const pageId = String(task.payload?.pageId || config.pageId || '');
   const pageToken = String(config.pageAccessToken || config.accessToken || '');
-  if (!/^\d{5,32}$/.test(pageId) || !pageToken) throw new Error('Encrypted Meta Page ID and Page access token are required.');
+  if (!/^\d{5,32}$/.test(pageId) || !pageToken) throw new Error('setup_required: Encrypted Meta Page ID and Page access token are required.');
   await assertOwnerEmergencyHaltClear(task.tenant_owner_id);
-  const body = new URLSearchParams({ message: String(task.original_prompt).slice(0, 5000), access_token: pageToken });
-  const result = await fetchJson('https://graph.facebook.com/v27.0/' + pageId + '/feed', {
+  const caption = String(task.payload?.caption || task.original_prompt).slice(0, 5000);
+  const imageUrl = task.payload?.imageUrl ? approvedMetaAsset(task.payload.imageUrl) : '';
+  const videoUrl = task.payload?.videoUrl ? approvedMetaAsset(task.payload.videoUrl) : '';
+  if (!imageUrl && !videoUrl) throw new Error('setup_required: Facebook media publishing requires a public approved imageUrl or videoUrl asset.');
+  const endpoint = imageUrl ? 'photos' : 'videos';
+  const body = new URLSearchParams({
+    [imageUrl ? 'url' : 'file_url']: imageUrl || videoUrl,
+    [imageUrl ? 'caption' : 'description']: caption,
+    access_token: pageToken
+  });
+  const result = await fetchJson('https://graph.facebook.com/v27.0/' + pageId + '/' + endpoint, {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body
   }, signal);
-  if (typeof result.id !== 'string' || !result.id) throw new Error('Meta did not confirm a Page post ID.');
-  return { provider: 'meta_graph', externalPostId: result.id, status: 'published' };
+  if (typeof result.id !== 'string' || !result.id) throw new Error('Meta did not confirm a Page media post ID.');
+  return { provider: 'meta_graph', externalPostId: result.id, status: 'published', mediaType: imageUrl ? 'image' : 'video' };
+}
+async function publishInstagramMedia(task: any, signal: AbortSignal, secrets: Record<string,string>) {
+  const config = parseSecret(secrets.meta_graph);
+  const instagramUserId = String(config.instagramUserId || '');
+  const accessToken = String(config.pageAccessToken || config.accessToken || '');
+  if (!/^\d{5,32}$/.test(instagramUserId) || !accessToken) throw new Error('setup_required: Configure Instagram Business account ID and linked Page access token in Owner Secret Manager.');
+  const imageUrl = task.payload?.imageUrl ? approvedMetaAsset(task.payload.imageUrl) : '';
+  const videoUrl = task.payload?.videoUrl ? approvedMetaAsset(task.payload.videoUrl) : '';
+  if (!imageUrl && !videoUrl) throw new Error('setup_required: Instagram publishing requires a public approved imageUrl or videoUrl asset.');
+  await assertOwnerEmergencyHaltClear(task.tenant_owner_id);
+  const isVideo = Boolean(videoUrl);
+  const caption = String(task.payload?.caption || task.original_prompt).slice(0, 2200);
+  const params = new URLSearchParams({
+    access_token: accessToken, caption,
+    ...(isVideo ? { media_type: 'REELS', video_url: videoUrl } : { image_url: imageUrl })
+  });
+  const container = await fetchJson('https://graph.facebook.com/v27.0/' + instagramUserId + '/media', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params
+  }, signal);
+  if (typeof container.id !== 'string' || !container.id) throw new Error('Meta did not confirm an Instagram media container ID.');
+  let ready = false;
+  for (let attempt=0; attempt<24; attempt++) {
+    await assertOwnerEmergencyHaltClear(task.tenant_owner_id);
+    const status = await fetchJson('https://graph.facebook.com/v27.0/' + encodeURIComponent(container.id) + '?fields=status_code&access_token=' + encodeURIComponent(accessToken), { method:'GET' }, signal);
+    if (status.status_code === 'FINISHED') { ready = true; break; }
+    if (status.status_code === 'ERROR' || status.status_code === 'EXPIRED') throw new Error('Instagram media container failed before publication.');
+    await wait(5000, signal);
+  }
+  if (!ready) throw new Error('Instagram media container did not become publishable within the polling window.');
+  await assertOwnerEmergencyHaltClear(task.tenant_owner_id);
+  const published = await fetchJson('https://graph.facebook.com/v27.0/' + instagramUserId + '/media_publish', {
+    method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({ creation_id:container.id, access_token:accessToken })
+  }, signal);
+  if (typeof published.id !== 'string' || !published.id) throw new Error('Meta did not confirm Instagram publication ID.');
+  return { provider:'meta_graph', externalPostId:published.id, status:'published', mediaType:isVideo?'reel':'image' };
 }
 
 async function publishYouTube(task: any, signal: AbortSignal, secrets: Record<string,string>) {

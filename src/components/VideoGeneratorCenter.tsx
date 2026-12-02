@@ -54,7 +54,7 @@ export const VideoGeneratorCenter: React.FC = () => {
           id: item.id, topic: item.prompt || 'Marketing video', script: '', language: 'English', duration: 5, aspectRatio: '16:9', voiceId: '', voiceProvider: 'prototype',
           status: item.status === 'completed' ? 'completed' : item.status === 'failed' ? 'failed' : item.status === 'running' ? 'processing' : 'queued',
           progress: item.status === 'completed' ? 100 : item.status === 'running' ? 50 : 0, createdAt: item.createdAt, completedAt: item.completedAt,
-          providerName: 'Runway', videoUrl: item.result?.temporaryOutputUrl, error: item.error
+          providerName: 'Runway', videoUrl: item.result?.outputUrl || item.result?.temporaryOutputUrl, error: item.error
         }));
         setJobs([...(data.jobs || []), ...phase4Jobs]);
       }

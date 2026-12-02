@@ -9,7 +9,7 @@ type TenantContext = { tenantId: string; ownerId: string; role: 'owner' | 'admin
 type Session = { id: string };
 
 const ACTIONS = new Set(['agent_task','code_proposal','autopilot','video_generation','publishing','external_impact','paid_spending','public_share']);
-const KNOWN_PROVIDERS = new Set(['gemini','google','openai','brave','runway','elevenlabs','n8n','youtube','google_sheets','sheets','github','publishing_webhook','internal','none']);
+const KNOWN_PROVIDERS = new Set(['gemini','google','openai','brave','runway','elevenlabs','meta_graph','n8n','youtube','google_sheets','sheets','github','publishing_webhook','internal','none']);
 const KNOWN_PAID_TASKS = new Set(['user_request','code_change','research','automation','media_generation','integration','video_generation','publishing','external_impact']);
 const MAX_PAYLOAD_BYTES = 64 * 1024;
 
