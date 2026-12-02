@@ -377,7 +377,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
                 <span className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 font-bold flex-shrink-0">
-                  CONNECTED
+                  {serverHealth?.ai?.status === 'online' ? 'CONNECTED' : serverHealth?.ai?.configured ? 'CONFIGURED · NOT VERIFIED' : 'SETUP REQUIRED'}
                 </span>
               </div>
 
@@ -401,11 +401,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <Database className="w-4 h-4 text-slate-600 flex-shrink-0" />
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-800 truncate">Persistent Storage</p>
-                    <p className="text-[10px] text-slate-500 truncate">Local storage active</p>
+                    <p className="text-[10px] text-slate-500 truncate">Browser preferences stored locally</p>
                   </div>
                 </div>
                 <span className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold flex-shrink-0">
-                  LOCAL ONLY
+                  LOCAL PREFERENCES
                 </span>
               </div>
 
