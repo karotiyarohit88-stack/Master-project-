@@ -88,10 +88,17 @@ try {
   assert.ok(pwa.manifest.icons.some((icon) => icon.sizes === '192x192'), '192px app icon must be declared');
   assert.ok(pwa.manifest.icons.some((icon) => icon.sizes === '512x512'), '512px app icon must be declared');
 
-  for (const iconPath of ['/icon-192.svg', '/icon-512.svg', '/service-worker.js']) {
+  for (const [iconPath, expectedSize] of [['/icons/icon-192.png', 192], ['/icons/icon-512.png', 512], ['/icons/icon-maskable-512.png', 512]]) {
     const response = await page.request.get(baseUrl + iconPath);
     assert.equal(response.status(), 200, `${iconPath} must be available to the browser`);
+    assert.match(response.headers()['content-type'] || '', /image\\/png/i, `${iconPath} must be served as PNG`);
+    const bytes = await response.body();
+    assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a', `${iconPath} must have a PNG signature`);
+    assert.equal(bytes.readUInt32BE(16), expectedSize, `${iconPath} width must be ${expectedSize}px`);
+    assert.equal(bytes.readUInt32BE(20), expectedSize, `${iconPath} height must be ${expectedSize}px`);
   }
+  const workerResponse = await page.request.get(baseUrl + '/service-worker.js');
+  assert.equal(workerResponse.status(), 200, 'Service worker must be available');
 
   assert.deepEqual(pageErrors, [], 'Browser must not report uncaught application errors');
   await context.close();
