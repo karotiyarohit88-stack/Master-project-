@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getCsrfHeaders } from '../utils/csrf';
 import { ScheduleManager } from './ScheduleManager';
+import { PageState } from './PageState';
 import { 
   Compass, 
   Play, 
@@ -692,21 +693,7 @@ export const AutoPilotCenter: React.FC<{
             </button>
           </div>
 
-          {workflows.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-500">
-              <Workflow className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-slate-800">No automation workflows created yet</p>
-              <p className="text-xs text-slate-400 mt-1 mb-4">Click below to build your first autonomous workflow with custom triggers and safety gates.</p>
-              <button
-                type="button"
-                onClick={handleOpenBuilder}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>+ Add Auto Pilot Workflow</span>
-              </button>
-            </div>
-          ) : (
+          {workflows.length === 0 ? <PageState state="empty" title="No workflows created yet" detail="Create a workflow to define its trigger, actions and safety gate." actionLabel="Create workflow" onAction={handleOpenBuilder} /> : (
             <div className="grid grid-cols-1 gap-3">
               {workflows.map((wf) => (
                 <div
@@ -839,13 +826,7 @@ export const AutoPilotCenter: React.FC<{
             </button>
           </div>
 
-          {executions.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-500">
-              <Clock className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-slate-800">No execution history recorded yet</p>
-              <p className="text-xs text-slate-400 mt-1">Run an automation workflow to generate live execution records.</p>
-            </div>
-          ) : (
+          {executions.length === 0 ? <PageState state="empty" title="No execution history yet" detail="Confirmed runs will appear here after a workflow is executed." /> : (
             executions.map((exec) => (
               <div key={exec.id} className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-2xs space-y-3 min-w-0">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
@@ -988,12 +969,7 @@ export const AutoPilotCenter: React.FC<{
             </button>
           </div>
 
-          {tasks.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-500">
-              <Clock className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-slate-700">No active tasks in queue</p>
-            </div>
-          ) : (
+          {tasks.length === 0 ? <PageState state="empty" title="No tasks in queue" detail="New workflow tasks will appear here when they are created." /> : (
             tasks.map((task) => (
               <div key={task.id} className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-2xs space-y-3 min-w-0">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
