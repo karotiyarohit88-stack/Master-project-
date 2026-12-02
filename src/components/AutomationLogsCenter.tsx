@@ -17,7 +17,8 @@ import { PageState } from './PageState';
 
 export const AutomationLogsCenter: React.FC = () => {
   const [logs, setLogs] = useState<AuditLogEntry[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);\n  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState('');
   const [filter, setFilter] = useState<string>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
