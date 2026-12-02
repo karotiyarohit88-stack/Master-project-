@@ -55,6 +55,8 @@ import { AAKSHWorkspaceCenter } from './components/AAKSHWorkspaceCenter';
 import { FloatingChatWidget } from './components/FloatingChatWidget';
 import { CameraMediaStudio } from './components/CameraMediaStudio';
 import { AIVideoCallCenter } from './components/AIVideoCallCenter';
+import { ProfileDashboard } from './components/ProfileDashboard';
+import { isOwnerOnlyView, type TenantRole } from './utils/navigation';
 
 const STORAGE_KEY = 'master_project_ai_agent_sessions_v1';
 const ACTIVE_SESSION_KEY = 'master_project_ai_agent_active_v1';
@@ -85,6 +87,24 @@ export default function App() {
 
   // Active Control Center View - defaults to Home
   const [activeView, setActiveView] = useState<AppView>('home');
+  const [sessionRole, setSessionRole] = useState<TenantRole>('member');
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+      .then(async response => {
+        if (!response.ok) throw new Error('Authenticated account role is unavailable.');
+        const data = await response.json();
+        const role = data?.user?.role;
+        if (!cancelled) setSessionRole(role === 'owner' || role === 'admin' ? role : 'member');
+      })
+      .catch(() => { if (!cancelled) setSessionRole('member'); });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (sessionRole !== 'owner' && isOwnerOnlyView(activeView)) setActiveView('home');
+  }, [activeView, sessionRole]);
 
   // Workflow Modal state
   const [isWorkflowModalOpen, setIsWorkflowModalOpen] = useState<boolean>(false);
@@ -821,13 +841,14 @@ I am your central AI assistant and command center. You can manage engineering ta
         serverHealth={serverHealth}
         activeView={activeView}
         onSelectView={setActiveView}
+        userRole={sessionRole}
       />
 
       {/* Main Viewport Container */}
       <div className="flex-1 flex overflow-hidden relative">
         {/* VIEW 0: Professional Mobile-First Home Dashboard */}
         {activeView === 'home' && (
-          <SocialDashboard onSelectView={setActiveView} onOpenSettings={() => setIsSettingsOpen(true)} serverHealth={serverHealth} />
+          <SocialDashboard onSelectView={setActiveView} onOpenSettings={() => setIsSettingsOpen(true)} serverHealth={serverHealth} userRole={sessionRole} />
         )}
 
         {activeView === 'command' && (
@@ -840,6 +861,7 @@ I am your central AI assistant and command center. You can manage engineering ta
             onOpenSettings={() => setIsSettingsOpen(true)}
             serverHealth={serverHealth}
             currentTaskStatus={currentTaskStatus}
+            isOwner={sessionRole === 'owner'}
             onLaunchTaskWithPrompt={(prompt) => {
               initNewSession(false);
               setActiveView('chat');
@@ -851,6 +873,8 @@ I am your central AI assistant and command center. You can manage engineering ta
         )}
 
         {/* VIEW 1: AI Chat & Command Center */}
+        {activeView === 'profile' && <ProfileDashboard onOpenSettings={() => setIsSettingsOpen(true)} onSelectView={setActiveView} />}
+
         {activeView === 'chat' && (
           <main className="flex-1 flex flex-col max-w-4xl w-full mx-auto overflow-hidden relative px-2 sm:px-4 min-w-0">
             {/* Safety & Protocol Banner */}
@@ -1094,6 +1118,7 @@ I am your central AI assistant and command center. You can manage engineering ta
         activeView={activeView}
         onSelectView={setActiveView}
         onOpenSettings={() => setIsSettingsOpen(true)}
+        userRole={sessionRole}
       />
 
       {/* Drawer: Collapsible Chat History Sidebar */}
