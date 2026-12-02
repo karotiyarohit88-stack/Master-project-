@@ -23,14 +23,15 @@ export const AutomationLogsCenter: React.FC = () => {
 
   const fetchLogs = async () => {
     setIsLoading(true);
+    setError('');
     try {
       const res = await fetch('/api/audit/logs');
       if (res.ok) {
         const data = await res.json();
         setLogs(data.logs || []);
       }
-    } catch (e) {
-      console.warn('Failed to load audit logs:', e);
+    } catch {
+      setError('Audit history is temporarily unavailable. Please refresh.');
     } finally {
       setIsLoading(false);
     }
@@ -127,11 +128,7 @@ export const AutomationLogsCenter: React.FC = () => {
 
       {/* Logs Table / List */}
       <div className="bg-white border border-slate-200 rounded-2xl shadow-2xs overflow-hidden min-w-0">
-        {filteredLogs.length === 0 ? (
-          <div className="p-8 text-center text-slate-400 text-xs">
-            No audit records found matching filter "{filter}".
-          </div>
-        ) : (
+        {isLoading ? <PageState state="loading" title="Loading audit history" /> : error ? <PageState state="error" title="Audit history unavailable" detail={error} actionLabel="Refresh" onAction={() => void fetchLogs()} /> : filteredLogs.length === 0 ? <PageState state="empty" title="No audit records found" detail={`No records match the selected filter: ${filter}.`} /> : (
           <div className="divide-y divide-slate-100">
             {filteredLogs.map((entry) => (
               <div key={entry.id} className="p-3.5 sm:p-4 hover:bg-slate-50/70 transition-colors space-y-1.5 min-w-0">
