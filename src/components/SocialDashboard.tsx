@@ -3,6 +3,7 @@ import { Activity, BarChart3, Bot, Camera, Clapperboard, Heart, Home, Link2, Mes
 import type { AppView, ServerHealth } from '../types';
 import { SocialExtensionsPanel } from './SocialExtensionsPanel';
 import { OwnerApprovalPanel } from './OwnerApprovalPanel';
+import { PageState } from './PageState';
 
 type FeedPost = { id: string; userId: string; text: string; likes: number; commentsCount: number; likedByMe: boolean; createdAt: string };
 type FeedComment = { id: string; userId: string; text: string; createdAt: string };
