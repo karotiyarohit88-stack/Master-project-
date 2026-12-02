@@ -43,6 +43,7 @@ interface HomeDashboardProps {
   serverHealth: ServerHealth | null;
   currentTaskStatus: TaskStatus;
   onLaunchTaskWithPrompt: (prompt: string) => void;
+  isOwner: boolean;
 }
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
@@ -51,17 +52,19 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onOpenSettings,
   serverHealth,
   currentTaskStatus,
-  onLaunchTaskWithPrompt
+  onLaunchTaskWithPrompt,
+  isOwner
 }) => {
   const language = useUiLanguage();
   // Live states from backend
   const [connectionsData, setConnectionsData] = useState<any>(null);
-  const [workflowsCount, setWorkflowsCount] = useState<number>(3);
-  const [pendingApprovalsCount, setPendingApprovalsCount] = useState<number>(1);
-  const [logsCount, setLogsCount] = useState<number>(1);
+  const [workflowsCount, setWorkflowsCount] = useState<number>(0);
+  const [pendingApprovalsCount, setPendingApprovalsCount] = useState<number>(0);
+  const [logsCount, setLogsCount] = useState<number>(0);
   const [isLoadingHealth, setIsLoadingHealth] = useState<boolean>(true);
 
   const fetchHealthAndStats = async () => {
+    if (!isOwner) { setIsLoadingHealth(false); return; }
     setIsLoadingHealth(true);
     try {
       const [connRes, wfRes, pubRes, logsRes] = await Promise.all([
@@ -99,7 +102,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     fetchHealthAndStats();
     const interval = setInterval(fetchHealthAndStats, 8000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isOwner]);
 
   // Compute configured count
   const geminiConfigured = Boolean(connectionsData?.gemini?.configured);
@@ -245,7 +248,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div className="flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${githubConfigured ? 'bg-emerald-500' : 'bg-amber-500'}`} />
               <span className="font-bold text-slate-800 truncate">
-                {githubConfigured ? 'Connected (PAT)' : 'Demo Sandbox'}
+                {githubConfigured ? 'Configured · not verified' : 'Setup Required'}
               </span>
             </div>
             <p className="text-[10px] text-slate-400 truncate">karotiyarohit88/master...</p>
@@ -257,7 +260,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div className="flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${n8nConfigured ? 'bg-emerald-500' : 'bg-slate-400'}`} />
               <span className="font-bold text-slate-800">
-                {n8nConfigured ? 'Configured' : 'Local fallback'}
+                {n8nConfigured ? 'Configured · not verified' : 'Setup Required'}
               </span>
             </div>
             <p className="text-[10px] text-slate-400">
@@ -271,7 +274,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div className="flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${elevenlabsConfigured ? 'bg-emerald-500' : 'bg-slate-400'}`} />
               <span className="font-bold text-slate-800">
-                {elevenlabsConfigured ? 'Connected' : 'Prototype Audio'}
+                {elevenlabsConfigured ? 'Configured · not verified' : 'Setup Required'}
               </span>
             </div>
             <p className="text-[10px] text-slate-400">Neural Voice Synthesis</p>
@@ -320,8 +323,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <h3 className="text-sm font-bold text-slate-900">Personal AI Workspace & Control Modules</h3>
             <p className="text-xs text-slate-500">Tap any module to launch its dedicated workspace or workflow</p>
           </div>
-          <span className="text-xs font-mono text-emerald-800 font-semibold bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200">
-            12 Modules Active
+          <span className="text-xs font-mono text-blue-800 font-semibold bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-200">
+            Available Modules
           </span>
         </div>
 
@@ -679,7 +682,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
       </div>
 
-      <SecretManagerPanel />
+      {isOwner && <SecretManagerPanel />}
     </div>
   );
 };
