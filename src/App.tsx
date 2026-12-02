@@ -1150,7 +1150,7 @@ I am your central AI assistant and command center. You can manage engineering ta
         onResetSettings={handleResetSettings}
         onClearHistory={handleClearAllHistory}
         serverHealth={serverHealth}
-        onOpenConnections={() => setActiveView('connections')}
+        onOpenConnections={sessionRole === 'owner' ? () => setActiveView('connections') : undefined}
         onOpenGitHub={() => setActiveView('github')}
       />
 
