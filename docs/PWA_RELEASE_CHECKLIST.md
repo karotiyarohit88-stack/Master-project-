@@ -1,6 +1,6 @@
 # PWA installability checklist
 
-**Current repository state:** a web app manifest, SVG icon assets, and an app-shell service worker are present. This is a preparation checklist, not proof of installability on every browser/device.
+**Current repository state:** a web app manifest, 192×192 and 512×512 PNG launcher icons, a separate 512×512 maskable PNG, and an app-shell service worker are present. This is a preparation checklist, not proof of installability on every browser/device.
 
 ## Repository checks
 
@@ -26,7 +26,7 @@
 
 ## Current limitations to close before release
 
-- Current app icons are SVG; raster PNG launcher assets still need to be produced and visually reviewed.
+- Raster PNG launcher assets are now included and covered by automated signature/dimension checks; visual review on physical Android launchers remains outstanding.
 - The repository CI browser suite validates Chromium behavior in a simulated mobile viewport; it is not a substitute for physical Android/iOS device testing.
 - PWA installability is browser-, origin-, and policy-dependent. A passing repository test does not guarantee the install prompt will appear on every device.
 - A production domain and HTTPS configuration must be verified before Digital Asset Links or final store packaging.
