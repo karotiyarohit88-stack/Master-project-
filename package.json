@@ -13,7 +13,8 @@
     "test": "tsx --test tests/*.test.ts",
     "worker": "tsx agentWorker.ts",
     "test:postgres": "RUN_POSTGRES_INTEGRATION=true tsx --test tests/postgresMigrations.integration.test.ts",
-    "import:aaksh:legacy": "tsx scripts/importAakshLegacyData.ts"
+    "import:aaksh:legacy": "tsx scripts/importAakshLegacyData.ts",
+    "test:e2e": "npx --yes --package=playwright -c \"node tests/e2e/smoke.mjs\""
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
