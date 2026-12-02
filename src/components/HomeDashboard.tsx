@@ -142,7 +142,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-600 mt-0.5 font-medium">
-                Techar Aaksh Personal AI Programming & App-Building Command Center • Mobile Ready
+                Techar Aaksh Personal AI Programming & App-Building Command Center • Mobile Design guidance
               </p>
             </div>
           </div>
@@ -394,7 +394,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <Gamepad2 className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                  Ready
+                  Design guidance
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
@@ -423,7 +423,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <Compass className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">
-                  {workflowsCount} Active
+                  {workflowsCount} Configured
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
@@ -454,7 +454,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <Palette className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                  Connected
+                  Setup Required
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
@@ -481,7 +481,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <Film className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                  Connected
+                  Setup Required
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
@@ -512,7 +512,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                     : 'bg-slate-100 text-slate-600 border-slate-200'
                 }`}>
-                  {elevenlabsConfigured ? 'Connected' : 'Prototype Audio'}
+                  {elevenlabsConfigured ? 'Setup Required' : 'Setup Required'}
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
@@ -541,7 +541,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <Cpu className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">
-                  {configuredCount} / 6 Active
+                  {configuredCount} / 6 Configured
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
