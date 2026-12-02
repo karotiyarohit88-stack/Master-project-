@@ -174,7 +174,9 @@ export const VideoGeneratorCenter: React.FC = () => {
           prompt: 'Topic: ' + topic.trim() + '\\nScript: ' + script.trim(),
           summary: topic.trim(),
           duration,
-          aspectRatio
+          aspectRatio,
+          voiceoverText: script.trim(),
+          voiceId: selectedVoice
         })
       });
 

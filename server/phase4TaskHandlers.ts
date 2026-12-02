@@ -157,7 +157,11 @@ async function publishFacebookPage(task: any, signal: AbortSignal, secrets: Reco
   const caption = String(task.payload?.caption || task.original_prompt).slice(0, 5000);
   const imageUrl = task.payload?.imageUrl ? approvedMetaAsset(task.payload.imageUrl) : '';
   const videoUrl = task.payload?.videoUrl ? approvedMetaAsset(task.payload.videoUrl) : '';
-  if (!imageUrl && !videoUrl) throw new Error('setup_required: Facebook media publishing requires a public approved imageUrl or videoUrl asset.');
+  if (!imageUrl && !videoUrl) {
+    const textPost = await fetchJson('https://graph.facebook.com/v27.0/' + pageId + '/feed', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams({ message:caption, access_token:pageToken }) }, signal);
+    if (typeof textPost.id !== 'string' || !textPost.id) throw new Error('Meta did not confirm a Page post ID.');
+    return { provider:'meta_graph', externalPostId:textPost.id, status:'published', mediaType:'text' };
+  }
   const endpoint = imageUrl ? 'photos' : 'videos';
   const body = new URLSearchParams({
     [imageUrl ? 'url' : 'file_url']: imageUrl || videoUrl,
@@ -286,6 +290,8 @@ const postAutomationHandler: AgentTaskHandler = async (task, { signal }) => {
   let result: JsonObject;
   if (payload.platform === 'facebook_page' && payload.provider === 'meta_graph') {
     result = await publishFacebookPage(task, signal, secrets);
+  } else if (payload.platform === 'instagram' && payload.provider === 'meta_graph') {
+    result = await publishInstagramMedia(task, signal, secrets);
   } else if (payload.platform === 'youtube' && payload.provider === 'youtube_data') {
     // YouTube uses its dedicated encrypted youtube_data secret; no provider fallback is allowed.
     result = await publishYouTube(task, signal, secrets);

@@ -87,7 +87,7 @@ export async function synthesizeAndAssembleVoiceover(input: {
     if (!assembled.length || assembled.length > MAX_OUTPUT_BYTES) throw new Error('Assembled video is empty or exceeds 200 MB.');
     if (input.signal.aborted) throw new Error('Media assembly was cancelled.');
     const upload = await fetch(putUrl, {
-      method: 'PUT', signal: AbortSignal.any([input.signal, AbortSignal.timeout(120000)]),
+      method: 'PUT', redirect: 'manual', signal: AbortSignal.any([input.signal, AbortSignal.timeout(120000)]),
       headers: { 'Content-Type': storage.contentType || 'video/mp4' }, body: assembled
     });
     if (!upload.ok) throw new Error('Durable media storage rejected the assembled video (HTTP ' + upload.status + ').');

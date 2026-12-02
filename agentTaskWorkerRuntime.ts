@@ -134,13 +134,15 @@ async function executeOne(workerId: string, taskTypes: string[]): Promise<boolea
     await completeLeasedAgentTask({
       taskId: task.id, tenantId: task.tenant_id, workerId, result
     });
-  } catch {
+  } catch (error) {
     if (!leaseLost) {
+      const message = error instanceof Error ? error.message : '';
+      const safeCode = message.startsWith('setup_required:') ? 'SETUP_REQUIRED' : 'HANDLER_EXECUTION_FAILED';
       await failLeasedAgentTask({
         taskId: task.id,
         tenantId: task.tenant_id,
         workerId,
-        errorCode: stopping && controller.signal.aborted ? 'WORKER_SHUTDOWN' : 'HANDLER_EXECUTION_FAILED'
+        errorCode: stopping && controller.signal.aborted ? 'WORKER_SHUTDOWN' : safeCode
       });
     }
   } finally {

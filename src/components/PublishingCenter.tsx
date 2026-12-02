@@ -218,7 +218,7 @@ export const PublishingCenter: React.FC = () => {
             <button
               type="button"
               onClick={handlePreparePost}
-              disabled={!newTopic.trim() || (newPlatform === 'youtube' && !newVideoUrl.trim()) || (newPlatform !== 'youtube' && !newImageUrl.trim() && !newVideoUrl.trim())}
+              disabled={!newTopic.trim() || (newPlatform === 'youtube' && !newVideoUrl.trim()) || (newPlatform === 'instagram' && !newImageUrl.trim() && !newVideoUrl.trim())}
               className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-50"
             >
               Prepare Post Draft
