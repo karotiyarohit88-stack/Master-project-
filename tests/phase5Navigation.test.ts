@@ -40,7 +40,7 @@ test('Profile icon opens a dedicated Profile Dashboard and account details use a
   assert.match(profile, /fetch\('\/api\/auth\/me'/);
   assert.match(profile, /displayName/);
   assert.match(profile, /roleLabel\(user\.role\)/);
-  assert.match(profile, /Account &amp; Settings/);
+  assert.match(profile, /Account & Settings/);
 });
 
 test('Mobile Bottom Navigation includes an All Apps menu and every visible module navigates by its AppView', () => {
