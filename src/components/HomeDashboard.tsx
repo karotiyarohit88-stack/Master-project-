@@ -295,7 +295,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <span className="text-[10px] text-slate-500 block">Auto Pilot Status</span>
             <div className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span className="font-bold text-slate-800">{workflowsCount} Active Workflows</span>
+              <span className="font-bold text-slate-800">{workflowsCount} Configured Workflows</span>
             </div>
             <p className="text-[10px] text-slate-400">Scheduled + Webhooks</p>
           </div>
@@ -340,7 +340,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <Code2 className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                  Connected
+                  Available in AI Chat
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
@@ -367,7 +367,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <Smartphone className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                  Ready
+                  Design guidance
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
@@ -410,6 +410,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
+{isOwner && (
+          <React.Fragment>
           {/* Card 4: Auto Pilot & Workflows */}
           <div
             onClick={() => onSelectView('autopilot')}
@@ -437,7 +439,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
-          {/* Card 5: Image Generation */}
+
+          </React.Fragment>
+        )}
+
+                  {/* Card 5: Image Generation */}
           <div
             onClick={() => onLaunchTaskWithPrompt('Image Generation Studio: Generate asset prompts, UI visual mockups, texture palettes, and sprite sheet specifications.')}
             className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
@@ -522,6 +528,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
+{isOwner && (
+          <React.Fragment>
           {/* Card 8: Connections Center */}
           <div
             onClick={() => onSelectView('connections')}
@@ -549,7 +557,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
-          {/* Card 9: Task Status Tracker */}
+
+          </React.Fragment>
+        )}
+
+                  {/* Card 9: Task Status Tracker */}
           <div
             onClick={() => onSelectView('tasks')}
             className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
@@ -576,6 +588,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
+{isOwner && (
+          <React.Fragment>
           {/* Worker Agents: profiles only; task execution remains in the shared queue. */}
           <div
             onClick={() => onSelectView('agents')}
@@ -597,7 +611,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
-          {/* Card 10: Human Approval Gate */}
+
+          </React.Fragment>
+        )}
+
+                  {/* Card 10: Human Approval Gate */}
           <div
             onClick={() => onSelectView('publishing')}
             className="group p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-500/80 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-3"
@@ -653,6 +671,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
+{isOwner && (
+          <React.Fragment>
           {/* Card 12: Audit Logs */}
           <div
             onClick={() => onSelectView('logs')}
@@ -679,7 +699,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
           </div>
-        </div>
+
+          </React.Fragment>
+        )}
+
+                </div>
       </div>
 
       {isOwner && <SecretManagerPanel />}
