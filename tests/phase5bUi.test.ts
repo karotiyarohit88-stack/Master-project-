@@ -49,7 +49,7 @@ test('shared feedback states are integrated across primary workspace pages', () 
 test('PWA manifest has standalone launch, royal-blue theme and required icon sizes', () => {
   const manifest = JSON.parse(read('public/manifest.json'));
   assert.equal(manifest.display, 'standalone');
-  assert.equal(manifest.theme_color, '#1877F2');
+  assert.equal(manifest.theme_color, '#1d4ed8');
   assert.ok(manifest.icons.some((icon: any) => icon.sizes === '192x192'));
   assert.ok(manifest.icons.some((icon: any) => icon.sizes === '512x512'));
 });
