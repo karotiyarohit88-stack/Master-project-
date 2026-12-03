@@ -21,6 +21,14 @@ const NAV_NAMES = ['Home', 'AI Chat', 'GitHub Explorer', 'Analytics', 'AAKSH Wor
 
 export const UniversalVoiceGuide: React.FC = () => {
   const [open, setOpen] = useState(false);
+  const [authScreen, setAuthScreen] = useState(false);
+  useEffect(() => {
+    const updateAuthScreen = () => setAuthScreen(Boolean(document.querySelector('main[data-auth-screen="true"]')));
+    updateAuthScreen();
+    const observer = new MutationObserver(updateAuthScreen);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-auth-screen'] });
+    return () => observer.disconnect();
+  }, []);
   const [language, setLanguage] = useState<Language>(() => {
     try { const saved = localStorage.getItem('aaksh_voice_language'); return saved === 'hi' || saved === 'hinglish' || saved === 'en' ? saved : 'hi'; } catch { return 'hi'; }
   });
@@ -356,7 +364,7 @@ export const UniversalVoiceGuide: React.FC = () => {
   const nextControlQuestion = targets.length ? (language === 'hi' ? `अगले control पर जाएँ: ${targetLabel(targets[1] || targets[0])}` : `Go to next control: ${targetLabel(targets[1] || targets[0])}`) : copy.q5;
   const actionQuestions = [copy.q1, copy.q2, firstControlQuestion, copy.q4, nextControlQuestion];
 
-  return <div className="fixed z-[80] bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 sm:bottom-4 sm:right-5 flex flex-col items-end gap-2" aria-label="Universal voice and accessibility controls">
+  return <div className={`fixed z-[80] ${authScreen ? "bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-3 right-3 sm:left-auto sm:right-5 sm:bottom-4" : "bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 sm:bottom-4 sm:right-5"} flex flex-col ${authScreen ? "items-end" : "items-end"} gap-2`} aria-label="Universal voice and accessibility controls">
     {open && <section className="w-[min(92vw,390px)] max-h-[78dvh] overflow-y-auto rounded-2xl border border-slate-300 bg-white text-slate-900 shadow-2xl p-4" aria-label={copy.title}>
       <div className="flex items-center justify-between gap-2 mb-3"><h2 className="font-bold text-sm">{copy.title}</h2><button type="button" onClick={() => setOpen(false)} aria-label="Close voice guide" className="p-2 rounded-lg hover:bg-slate-100"><X size={17}/></button></div>
       <label className="block text-xs font-semibold mb-1">{copy.language}</label>
@@ -398,6 +406,6 @@ export const UniversalVoiceGuide: React.FC = () => {
       {targets.length > 0 && <div className="mt-3 rounded-xl border border-[#1877F2]/20 bg-[#eff6ff] p-3"><h3 className="text-xs font-bold mb-2 flex items-center gap-2"><Focus size={14}/>Interactive screen controls</h3><ol className="list-decimal pl-4 space-y-1.5 text-xs">{targets.slice(0, 14).map((el, i) => <li key={i}><button type="button" onClick={() => focusTarget(el, i)} className="text-left underline decoration-dotted underline-offset-2">{targetLabel(el) || 'Unnamed control'}</button></li>)}</ol></div>}
       {pageText && <p className="sr-only">{pageText.slice(0, 1000)}</p>}
     </section>}
-    <div className="flex items-center gap-1.5"><select aria-label="Quick language selector" value={language} onChange={e => setLanguage(e.target.value as Language)} className="max-w-[112px] rounded-full border border-white/70 bg-[#1877F2] text-white shadow-xl px-2 py-3 text-[11px] font-bold"><option value="hi">हिन्दी</option><option value="hinglish">Hinglish</option><option value="en">English</option></select><button type="button" onClick={() => setOpen(v => !v)} aria-label="Open AI Mic and Speaker Guide" aria-expanded={open} className="rounded-full bg-[#1877F2] text-white shadow-xl border-2 border-white p-3.5 flex items-center gap-2 font-bold text-xs"><Mic size={19}/><Volume2 size={18}/><span className="hidden sm:inline">AI Guide</span></button></div>
+    <div className="flex items-center justify-end gap-2"><select aria-label="Quick language selector" value={language} onChange={e => setLanguage(e.target.value as Language)} className="max-w-[104px] rounded-full border border-white/80 bg-[#243B70] text-white shadow-lg px-2 py-2.5 text-[11px] font-bold"><option value="hi">हिन्दी</option><option value="hinglish">Hinglish</option><option value="en">English</option></select><button type="button" onClick={() => setOpen(v => !v)} aria-label="Open AI Mic and Speaker Guide" aria-expanded={open} className="rounded-full bg-[#243B70] text-white shadow-lg border-2 border-white p-2.5 sm:p-3 flex items-center gap-1.5 font-bold text-xs"><Mic size={19}/><Volume2 size={18}/><span className="hidden sm:inline">AI Guide</span></button></div>
   </div>;
 };
