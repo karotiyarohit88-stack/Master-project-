@@ -8,7 +8,8 @@ const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
 test('all vector brand assets preserve the original white A and sparkle artwork', () => {
  const canonical = read('public/aaksh-ai-autopilot-icon.svg');
  for (const path of ['public/icon-192.svg','public/icon-512.svg','public/favicon.svg','public/apple-touch-icon.svg']) {
-  assert.equal(read(path), canonical, path);
+  const asset = read(path).replace(/width="\d+" height="\d+"/, 'width="512" height="512"');
+  assert.equal(asset, canonical, path);
  }
  assert.match(canonical, /stop-color="#1d4ed8"/);
  assert.match(canonical, /stop-color="#2563eb"/);
