@@ -218,7 +218,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
   if (!user) {
     return (
       <>
-      <main data-auth-screen="true" className="min-h-dvh bg-gradient-to-br from-slate-100 via-white to-slate-200 flex items-start sm:items-center justify-center p-4 pt-6 pb-[calc(8.5rem+env(safe-area-inset-bottom))] sm:py-8 overflow-y-auto">
+      <main data-auth-screen="true" className="min-h-dvh bg-gradient-to-br from-slate-100 via-white to-slate-200 flex items-start sm:items-center justify-center p-4 pt-6 pb-[calc(12rem+env(safe-area-inset-bottom))] sm:py-8 overflow-y-auto">
         <section className="w-full max-w-md min-w-0 bg-white border border-slate-200 rounded-3xl shadow-xl p-5 sm:p-8 mb-2">
           <div className="flex items-center gap-3 mb-6">
             <img src="/aaksh-ai-autopilot-icon.svg" alt="AAKSH AI AUTOPILOT" className="w-14 h-14 rounded-2xl shadow-md" />
