@@ -21,6 +21,14 @@ const NAV_NAMES = ['Home', 'AI Chat', 'GitHub Explorer', 'Analytics', 'AAKSH Wor
 
 export const UniversalVoiceGuide: React.FC = () => {
   const [open, setOpen] = useState(false);
+  const [authScreen, setAuthScreen] = useState(false);
+  useEffect(() => {
+    const updateAuthScreen = () => setAuthScreen(Boolean(document.querySelector('main[data-auth-screen="true"]')));
+    updateAuthScreen();
+    const observer = new MutationObserver(updateAuthScreen);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-auth-screen'] });
+    return () => observer.disconnect();
+  }, []);
   const [language, setLanguage] = useState<Language>(() => {
     try { const saved = localStorage.getItem('aaksh_voice_language'); return saved === 'hi' || saved === 'hinglish' || saved === 'en' ? saved : 'hi'; } catch { return 'hi'; }
   });
@@ -356,7 +364,7 @@ export const UniversalVoiceGuide: React.FC = () => {
   const nextControlQuestion = targets.length ? (language === 'hi' ? `अगले control पर जाएँ: ${targetLabel(targets[1] || targets[0])}` : `Go to next control: ${targetLabel(targets[1] || targets[0])}`) : copy.q5;
   const actionQuestions = [copy.q1, copy.q2, firstControlQuestion, copy.q4, nextControlQuestion];
 
-  return <div className="fixed z-[80] bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 sm:bottom-4 sm:right-5 flex flex-col items-end gap-2" aria-label="Universal voice and accessibility controls">
+  return <div className={`fixed z-[80] ${authScreen ? "bottom-[calc(1rem+env(safe-area-inset-bottom))] right-3 sm:bottom-4 sm:right-5" : "bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 sm:bottom-4 sm:right-5"} flex flex-col items-end gap-2`} aria-label="Universal voice and accessibility controls">
     {open && <section className="w-[min(92vw,390px)] max-h-[78dvh] overflow-y-auto rounded-2xl border border-slate-300 bg-white text-slate-900 shadow-2xl p-4" aria-label={copy.title}>
       <div className="flex items-center justify-between gap-2 mb-3"><h2 className="font-bold text-sm">{copy.title}</h2><button type="button" onClick={() => setOpen(false)} aria-label="Close voice guide" className="p-2 rounded-lg hover:bg-slate-100"><X size={17}/></button></div>
       <label className="block text-xs font-semibold mb-1">{copy.language}</label>
