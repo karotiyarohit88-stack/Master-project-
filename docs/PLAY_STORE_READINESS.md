@@ -13,7 +13,7 @@
 
 - [ ] Serve the app and manifest over HTTPS on the final production domain.
 - [ ] Verify manifest name, short name, start URL, scope, standalone display, theme/background colors, and icon purpose.
-- [ ] Repository includes PNG launcher assets at 192×192 and 512×512 plus a separate 512×512 maskable icon. Review final artwork and OEM masking on physical Android devices before release.
+- [ ] Repository includes 192×192 and 512×512 SVG launcher assets plus a separate full-bleed 512×512 maskable SVG, all derived from the canonical white A artwork. Confirm OEM masking and platform SVG support on physical Android devices before release.
 - [ ] Verify service-worker registration and offline fallback on a real Android device. Ensure API, authentication, private user data, and mutation responses are never cached.
 - [ ] Test install prompt behavior and standalone launch in supported Chrome versions.
 - [ ] For TWA, host a valid `/.well-known/assetlinks.json` linking the exact package ID and SHA-256 signing-certificate fingerprint. Verify Digital Asset Links after signing.

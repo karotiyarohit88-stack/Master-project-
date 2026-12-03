@@ -187,7 +187,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
             : 'bg-white border border-emerald-200 p-0.5'
         }`}
       >
-        {isUser ? <User className="w-4 h-4" /> : <img src="/assets/aistudio/1791973196299_d0ac9fe0.png" alt="Master AI Agent Avatar" className="w-full h-full object-contain rounded-lg" />}
+        {isUser ? <User className="w-4 h-4" /> : <img src="/aaksh-ai-autopilot-icon.svg" alt="AAKSH AI AUTOPILOT" className="w-full h-full object-contain rounded-lg" />}
       </div>
 
       {/* Message Bubble Container */}

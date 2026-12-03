@@ -58,7 +58,7 @@ export const ConversationDrawer: React.FC<ConversationDrawerProps> = ({
         <div className="p-3.5 sm:p-4 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-white border border-blue-200 p-0.5 flex items-center justify-center shadow-xs flex-shrink-0 overflow-hidden">
-              <img src="/assets/aistudio/1791973196299_d0ac9fe0.png" alt="Master Project AI Agent Logo" className="w-full h-full object-contain rounded-lg" />
+              <img src="/aaksh-ai-autopilot-icon.svg" alt="AAKSH AI AUTOPILOT" className="w-full h-full object-contain rounded-lg" />
             </div>
             <div className="min-w-0">
               <h2 className="font-bold text-sm text-slate-900 truncate">Conversations</h2>

@@ -6,7 +6,7 @@
 
 - [ ] Confirm `/manifest.json` is served with a valid JSON response and the correct MIME type.
 - [ ] Verify `name`, `short_name`, `id`, `start_url`, `scope`, `display: standalone`, and theme/background colors.
-- [ ] Provide reviewed 192×192 and 512×512 raster PNG icons for broad install compatibility; provide a maskable PNG with safe-zone padding.
+- [ ] Provide reviewed 192×192 and 512×512 SVG icons from the canonical brand artwork; provide a maskable SVG variant with full-bleed background.
 - [ ] Confirm all icon URLs return 200 and match their declared dimensions and MIME types.
 - [ ] Confirm `/service-worker.js` is served from the app scope and registers only on secure origins.
 - [ ] Verify the offline page and app shell load after a successful first visit.
@@ -26,7 +26,7 @@
 
 ## Current limitations to close before release
 
-- Raster PNG launcher assets are now included and covered by automated signature/dimension checks; visual review on physical Android launchers remains outstanding.
+- Vector SVG launcher assets are included and covered by automated artwork/reference checks; confirm SVG icon support and visual rendering on physical Android launchers before release.
 - The repository CI browser suite validates Chromium behavior in a simulated mobile viewport; it is not a substitute for physical Android/iOS device testing.
 - PWA installability is browser-, origin-, and policy-dependent. A passing repository test does not guarantee the install prompt will appear on every device.
 - A production domain and HTTPS configuration must be verified before Digital Asset Links or final store packaging.
