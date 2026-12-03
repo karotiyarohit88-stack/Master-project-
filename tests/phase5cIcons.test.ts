@@ -41,7 +41,8 @@ test('all app avatar and header surfaces use the canonical brand source', () => 
 test('browser, Apple touch and PWA metadata resolve to royal-blue SVG icons', () => {
  const html = read('index.html');
  assert.match(html, /href="\/favicon\.svg"/);
- assert.match(html, /href="\/apple-touch-icon\.svg"/);
+ assert.match(html, /href="\/apple-touch-icon\.png"/);
+ assert.ok(existsSync(new URL("public/apple-touch-icon.png", root)));
  const manifest = JSON.parse(read('public/manifest.json'));
  assert.equal(manifest.theme_color, '#1d4ed8');
  assert.equal(manifest.background_color, '#1d4ed8');
