@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Activity, ArrowUpRight, Bot, Camera, ChartNoAxesCombined, Clapperboard, GitBranch, Home, ListChecks, MessageCircle, Mic, PanelsTopLeft, Plug, ScrollText, Send, Settings, Video, Workflow, X } from 'lucide-react';
+import { Activity, ArrowUpRight, Bot, Camera, ChartNoAxesCombined, Clapperboard, GitBranch, Home, ListChecks, MessageCircle, Mic, PanelsTopLeft, Plug, ScrollText, Send, Settings, Video, Workflow, X, Gamepad2, Newspaper, TrendingUp, Palette, Share2, ShieldCheck, Users, ShieldAlert, Upload, Radio } from 'lucide-react';
 import type { AppView } from '../types';
 import { getVisibleModules, type TenantRole } from '../utils/navigation';
 
-const icons = { home: Home, 'message-circle': MessageCircle, bot: Bot, 'git-branch': GitBranch, 'list-checks': ListChecks, clapperboard: Clapperboard, mic: Mic, send: Send, camera: Camera, video: Video, 'panels-top-left': PanelsTopLeft, workflow: Workflow, 'chart-no-axes-combined': ChartNoAxesCombined, plug: Plug, 'scroll-text': ScrollText, activity: Activity } as const;
+const icons = { home: Home, 'message-circle': MessageCircle, bot: Bot, 'git-branch': GitBranch, 'list-checks': ListChecks, clapperboard: Clapperboard, mic: Mic, send: Send, camera: Camera, video: Video, 'panels-top-left': PanelsTopLeft, workflow: Workflow, 'chart-no-axes-combined': ChartNoAxesCombined, plug: Plug, 'scroll-text': ScrollText, activity: Activity, 'gamepad-2': Gamepad2, newspaper: Newspaper, 'trending-up': TrendingUp, palette: Palette, 'share-2': Share2, 'shield-check': ShieldCheck, users: Users, 'shield-alert': ShieldAlert, upload: Upload, radio: Radio } as const;
 
 export const AllAppsMenu: React.FC<{
   role: TenantRole;
