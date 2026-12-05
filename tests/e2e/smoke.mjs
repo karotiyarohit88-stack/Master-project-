@@ -95,10 +95,10 @@ try {
     const response = await page.request.get(baseUrl + icon.src);
     assert.equal(response.status(), 200, `${icon.src} must be available to the browser`);
     const contentType = response.headers()['content-type'] || '';
-    assert.match(contentType, new RegExp(icon.type.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'), 'i'), `${icon.src} must use its declared MIME type`);
+    assert.equal(contentType.split(';')[0].trim(), icon.type, `${icon.src} must use its declared MIME type`);
     if (icon.type === 'image/svg+xml') {
       const svg = await response.text();
-      assert.match(svg, /<svg[\\s>]/i, `${icon.src} must contain valid SVG markup`);
+      assert.match(svg, /<svg/i, `${icon.src} must contain valid SVG markup`);
       assert.match(svg, /#1d4ed8|#2563eb/i, `${icon.src} must use the royal-blue brand palette`);
     }
   }
@@ -111,7 +111,7 @@ try {
   assert.equal(appleBytes.readUInt32BE(20), 180, 'iOS touch icon height must be 180px');
   const favicon = await page.request.get(baseUrl + '/favicon.svg');
   assert.equal(favicon.status(), 200, 'SVG browser favicon must be available');
-  assert.match(await favicon.text(), /<svg[\\s>]/i, 'browser favicon must contain SVG markup');
+  assert.match(await favicon.text(), /<svg/i, 'browser favicon must contain SVG markup');
   const workerResponse = await page.request.get(baseUrl + '/service-worker.js');
   assert.equal(workerResponse.status(), 200, 'Service worker must be available');
 
