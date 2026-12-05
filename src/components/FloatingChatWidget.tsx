@@ -30,6 +30,7 @@ interface FloatingChatWidgetProps {
   onOpenFullChat: () => void;
   onNewChat?: () => void;
   onNavigateToView?: (view: AppView) => void;
+  currentView?: AppView;
   settings?: AppSettings;
   selectedLanguage?: string;
   onLanguageChange?: (lang: string) => void;
@@ -46,6 +47,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
   onOpenFullChat,
   onNewChat,
   onNavigateToView,
+  currentView = 'home',
   settings,
   selectedLanguage = 'auto',
   onLanguageChange,
@@ -55,6 +57,8 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
   onSafetyControlsToggle
 }) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
+  const pageLabels: Partial<Record<AppView, string>> = { home: 'Home Feed', profile: 'Multiple Dashboards Hub', command: 'AI Old Command Center', youtubeAutopilot: 'YouTube Cartoon Clone Autopilot', video: 'AI Video Generator', gameGenerator: 'AI Video Game Generator', videoCall: 'AI Video Call & Chat', liveNews: 'Live News', marketingGrowth: 'Marketing & Business Growth', generatorStudio: 'All-in-One AI Generator Studio', sharing: 'Link & Profile Sharing', approvals: 'Approval Gateway', emergencyHalt: 'Emergency Halt', invitations: 'Team Invitations', logs: 'Activity Logs', chat: 'AI Chat', tasks: 'Tasks & Approvals', monitor: 'System Monitor' };
+  const currentPageLabel = pageLabels[currentView] || 'AAKSH Workspace';
   const [input, setInput] = useState<string>('');
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isListening, setIsListening] = useState<boolean>(false);
@@ -236,7 +240,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="relative group w-14 h-14 sm:w-[4.5rem] sm:h-[4.5rem] bg-[#0b7a3e] hover:bg-[#086332] text-white rounded-full flex flex-col items-center justify-center shadow-xl hover:shadow-2xl transition-all transform hover:scale-105 active:scale-95 cursor-pointer border-2 border-white p-1 select-none"
+          className="relative group w-14 h-14 sm:w-[4.5rem] sm:h-[4.5rem] bg-[#1d4ed8] hover:bg-[#1e40af] text-white rounded-full flex flex-col items-center justify-center shadow-xl hover:shadow-2xl transition-all transform hover:scale-105 active:scale-95 cursor-pointer border-2 border-white p-1 select-none"
           title="Open Help Chat"
           aria-label="Open Help Chat"
         >
@@ -263,7 +267,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
         >
           
           {/* Header */}
-          <div className="p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] bg-[#0b7a3e] text-white flex justify-between items-center shadow-xs flex-shrink-0 gap-2 min-w-0">
+          <div className="p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] bg-[#1d4ed8] text-white flex justify-between items-center shadow-xs flex-shrink-0 gap-2 min-w-0">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-full bg-white p-0.5 border border-emerald-300 flex-shrink-0">
                 <img 
@@ -274,7 +278,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
               </div>
               <div className="min-w-0">
                 <h3 className="font-bold text-sm truncate">Help Chat — Master AI Agent</h3>
-                <p className="text-[10px] text-emerald-100 font-mono truncate">Techar Aaksh • Live Execution & Outputs</p>
+                <p className="text-[10px] text-blue-100 font-mono truncate">Guide for: {currentPageLabel}</p>
               </div>
             </div>
 
@@ -333,12 +337,12 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
           {/* Sub Header Notice & Language Selector */}
           <div className="bg-emerald-50 border-b border-emerald-200/80 px-3 py-1.5 text-[11px] text-emerald-900 flex items-center justify-between font-mono flex-shrink-0 gap-2">
             {onLanguageChange ? (
-              <div className="flex items-center gap-1 bg-white border border-emerald-300 rounded-lg px-2 py-0.5 text-emerald-900 font-medium text-[11px] truncate">
-                <Globe className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+              <div className="flex items-center gap-1 bg-white border border-blue-300 rounded-lg px-2 py-0.5 text-blue-900 font-medium text-[11px] truncate">
+                <Globe className="w-3.5 h-3.5 text-blue-700 flex-shrink-0" />
                 <select
                   value={selectedLanguage}
                   onChange={(e) => onLanguageChange(e.target.value)}
-                  className="bg-transparent text-emerald-900 font-bold focus:outline-none cursor-pointer py-0.5 text-[11px]"
+                  className="bg-transparent text-blue-900 font-bold focus:outline-none cursor-pointer py-0.5 text-[11px]"
                   title="Select Language"
                 >
                   {SUPPORTED_LANGUAGES.map((lang) => (
