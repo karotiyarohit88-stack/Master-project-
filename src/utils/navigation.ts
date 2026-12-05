@@ -30,6 +30,8 @@ export const APP_MODULES: readonly AppModule[] = [
   { id: 'marketing-growth', label: 'Marketing & Business Growth', view: 'marketingGrowth', description: 'Campaign planning and guarded external actions', icon: 'trending-up' },
   { id: 'generator-studio', label: 'All-in-One AI Generator Studio', view: 'generatorStudio', description: 'Banner, poster and content workspace', icon: 'palette' },
   { id: 'link-sharing', label: 'Link & Profile Sharing', view: 'sharing', description: 'Social sharing and profile links', icon: 'share-2' },
+  { id: 'video-upload', label: 'Video Upload', view: 'videoUpload', description: 'Video upload adapter readiness', icon: 'upload' },
+  { id: 'live-share', label: 'Live Share', view: 'liveShare', description: 'Live streaming setup and readiness', icon: 'radio' },
   { id: 'approval-gateway', label: 'Approval Gateway', view: 'approvals', description: 'Owner-controlled approval decisions', icon: 'shield-check', ownerOnly: true },
   { id: 'team-invitations', label: 'Team Invitations', view: 'invitations', description: 'Invitation management entry point', icon: 'users', ownerOnly: true },
   { id: 'emergency-halt', label: 'Emergency Halt', view: 'emergencyHalt', description: 'Authoritative safety control status', icon: 'shield-alert', ownerOnly: true },
