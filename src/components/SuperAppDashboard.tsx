@@ -4,6 +4,8 @@ import type { AppView } from '../types';
 import type { TenantRole } from '../utils/navigation';
 
 const config: Partial<Record<AppView, { title: string; description: string; provider: string; detail: string }>> = {
+  videoUpload: { title: 'Video Upload', description: 'Upload an existing video asset to your workspace.', provider: 'Media upload / storage adapter', detail: 'No dedicated upload endpoint and verified storage workflow is exposed by this dashboard yet.' },
+  liveShare: { title: 'Live Share', description: 'Prepare a live sharing session.', provider: 'Live streaming provider', detail: 'No live-streaming provider, stream key, or verified session endpoint is configured. Live broadcast is not started.' },
   gameGenerator: { title: 'AI Video Game Generator', description: 'Plan game concepts, characters, levels and playable builds.', provider: 'Game engine / generation provider', detail: 'No verified game-generation adapter is currently exposed in this workspace.' },
   liveNews: { title: 'Live News Dashboard', description: 'A workspace for verified live-news sources, summaries and alerts.', provider: 'Live News / search provider', detail: 'Live news retrieval is not enabled here until an Owner configures and verifies a provider.' },
   marketingGrowth: { title: 'Marketing & Business Growth', description: 'Prepare campaigns, content calendars and business growth workflows.', provider: 'Marketing / publishing integrations', detail: 'External campaign execution and paid promotion remain disabled until configured and Owner-approved.' },
@@ -14,7 +16,7 @@ const config: Partial<Record<AppView, { title: string; description: string; prov
 };
 
 const icons: Partial<Record<AppView, React.FC<{ className?: string }>>> = {
-  gameGenerator: Gamepad2, liveNews: Newspaper, marketingGrowth: TrendingUp,
+  videoUpload: Video, liveShare: Video, gameGenerator: Gamepad2, liveNews: Newspaper, marketingGrowth: TrendingUp,
   generatorStudio: Palette, sharing: Share2, invitations: Users, emergencyHalt: AlertTriangle
 };
 
