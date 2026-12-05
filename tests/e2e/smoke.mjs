@@ -104,7 +104,7 @@ try {
   }
   const appleTouchIcon = await page.request.get(baseUrl + '/apple-touch-icon.png');
   assert.equal(appleTouchIcon.status(), 200, 'iOS Apple touch icon must be available');
-  assert.match(appleTouchIcon.headers()['content-type'] || '', /image\\/png/i, 'iOS touch icon must be served as PNG');
+  assert.ok((appleTouchIcon.headers()['content-type'] || '').includes('image/png'), 'iOS touch icon must be served as PNG');
   const appleBytes = await appleTouchIcon.body();
   assert.equal(appleBytes.toString('hex', 0, 8), '89504e470d0a1a0a', 'iOS touch icon must have a PNG signature');
   assert.equal(appleBytes.readUInt32BE(16), 180, 'iOS touch icon width must be 180px');
