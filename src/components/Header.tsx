@@ -118,9 +118,9 @@ export const Header: React.FC<HeaderProps> = ({
                 {moreMenuOpen ? <X className="w-5 h-5"/> : <MoreVertical className="w-5 h-5"/>}
               </button>
               {moreMenuOpen && <div className="absolute right-0 top-12 z-50 w-64 max-h-[75dvh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+                <button type="button" onClick={() => { onSelectView('approvals'); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><ShieldCheck className="h-4 w-4 text-blue-700"/>Approval Gateway</button>
                 {userRole === 'owner' && <>
                   <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Owner & System Controls</p>
-                  <button type="button" onClick={() => { onSelectView('approvals'); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><ShieldCheck className="h-4 w-4 text-blue-700"/>Approval Gateway</button>
                   <button type="button" onClick={() => { onSelectView('emergencyHalt'); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><AlertTriangle className="h-4 w-4 text-amber-600"/>Emergency Halt Status</button>
                   <button type="button" onClick={() => { onSelectView('logs'); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><Activity className="h-4 w-4 text-blue-700"/>Activity Logs</button>
                   <button type="button" onClick={() => { const panel = document.getElementById('owner-invitation-panel'); if (panel) panel.setAttribute('open', ''); else onSelectView('invitations'); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><Users className="h-4 w-4 text-blue-700"/>Team Invitations</button>
