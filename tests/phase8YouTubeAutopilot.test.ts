@@ -51,6 +51,7 @@ test('only existing HTTPS video assets can be staged, with private status and ap
 });
 
 test('tenant-scoped action listing exposes only the metadata needed for private preview', () => {
+  assert.match(phase4, /original_prompt/);
   assert.match(phase4, /payload->>'summary' AS summary/);
   assert.match(phase4, /payload->>'videoUrl' AS video_url/);
   assert.match(phase4, /payload->>'privacyStatus' AS privacy_status/);
