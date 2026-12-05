@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Activity, BarChart3, Bot, Camera, Clapperboard, Heart, Home, Link2, MessageCircle, Mic, Send, Settings, Sparkles, Video } from 'lucide-react';
+import { Activity, BarChart3, Bot, Camera, Clapperboard, Heart, Home, Link2, MessageCircle, Mic, Send, Settings, Sparkles, Video, Upload, Radio } from 'lucide-react';
 import type { AppView, ServerHealth } from '../types';
 import { SocialExtensionsPanel } from './SocialExtensionsPanel';
-import { OwnerApprovalPanel } from './OwnerApprovalPanel';
 import { PageState } from './PageState';
 
 type FeedPost = { id: string; userId: string; text: string; likes: number; commentsCount: number; likedByMe: boolean; createdAt: string };
@@ -121,17 +120,17 @@ export const SocialDashboard: React.FC<{ onSelectView: (view: AppView) => void; 
           <div className="mt-3 border-t border-slate-100 pt-3"><p className="px-2 text-[10px] leading-4 text-slate-400">Workspace-scoped feed and tools. Open your personal account dashboard from the profile icon.</p></div>
         </section>
       </aside>
-      <section className="min-w-0 space-y-4">
-        <OwnerApprovalPanel />
+      <section id="media-posts-feed" className="min-w-0 space-y-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><p className="text-xs font-semibold uppercase tracking-wider text-blue-700">AAKSH Social</p><h2 className="text-2xl font-bold text-slate-900">Your world, together.</h2><p className="mt-1 text-sm text-slate-500">Share updates with people in your workspace.</p></div>
             <div className="flex items-center gap-2 rounded-full bg-slate-50 px-3 py-2 text-xs"><span className={'h-2 w-2 rounded-full ' + (serverHealth?.backend?.status === 'online' ? 'bg-emerald-500' : 'bg-amber-500')}/><span>Backend {serverHealth?.backend?.status === 'online' ? 'Online' : 'Checking'}</span></div>
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            <button onClick={() => onSelectView('video')} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl bg-blue-50 p-3 text-xs font-semibold text-blue-800 hover:bg-blue-100"><Video className="h-5 w-5"/>Create Reel</button>
-            <button onClick={() => onSelectView('publishing')} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"><Clapperboard className="h-5 w-5"/>Entertainment</button>
-            <button onClick={() => onSelectView('command')} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"><Sparkles className="h-5 w-5"/>AI Studio</button>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <button type="button" onClick={() => onSelectView('videoUpload')} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl bg-blue-50 p-3 text-xs font-semibold text-blue-800 hover:bg-blue-100"><Upload className="h-5 w-5"/>Video Upload</button>
+            <button type="button" onClick={() => onSelectView('liveShare')} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"><Radio className="h-5 w-5"/>Live Share</button>
+            <button type="button" onClick={() => document.getElementById('media-posts-feed')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"><Clapperboard className="h-5 w-5"/>Media Posts Feed</button>
+            <button type="button" onClick={() => onSelectView('sharing')} className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"><Link2 className="h-5 w-5"/>Link / Profile Share</button>
           </div>
         </div>
 
