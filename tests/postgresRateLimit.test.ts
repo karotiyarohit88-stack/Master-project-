@@ -60,8 +60,9 @@ test('shared limiter fails closed when its database is unavailable', async () =>
 });
 
 
-test('route policies cover auth, approval, and costly actions with separate thresholds', () => {
-  assert.equal(resolveRateLimitPolicy('/bootstrap-owner', 'POST')?.maxRequests, 12);
+test('shared route policies cover consequential actions; auth uses its router-local guard', () => {
+  assert.equal(resolveRateLimitPolicy('/bootstrap-owner', 'POST'), null);
+  assert.equal(resolveRateLimitPolicy('/login', 'POST'), null);
   assert.equal(resolveRateLimitPolicy('/approval-requests/123/approve', 'POST')?.maxRequests, 12);
   assert.equal(resolveRateLimitPolicy('/video/render', 'POST')?.maxRequests, 8);
   assert.equal(resolveRateLimitPolicy('/phase4/marketing-video/create', 'POST')?.maxRequests, 8);

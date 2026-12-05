@@ -417,3 +417,16 @@ test('legacy AAKSH scrypt password hashes remain verifiable during account migra
   assert.equal(await verifyPassword(password, legacyHash), true);
   assert.equal(await verifyPassword('WrongLegacyPassword!234', legacyHash), false);
 });
+
+
+test('pre-auth authentication routes remain rate-limited without the shared PostgreSQL limiter', async () => withServer(async (url) => {
+  const body = { email: 'rate-limited@example.test', password: 'OwnerPassword!234', displayName: 'Owner' };
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const response = await post(url, 'bootstrap-owner', body);
+    assert.equal(response.status, 401);
+  }
+  const blocked = await post(url, 'bootstrap-owner', body);
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.headers.get('retry-after') !== null, true);
+  assert.match((await blocked.json() as Row).error, /Too many authentication requests/);
+}));
