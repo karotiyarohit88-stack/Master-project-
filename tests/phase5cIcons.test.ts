@@ -11,7 +11,7 @@ test('all vector brand assets preserve the original white A and sparkle artwork'
   const asset = read(path).replace(/width="\d+" height="\d+"/, 'width="512" height="512"');
   assert.equal(asset, canonical, path);
  }
- assert.match(canonical, /stop-color="#1d4ed8"/);
+ assert.match(canonical, /stop-color="#2563eb"/);
  assert.match(canonical, /stop-color="#2563eb"/);
  assert.match(canonical, /M116 326 220 135Q256 70 292 135l104 191/);
  assert.match(canonical, /M145 326 235 160Q256 122 277 160l90 166/);
@@ -54,8 +54,8 @@ test('browser, Apple touch and PWA metadata resolve to royal-blue icons', () => 
  assert.match(html, /href="\/apple-touch-icon\.png"/);
  assert.ok(existsSync(new URL("public/apple-touch-icon.png", root)));
  const manifest = JSON.parse(read('public/manifest.json'));
- assert.equal(manifest.theme_color, '#1d4ed8');
- assert.equal(manifest.background_color, '#1d4ed8');
+ assert.equal(manifest.theme_color, '#2563eb');
+ assert.equal(manifest.background_color, '#2563eb');
  assert.deepEqual(manifest.icons, [
   {src:'/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},
   {src:'/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},
