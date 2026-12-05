@@ -227,7 +227,8 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if ((!input.trim() && !imagePreview) || isLoading) return;
-    onSendMessage(input, imagePreview || undefined);
+    const contextualQuestion = `[Current page: ${currentPageLabel}] Please explain the visible controls and safe next step for this page. User question: ${input.trim()}`;
+    onSendMessage(contextualQuestion, imagePreview || undefined);
     setInput('');
     setImagePreview(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -363,7 +364,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
             {currentMessages.length === 0 ? (
               <div className="text-center py-12 text-slate-400 text-xs">
                 <Bot className="w-10 h-10 mx-auto mb-2 opacity-30 text-emerald-600" />
-                Ask questions, generate posters, or type commands to start...
+                Ask about this page, its buttons, or the next safe step...
               </div>
             ) : (
               currentMessages.map((msg) => (
