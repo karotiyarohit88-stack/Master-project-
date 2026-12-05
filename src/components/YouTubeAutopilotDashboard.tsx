@@ -24,6 +24,7 @@ export const YouTubeAutopilotDashboard: React.FC<{ isOwner: boolean }> = ({ isOw
   const [scheduleEnabled, setScheduleEnabled] = useState(false);
   const [scheduleTime, setScheduleTime] = useState('09:00');
   const [scheduleMode, setScheduleMode] = useState<'daily' | 'once'>('daily');
+  const [scheduleDate, setScheduleDate] = useState(new Date().toISOString().slice(0, 10));
   const [timezone, setTimezone] = useState(defaultTimezone);
   const [autopilotOn, setAutopilotOn] = useState(false);
   const [topic, setTopic] = useState('');
@@ -43,6 +44,7 @@ export const YouTubeAutopilotDashboard: React.FC<{ isOwner: boolean }> = ({ isOw
 
   const selected = queue.find(item => item.id === selectedId) || queue[0] || null;
   const voiceReady = tools.elevenlabs_voice?.configured === true;
+  const timezoneValid = (() => { try { new Intl.DateTimeFormat('en-US', { timeZone: timezone }).format(new Date()); return true; } catch { return false; } })();
 
   const refresh = async () => {
     setLoadingQueue(true);
@@ -197,6 +199,8 @@ export const YouTubeAutopilotDashboard: React.FC<{ isOwner: boolean }> = ({ isOw
               <label className="text-xs text-slate-600">Fixed time<input aria-label="Fixed schedule time" type="time" className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-2 text-sm" value={scheduleTime} onChange={e => setScheduleTime(e.target.value)} /></label>
             </div>
             <label className="block text-xs text-slate-600">Timezone (IANA)<input aria-label="Schedule timezone" className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-2 text-sm" value={timezone} onChange={e => setTimezone(e.target.value)} placeholder="Asia/Kolkata" /></label>
+            {scheduleMode === 'once' && <label className="block text-xs text-slate-600">Run date<input aria-label="One-time schedule date" type="date" min={new Date().toISOString().slice(0, 10)} value={scheduleDate} onChange={e => setScheduleDate(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-2 text-sm" /></label>}
+            <p className="text-[11px] ${timezoneValid ? 'text-slate-500' : 'text-rose-700'}">{timezoneValid ? 'Schedule preview: ' + (scheduleMode === 'daily' ? 'Daily' : scheduleDate) + ' at ' + scheduleTime + ' (' + timezone + ')' : 'Invalid IANA timezone — correct it before using this preview.'}</p>
             <p className="text-[11px] text-amber-800">Preview only — schedule is not persisted or armed. No background worker is started by this control.</p>
           </div>
 
