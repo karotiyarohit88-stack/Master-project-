@@ -60,8 +60,8 @@ export const ScheduleManager: React.FC = () => {
     finally { setBusy(false); }
   };
 
-  return <section className="rounded-2xl border border-[#1877F2]/15 bg-white p-4 sm:p-5 mb-4 shadow-sm">
-    <div className="flex items-center gap-2 mb-2"><CalendarClock className="w-5 h-5 text-[#1877F2]"/><h3 className="font-bold text-sm text-slate-900">{copy.title}</h3></div>
+  return <section className="rounded-2xl border border-[#1d4ed8]/15 bg-white p-4 sm:p-5 mb-4 shadow-sm">
+    <div className="flex items-center gap-2 mb-2"><CalendarClock className="w-5 h-5 text-[#1d4ed8]"/><h3 className="font-bold text-sm text-slate-900">{copy.title}</h3></div>
     <p className="text-xs text-slate-500 mb-3">{copy.description}</p>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">\n      <label className="text-xs font-semibold">Task type<select value={taskType} onChange={e=>setTaskType(e.target.value as 'read_only'|'research')} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"><option value="read_only">Project status (automatic)</option><option value="research">Web research (approval each run)</option></select></label>
       <label className="text-xs font-semibold">{copy.name}<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm font-normal" placeholder="Daily project report"/></label>
@@ -69,7 +69,7 @@ export const ScheduleManager: React.FC = () => {
       <label className="text-xs font-semibold">Recurrence<select value={recurrenceType} onChange={e=>setRecurrenceType(e.target.value as 'daily'|'interval')} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"><option value="daily">{copy.daily}</option><option value="interval">{copy.interval}</option></select></label>
       {recurrenceType === 'daily' ? <label className="text-xs font-semibold">{copy.time}<input type="time" value={dailyTime} onChange={e=>setDailyTime(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"/></label> : <label className="text-xs font-semibold">{copy.hours}<input type="number" min={15} max={10080} step={15} value={intervalMinutes} onChange={e=>setIntervalMinutes(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"/></label>}
       <div className="text-xs text-slate-500 self-end pb-2">{copy.timezone}: {Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata'}</div>
-      <button type="button" onClick={()=>void create()} disabled={busy} className="rounded-xl bg-[#1877F2] text-white px-3 py-2 text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-50"><Plus size={15}/>{copy.create}</button>
+      <button type="button" onClick={()=>void create()} disabled={busy} className="rounded-xl bg-[#1d4ed8] text-white px-3 py-2 text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-50"><Plus size={15}/>{copy.create}</button>
     </div>
     <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-3">{copy.safety}</p>
     {message && <p role="status" className="text-xs mt-2 text-slate-700">{message}</p>}
