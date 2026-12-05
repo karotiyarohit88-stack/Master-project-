@@ -9,7 +9,7 @@ test('profile exposes the three dashboard destinations without replacing existin
   assert.match(profile, /Main Assistant Dashboard/);
   assert.match(profile, /onSelectView\('command'\)/);
   assert.match(profile, /YouTube Autopilot/);
-  assert.match(profile, /onSelectView\('autopilot'\)/);
+  assert.match(profile, /onSelectView\('youtubeAutopilot'\)/);
   assert.match(profile, /Logs \/ Settings Dashboard/);
   assert.match(profile, /onSelectView\('logs'\)/);
   assert.match(profile, /onOpenSettings/);

@@ -147,9 +147,10 @@ export function createPhase4ActiveServicesRouter(options: { pool?: DbPool | null
     if (!pool) return res.status(503).json({ error: 'Action storage is unavailable.' });
     try {
       const rows = await withTenant(pool, ctx, client => client.query(
-        `SELECT id,task_type,status,requires_approval,created_at,updated_at,completed_at,
-                payload->>'module' AS module, payload->>'provider' AS provider, payload->>'platform' AS platform, payload->>'platform' AS platform,
-                result,last_error
+        `SELECT id,task_type,original_prompt,status,requires_approval,created_at,updated_at,completed_at,
+                payload->>'module' AS module, payload->>'provider' AS provider, payload->>'platform' AS platform,
+                payload->>'summary' AS summary, payload->>'videoUrl' AS video_url,
+                payload->>'privacyStatus' AS privacy_status, result,last_error
            FROM agent_tasks
           WHERE tenant_id=$1 AND owner_id=$2 AND payload->>'source'='phase4_active_services'
           ORDER BY created_at DESC LIMIT 100`,
@@ -157,6 +158,8 @@ export function createPhase4ActiveServicesRouter(options: { pool?: DbPool | null
       ));
       return res.json({ actions: rows.rows.map(row => ({
         id: row.id, type: row.module, provider: row.provider, platform: row.platform, status: row.status,
+        prompt: row.original_prompt || row.summary || undefined, videoUrl: row.video_url || undefined,
+        privacyStatus: row.privacy_status || 'private',
         requiresApproval: row.requires_approval, createdAt: row.created_at,
         updatedAt: row.updated_at, completedAt: row.completed_at,
         result: row.status === 'completed' ? row.result : undefined,

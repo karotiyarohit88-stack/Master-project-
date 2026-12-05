@@ -24,6 +24,7 @@ export const APP_MODULES: readonly AppModule[] = [
   { id: 'video-call', label: 'AI Video Call', view: 'videoCall', description: 'Camera-assisted AI conversation', icon: 'video' },
   { id: 'workspace', label: 'AAKSH Workspace', view: 'aaksh', description: 'Shared work and social workspace', icon: 'panels-top-left' },
   { id: 'autopilot', label: 'AutoPilot Management', view: 'autopilot', description: 'Manage owner-authorized workflows', icon: 'workflow', ownerOnly: true },
+  { id: 'youtube-autopilot', label: 'YouTube Cartoon Autopilot', view: 'youtubeAutopilot', description: 'Private-first cartoon video workflow', icon: 'youtube', ownerOnly: true },
   { id: 'analytics', label: 'Analytics & Accounting', view: 'analytics', description: 'Owner operational reporting', icon: 'chart-no-axes-combined', ownerOnly: true },
   { id: 'connections', label: 'Connections & Secrets', view: 'connections', description: 'Manage protected integrations', icon: 'plug', ownerOnly: true },
   { id: 'agents', label: 'Worker Agents', view: 'agents', description: 'Owner agent configuration', icon: 'bot', ownerOnly: true },

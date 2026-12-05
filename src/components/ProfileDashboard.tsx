@@ -67,9 +67,9 @@ export const ProfileDashboard: React.FC<{
                     <LayoutDashboard className="h-5 w-5 shrink-0 text-blue-700" />
                     <span><span className="block text-sm font-bold text-slate-900">Main Assistant Dashboard</span><span className="block text-xs text-slate-600">Open your existing assistant workspace</span></span>
                   </button>
-                  <button type="button" onClick={() => onSelectView('autopilot')} className="flex min-h-20 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left hover:bg-blue-50">
+                  <button type="button" onClick={() => onSelectView('youtubeAutopilot')} className="flex min-h-20 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left hover:bg-blue-50">
                     <Youtube className="h-5 w-5 shrink-0 text-blue-700" />
-                    <span><span className="block text-sm font-bold text-slate-900">YouTube Autopilot</span><span className="block text-xs text-slate-600">Automation workspace · existing approval gates apply</span></span>
+                    <span><span className="block text-sm font-bold text-slate-900">YouTube Autopilot</span><span className="block text-xs text-slate-600">Dedicated cartoon workflow · private drafts and Owner approval</span></span>
                   </button>
                   <button type="button" onClick={() => onSelectView('logs')} className="flex min-h-20 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left hover:bg-blue-50">
                     <ScrollText className="h-5 w-5 shrink-0 text-blue-700" />
