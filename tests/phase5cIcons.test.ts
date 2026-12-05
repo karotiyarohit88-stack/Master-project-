@@ -23,6 +23,16 @@ test('all vector brand assets preserve the original white A and sparkle artwork'
  assert.match(maskable, /M76 92l5 14 14 5/);
 });
 
+test('Android PNG launcher fallbacks are valid and match required dimensions', () => {
+ for (const [path, size] of [['public/icon-192.png', 192], ['public/icon-512.png', 512]] as const) {
+  const png = readFileSync(new URL(path, root));
+  assert.equal(png.toString('hex', 0, 8), '89504e470d0a1a0a', path + ' PNG signature');
+  assert.equal(png.readUInt32BE(16), size, path + ' width');
+  assert.equal(png.readUInt32BE(20), size, path + ' height');
+  assert.ok(png.length > 1000, path + ' must not be an empty placeholder');
+ }
+});
+
 test('all app avatar and header surfaces use the canonical brand source', () => {
  for (const path of [
   'src/components/AuthGate.tsx',
@@ -38,7 +48,7 @@ test('all app avatar and header surfaces use the canonical brand source', () => 
  }
 });
 
-test('browser, Apple touch and PWA metadata resolve to royal-blue SVG icons', () => {
+test('browser, Apple touch and PWA metadata resolve to royal-blue icons', () => {
  const html = read('index.html');
  assert.match(html, /href="\/favicon\.svg"/);
  assert.match(html, /href="\/apple-touch-icon\.png"/);
@@ -47,6 +57,8 @@ test('browser, Apple touch and PWA metadata resolve to royal-blue SVG icons', ()
  assert.equal(manifest.theme_color, '#1d4ed8');
  assert.equal(manifest.background_color, '#1d4ed8');
  assert.deepEqual(manifest.icons, [
+  {src:'/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},
+  {src:'/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},
   {src:'/icon-192.svg',sizes:'192x192',type:'image/svg+xml',purpose:'any'},
   {src:'/icon-512.svg',sizes:'512x512',type:'image/svg+xml',purpose:'any'},
   {src:'/icon-maskable.svg',sizes:'512x512',type:'image/svg+xml',purpose:'maskable'}
@@ -67,15 +79,8 @@ test('repository-wide src and public scan contains no superseded dark-logo refer
   const child = directory + '/' + entry.name;
   return entry.isDirectory() ? walk(child) : [child];
  });
- const staleTokens = [
-  '#1877F2',
-  '#0B3D91',
-  '/assets/aistudio/1791973196299_d0ac9fe0.png',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png'
- ];
- const textPaths = [...walk('src'), ...walk('public')].filter(path => /\\.(tsx?|jsx?|mjs|cjs|json|html|css|svg)$/i.test(path));
+ const staleTokens = ['#1877F2','#0B3D91','/assets/aistudio/1791973196299_d0ac9fe0.png','/icons/icon-192.png','/icons/icon-512.png','/icons/icon-maskable-512.png'];
+ const textPaths = [...walk('src'), ...walk('public')].filter(path => /\.(tsx?|jsx?|mjs|cjs|json|html|css|svg)$/i.test(path));
  const matches: string[] = [];
  for (const path of textPaths) {
   const source = read(path);
