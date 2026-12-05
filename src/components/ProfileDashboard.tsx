@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, CircleUserRound, Settings, ShieldCheck, UserRound } from 'lucide-react';
+import { ArrowLeft, CircleUserRound, Settings, ShieldCheck, UserRound, LayoutDashboard, Youtube, ScrollText } from 'lucide-react';
 import type { AppView } from '../types';
 import { roleLabel, type TenantRole } from '../utils/navigation';
 import { PageState } from './PageState';
@@ -58,6 +58,24 @@ export const ProfileDashboard: React.FC<{
               <div className="flex items-center gap-3 rounded-2xl border border-blue-100 bg-blue-50 p-4">
                 <ShieldCheck className="h-5 w-5 text-blue-700" />
                 <div><p className="text-xs text-blue-700">Workspace role</p><p className="text-sm font-bold text-blue-900">{roleLabel(user.role)}</p></div>
+              </div>
+              <div className="space-y-2">
+                <h2 className="text-sm font-bold text-slate-900">Your dashboards</h2>
+                <p className="text-xs text-slate-500">Open a workspace using your existing sign-in and role permissions.</p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button type="button" onClick={() => onSelectView('command')} className="flex min-h-20 items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-left hover:bg-blue-100">
+                    <LayoutDashboard className="h-5 w-5 shrink-0 text-blue-700" />
+                    <span><span className="block text-sm font-bold text-slate-900">Main Assistant Dashboard</span><span className="block text-xs text-slate-600">Open your existing assistant workspace</span></span>
+                  </button>
+                  <button type="button" onClick={() => onSelectView('autopilot')} className="flex min-h-20 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left hover:bg-blue-50">
+                    <Youtube className="h-5 w-5 shrink-0 text-blue-700" />
+                    <span><span className="block text-sm font-bold text-slate-900">YouTube Autopilot</span><span className="block text-xs text-slate-600">Automation workspace · existing approval gates apply</span></span>
+                  </button>
+                  <button type="button" onClick={() => onSelectView('logs')} className="flex min-h-20 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left hover:bg-blue-50">
+                    <ScrollText className="h-5 w-5 shrink-0 text-blue-700" />
+                    <span><span className="block text-sm font-bold text-slate-900">Logs / Settings Dashboard</span><span className="block text-xs text-slate-600">View permitted logs or open account settings</span></span>
+                  </button>
+                </div>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button type="button" onClick={onOpenSettings} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800"><Settings className="h-4 w-4" /> Account & Settings</button>
