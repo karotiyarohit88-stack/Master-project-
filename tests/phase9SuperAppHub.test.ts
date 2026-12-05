@@ -33,7 +33,8 @@ test('Home feed prioritizes video upload, live share, media posts and profile sh
 
 test('three-dot menu contains the requested Owner system tools and keeps settings reachable', () => {
   for (const label of ['Approval Gateway','Emergency Halt Status','Activity Logs','Team Invitations','Account Settings']) assert.ok(header.includes(label));
-  assert.match(header, /userRole === 'owner'/);\n  assert.doesNotMatch(nav, /view: 'approvals'.*ownerOnly: true/);
+  assert.match(header, /userRole === 'owner'/);
+  assert.doesNotMatch(nav, /view: 'approvals'.*ownerOnly: true/);
   assert.match(header, /owner-invitation-panel/);
 });
 
