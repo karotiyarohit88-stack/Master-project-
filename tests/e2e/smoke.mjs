@@ -88,15 +88,30 @@ try {
   assert.ok(pwa.manifest.icons.some((icon) => icon.sizes === '192x192'), '192px app icon must be declared');
   assert.ok(pwa.manifest.icons.some((icon) => icon.sizes === '512x512'), '512px app icon must be declared');
 
-  for (const [iconPath, expectedSize] of [['/icons/icon-192.png', 192], ['/icons/icon-512.png', 512], ['/icons/icon-maskable-512.png', 512]]) {
-    const response = await page.request.get(baseUrl + iconPath);
-    assert.equal(response.status(), 200, `${iconPath} must be available to the browser`);
-    assert.match(response.headers()['content-type'] || '', /image\/png/i, `${iconPath} must be served as PNG`);
-    const bytes = await response.body();
-    assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a', `${iconPath} must have a PNG signature`);
-    assert.equal(bytes.readUInt32BE(16), expectedSize, `${iconPath} width must be ${expectedSize}px`);
-    assert.equal(bytes.readUInt32BE(20), expectedSize, `${iconPath} height must be ${expectedSize}px`);
+  // Validate the icon URLs declared by the current manifest instead of
+  // requiring removed legacy PNG paths. Android launcher assets are SVG;
+  // iOS has a dedicated 180x180 PNG touch icon.
+  for (const icon of pwa.manifest.icons) {
+    const response = await page.request.get(baseUrl + icon.src);
+    assert.equal(response.status(), 200, `${icon.src} must be available to the browser`);
+    const contentType = response.headers()['content-type'] || '';
+    assert.match(contentType, new RegExp(icon.type.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'), 'i'), `${icon.src} must use its declared MIME type`);
+    if (icon.type === 'image/svg+xml') {
+      const svg = await response.text();
+      assert.match(svg, /<svg[\\s>]/i, `${icon.src} must contain valid SVG markup`);
+      assert.match(svg, /#1d4ed8|#2563eb/i, `${icon.src} must use the royal-blue brand palette`);
+    }
   }
+  const appleTouchIcon = await page.request.get(baseUrl + '/apple-touch-icon.png');
+  assert.equal(appleTouchIcon.status(), 200, 'iOS Apple touch icon must be available');
+  assert.match(appleTouchIcon.headers()['content-type'] || '', /image\\/png/i, 'iOS touch icon must be served as PNG');
+  const appleBytes = await appleTouchIcon.body();
+  assert.equal(appleBytes.toString('hex', 0, 8), '89504e470d0a1a0a', 'iOS touch icon must have a PNG signature');
+  assert.equal(appleBytes.readUInt32BE(16), 180, 'iOS touch icon width must be 180px');
+  assert.equal(appleBytes.readUInt32BE(20), 180, 'iOS touch icon height must be 180px');
+  const favicon = await page.request.get(baseUrl + '/favicon.svg');
+  assert.equal(favicon.status(), 200, 'SVG browser favicon must be available');
+  assert.match(await favicon.text(), /<svg[\\s>]/i, 'browser favicon must contain SVG markup');
   const workerResponse = await page.request.get(baseUrl + '/service-worker.js');
   assert.equal(workerResponse.status(), 200, 'Service worker must be available');
 
