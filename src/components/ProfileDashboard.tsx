@@ -53,6 +53,7 @@ export const ProfileDashboard: React.FC<{
             {error && <PageState state="error" title="Account details unavailable" detail={error} actionLabel="Try again" onAction={() => void loadUser()} />}
             {!loading && !error && !user && <PageState state="empty" title="No account details available" detail="Sign in again or contact your workspace owner if this continues." />}
             {!loading && !error && user && <>
+              <PageState state="success" title="Profile loaded" detail="Your account and dashboard access are ready." />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4"><UserRound className="h-5 w-5 text-blue-700"/><div className="min-w-0"><p className="text-xs text-slate-500">Name</p><p className="break-words text-sm font-semibold text-slate-900">{user.displayName || 'Account user'}</p></div></div>
                 <div className="rounded-2xl border border-slate-200 p-4"><p className="text-xs text-slate-500">Email</p><p className="break-all text-sm font-semibold text-slate-900">{user.email}</p></div>
