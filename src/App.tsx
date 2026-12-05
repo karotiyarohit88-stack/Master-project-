@@ -57,6 +57,8 @@ import { FloatingChatWidget } from './components/FloatingChatWidget';
 import { CameraMediaStudio } from './components/CameraMediaStudio';
 import { AIVideoCallCenter } from './components/AIVideoCallCenter';
 import { ProfileDashboard } from './components/ProfileDashboard';
+import { SuperAppDashboard } from './components/SuperAppDashboard';
+import { OwnerApprovalPanel } from './components/OwnerApprovalPanel';
 import { isOwnerOnlyView, type TenantRole } from './utils/navigation';
 
 const STORAGE_KEY = 'master_project_ai_agent_sessions_v1';
@@ -875,6 +877,8 @@ I am your central AI assistant and command center. You can manage engineering ta
 
         {/* VIEW 1: AI Chat & Command Center */}
         {activeView === 'profile' && <ProfileDashboard onOpenSettings={() => setIsSettingsOpen(true)} onSelectView={setActiveView} />}
+        {activeView === 'approvals' && <main className="flex-1 min-w-0 overflow-y-auto bg-slate-50 p-3 sm:p-5"><section className="mx-auto w-full max-w-5xl"><div className="mb-3 flex items-center justify-between gap-2"><h1 className="text-lg font-bold text-slate-900">Approval Gateway</h1><button type="button" onClick={() => setActiveView('home')} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700">Home</button></div><OwnerApprovalPanel /></section></main>}
+        {['gameGenerator','liveNews','marketingGrowth','generatorStudio','sharing','invitations','emergencyHalt','videoUpload','liveShare'].includes(activeView) && <SuperAppDashboard view={activeView} onSelectView={setActiveView} role={sessionRole} />}
 
         {activeView === 'chat' && (
           <main className="flex-1 flex flex-col max-w-4xl w-full mx-auto overflow-hidden relative px-2 sm:px-4 min-w-0">
@@ -1107,6 +1111,7 @@ I am your central AI assistant and command center. You can manage engineering ta
           setActiveView('chat');
         }}
         onNavigateToView={(view) => setActiveView(view)}
+        currentView={activeView}
         settings={settings}
         selectedLanguage={settings.selectedLanguage || 'auto'}
         onLanguageChange={handleLanguageChange}

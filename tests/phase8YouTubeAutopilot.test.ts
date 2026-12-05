@@ -13,7 +13,8 @@ test('dedicated YouTube dashboard is a separate Owner-only navigation view', () 
   assert.match(types, /'youtubeAutopilot'/);
   assert.match(app, /activeView === 'youtubeAutopilot'.*YouTubeAutopilotDashboard/s);
   assert.match(navigation, /view: 'youtubeAutopilot'.*ownerOnly: true/);
-  assert.match(profile, /onSelectView\('youtubeAutopilot'\)/);
+  assert.match(profile, /view: 'youtubeAutopilot'/);
+  assert.match(profile, /onSelectView\(item\.view\)/);
   assert.match(dashboard, /if \(!isOwner\)/);
 });
 

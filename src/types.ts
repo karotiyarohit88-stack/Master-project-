@@ -39,7 +39,16 @@ export type AppView =
   | 'camera'
   | 'command'
   | 'monitor'
-  | 'videoCall';
+  | 'videoCall'
+  | 'gameGenerator'
+  | 'liveNews'
+  | 'marketingGrowth'
+  | 'generatorStudio'
+  | 'sharing'
+  | 'invitations'
+  | 'emergencyHalt'
+  | 'videoUpload'
+  | 'liveShare';
 
 export type RequestClassification = 
   | 'question'

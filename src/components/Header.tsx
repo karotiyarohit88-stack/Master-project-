@@ -20,7 +20,11 @@ import {
   UserCircle2,
   Video,
   MoreVertical,
-  X
+  X,
+  ShieldCheck,
+  Activity,
+  Users,
+  AlertTriangle
 } from 'lucide-react';
 import { ServerHealth, AppView } from '../types';
 import type { TenantRole } from '../utils/navigation';
@@ -107,15 +111,23 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Right: Actions */}
           <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
+            <button type="button" onClick={() => { setMoreMenuOpen(false); onSelectView('home'); }} className="p-2 min-w-[40px] min-h-[40px] rounded-full border border-slate-200 bg-white text-blue-700 hover:bg-blue-50" aria-label="Go to Home Feed" title="Home"><Home className="w-5 h-5" /></button>
             <button type="button" onClick={() => { setMoreMenuOpen(false); onSelectView('profile'); }} className="p-2 min-w-[40px] min-h-[40px] rounded-full border border-slate-200 bg-white text-blue-700 hover:bg-blue-50" aria-label="Open personal profile and account dashboard" title="My Profile"><UserCircle2 className="w-5 h-5" /></button>
             <div className="relative">
               <button type="button" onClick={() => { setMoreMenuOpen(v => !v); }} className="p-2 min-w-[40px] min-h-[40px] rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-blue-50" aria-label="More settings" aria-expanded={moreMenuOpen}>
                 {moreMenuOpen ? <X className="w-5 h-5"/> : <MoreVertical className="w-5 h-5"/>}
               </button>
-              {moreMenuOpen && <div className="absolute right-0 top-12 z-50 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
-                <button type="button" onClick={() => { onOpenSettings(); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><Settings className="h-4 w-4"/>Settings & Preferences</button>
-                <button type="button" onClick={() => { onSelectView('videoCall'); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><Video className="h-4 w-4"/>AI Video Call</button>
-                <button type="button" onClick={() => { onOpenGuide(); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><HelpCircle className="h-4 w-4"/>Help & Testing Guide</button>
+              {moreMenuOpen && <div className="absolute right-0 top-12 z-50 w-64 max-h-[75dvh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+                <button type="button" onClick={() => { onSelectView('approvals'); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><ShieldCheck className="h-4 w-4 text-blue-700"/>Approval Gateway</button>
+                {userRole === 'owner' && <>
+                  <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Owner & System Controls</p>
+                  <button type="button" onClick={() => { onSelectView('emergencyHalt'); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><AlertTriangle className="h-4 w-4 text-amber-600"/>Emergency Halt Status</button>
+                  <button type="button" onClick={() => { onSelectView('logs'); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><Activity className="h-4 w-4 text-blue-700"/>Activity Logs</button>
+                  <button type="button" onClick={() => { const panel = document.getElementById('owner-invitation-panel'); if (panel) panel.setAttribute('open', ''); else onSelectView('invitations'); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><Users className="h-4 w-4 text-blue-700"/>Team Invitations</button>
+                  <div className="my-1 border-t border-slate-100"/>
+                </>}
+                <button type="button" onClick={() => { onOpenSettings(); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><Settings className="h-4 w-4"/>Account Settings</button>
+                <button type="button" onClick={() => { onOpenGuide(); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><HelpCircle className="h-4 w-4"/>Help & AI Guide</button>
                 <button type="button" onClick={() => { onSelectView('chat'); onNewChat(); setMoreMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-700 hover:bg-blue-50"><Plus className="h-4 w-4"/>New AI Chat</button>
               </div>}
             </div>

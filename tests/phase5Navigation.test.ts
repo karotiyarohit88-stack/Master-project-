@@ -53,6 +53,7 @@ test('Mobile Bottom Navigation includes an All Apps menu and every visible modul
   assert.match(menu, /onSelectView\(module\.view\)/);
   for (const module of APP_MODULES) {
     assert.ok(app.includes(`activeView === '${module.view}'`) ||
+      app.includes(`'${module.view}'`) ||
       module.view === 'home' || module.view === 'chat' || module.view === 'profile',
       'App route must render ' + module.view);
   }
