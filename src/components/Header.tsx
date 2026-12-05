@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useUiLanguage, translateUi } from '../utils/uiLanguage';
 import { 
   Home,
+  ArrowLeft,
   Bot, 
   Plus, 
   Menu, 
@@ -111,7 +112,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Right: Actions */}
           <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
-            <button type="button" onClick={() => { setMoreMenuOpen(false); onSelectView('home'); }} className="p-2 min-w-[40px] min-h-[40px] rounded-full border border-slate-200 bg-white text-blue-700 hover:bg-blue-50" aria-label="Go to Home Feed" title="Home"><Home className="w-5 h-5" /></button>
+            <button type="button" onClick={() => { setMoreMenuOpen(false); onSelectView(activeView === 'home' || activeView === 'profile' ? 'home' : 'profile'); }} className="p-2 min-w-[40px] min-h-[40px] rounded-full border border-slate-200 bg-white text-blue-700 hover:bg-blue-50" aria-label={activeView === 'home' ? 'Go to Home Feed' : 'Back to Dashboards'} title={activeView === 'home' ? 'Home' : 'Back to Dashboards'}>{activeView === 'home' ? <Home className="w-5 h-5" /> : <ArrowLeft className="w-5 h-5" />}</button>
             <button type="button" onClick={() => { setMoreMenuOpen(false); onSelectView('profile'); }} className="p-2 min-w-[40px] min-h-[40px] rounded-full border border-slate-200 bg-white text-blue-700 hover:bg-blue-50" aria-label="Open personal profile and account dashboard" title="My Profile"><UserCircle2 className="w-5 h-5" /></button>
             <div className="relative">
               <button type="button" onClick={() => { setMoreMenuOpen(v => !v); }} className="p-2 min-w-[40px] min-h-[40px] rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-blue-50" aria-label="More settings" aria-expanded={moreMenuOpen}>
