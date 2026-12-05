@@ -41,6 +41,7 @@ import { HomeDashboard } from './components/HomeDashboard';
 import { SocialDashboard } from './components/SocialDashboard';
 import { BottomNavigation } from './components/BottomNavigation';
 import { AutoPilotCenter } from './components/AutoPilotCenter';
+import { YouTubeAutopilotDashboard } from './components/YouTubeAutopilotDashboard';
 import { VideoGeneratorCenter } from './components/VideoGeneratorCenter';
 import { VoiceStudioCenter } from './components/VoiceStudioCenter';
 import { PublishingCenter } from './components/PublishingCenter';
@@ -1055,6 +1056,8 @@ I am your central AI assistant and command center. You can manage engineering ta
         {activeView === 'aaksh' && <AAKSHWorkspaceCenter onOpenTasks={() => setActiveView('tasks')} onOpenPublishing={() => setActiveView('publishing')} />}
 
         {/* VIEW 3: Auto Pilot & Trigger Center */}
+        {activeView === 'youtubeAutopilot' && <YouTubeAutopilotDashboard isOwner={sessionRole === 'owner'} />}
+
         {activeView === 'autopilot' && (
           <AutoPilotCenter
             voiceAssistantEnabled={Boolean(settings.voiceAssistantEnabled && settings.safetyControlsEnabled)}
