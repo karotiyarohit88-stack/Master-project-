@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ShieldCheck, CircleHelp, Video, Gamepad2, Newspaper, TrendingUp, Palette, Share2, Users, AlertTriangle } from 'lucide-react';
 import type { AppView } from '../types';
 import type { TenantRole } from '../utils/navigation';
+import { getCsrfHeaders } from '../utils/csrf';
 
 const config: Partial<Record<AppView, { title: string; description: string; provider: string; detail: string }>> = {
   videoUpload: { title: 'Video Upload', description: 'Upload an existing video asset to your workspace.', provider: 'Media upload / storage adapter', detail: 'No dedicated upload endpoint and verified storage workflow is exposed by this dashboard yet.' },
@@ -21,6 +22,32 @@ const icons: Partial<Record<AppView, React.FC<{ className?: string }>>> = {
 };
 
 export const SuperAppDashboard: React.FC<{ view: AppView; onSelectView: (view: AppView) => void; role: TenantRole }> = ({ view, onSelectView, role }) => {
+  const [haltState, setHaltState] = useState<{ halted: boolean; reason?: string; updatedAt?: string } | null>(null);
+  const [haltError, setHaltError] = useState('');
+  const [haltBusy, setHaltBusy] = useState(false);
+  useEffect(() => {
+    if (view !== 'emergencyHalt' || role !== 'owner') return;
+    let active = true;
+    fetch('/api/emergency-halt', { credentials: 'same-origin', cache: 'no-store' })
+      .then(async response => { const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || 'Emergency Halt status is unavailable.'); if (active && data.state) setHaltState(data.state); })
+      .catch(error => { if (active) setHaltError(error instanceof Error ? error.message : 'Emergency Halt status is unavailable.'); });
+    return () => { active = false; };
+  }, [view, role]);
+  const changeHalt = async () => {
+    if (role !== 'owner' || !haltState || haltBusy) return;
+    const nextHalted = !haltState.halted;
+    const reason = nextHalted ? window.prompt('Reason for activating Emergency Halt (required):') : 'Owner explicitly released Emergency Halt';
+    if (reason === null || (nextHalted && !reason.trim())) return;
+    if (!window.confirm(nextHalted ? 'Confirm: block AI and agent execution for this Owner?' : 'Confirm: release Emergency Halt?')) return;
+    setHaltBusy(true); setHaltError('');
+    try {
+      const response = await fetch('/api/emergency-halt', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() }, body: JSON.stringify({ confirm: true, halted: nextHalted, reason }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.state) throw new Error(data.error || 'Emergency Halt update was not confirmed by the server.');
+      setHaltState(data.state);
+    } catch (error) { setHaltError(error instanceof Error ? error.message : 'Emergency Halt update failed.'); }
+    finally { setHaltBusy(false); }
+  };
   const item = config[view];
   if (!item) return null;
   const Icon = icons[view] || CircleHelp;
@@ -42,7 +69,14 @@ export const SuperAppDashboard: React.FC<{ view: AppView; onSelectView: (view: A
           <div className="flex items-center gap-2 text-sm font-bold text-blue-900"><ShieldCheck className="h-4 w-4"/> Owner Approval Gate</div>
           <p className="mt-2 text-sm text-blue-900">Generation, paid API use, publishing, live calls, or other external-impact actions must pass the existing server-side policy and Tenant Owner approval. {isOwner ? 'You are signed in as Tenant Owner; approval is still action-specific.' : 'You can prepare or request work, but cannot approve or execute Owner-only actions.'}</p>
         </div>
-        <p className="mt-4 text-xs text-slate-500">No API call, external action, paid usage, or successful generation is claimed by opening this workspace.</p>
+        {view === 'emergencyHalt' && role === 'owner' && <div className="mt-4 rounded-2xl border border-slate-200 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-slate-500">Server-confirmed state</p><p className="mt-1 text-base font-bold text-slate-900">{haltState ? (haltState.halted ? 'Emergency Halt ACTIVE' : 'Emergency Halt RELEASED') : 'Checking status…'}</p>{haltState?.reason && <p className="mt-1 text-xs text-slate-600">Reason: {haltState.reason}</p>}</div>
+          <button type="button" disabled={!haltState || haltBusy} onClick={() => void changeHalt()} className="min-h-11 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">{haltBusy ? 'Saving…' : haltState?.halted ? 'Release Halt' : 'Activate Halt'}</button></div>
+          {haltError && <p role="alert" className="mt-3 text-xs text-amber-800">{haltError} Execution remains fail-closed if state cannot be verified.</p>}
+          <p className="mt-3 text-xs text-slate-500">Owner-only control. A change is shown only after the existing server endpoint confirms the saved state.</p>
+        </div>}
+        {view === 'emergencyHalt' && role !== 'owner' && <p className="mt-4 text-sm text-slate-600">This control is available to the Tenant Owner only.</p>}
+        {view !== 'emergencyHalt' && <p className="mt-4 text-xs text-slate-500">No API call, external action, paid usage, or successful generation is claimed by opening this workspace.</p>}
       </section>
       <div className="flex flex-wrap gap-2"><button type="button" onClick={() => onSelectView('command')} className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-blue-50">Open AI Command Center</button><button type="button" onClick={() => onSelectView('profile')} className="min-h-11 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800">All Dashboards</button></div>
     </section>
