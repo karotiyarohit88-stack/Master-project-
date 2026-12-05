@@ -221,25 +221,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <main data-auth-screen="true" className="min-h-dvh bg-gradient-to-br from-slate-100 via-white to-slate-200 flex items-start sm:items-center justify-center p-4 pt-6 pb-[calc(12rem+env(safe-area-inset-bottom))] sm:py-8 overflow-y-auto">
         <section className="w-full max-w-md min-w-0 bg-white border border-slate-200 rounded-3xl shadow-xl p-5 sm:p-8 mb-2">
           <div className="flex items-center gap-3 mb-6">
-            <svg role="img" aria-label="AAKSH AI AUTOPILOT logo" viewBox="0 0 64 64" className="w-14 h-14 shrink-0 rounded-2xl shadow-md" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="aaksh-auth-logo-gradient" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#1d4ed8" />
-                  <stop offset="100%" stopColor="#2563eb" />
-                </linearGradient>
-              </defs>
-              <rect width="64" height="64" rx="16" fill="url(#aaksh-auth-logo-gradient)" />
-              <g fill="#fff" opacity=".72">
-                <circle cx="11" cy="13" r="1" /><circle cx="52" cy="12" r="1.1" /><circle cx="53" cy="48" r=".9" />
-                <path d="M48 21v4m-2-2h4M13 47v3m-1.5-1.5h3" stroke="#fff" strokeWidth="1" strokeLinecap="round" />
-              </g>
-              <g fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M13 43 27 16 41 43" />
-                <path d="M23 43 36 18 49 43" opacity=".92" />
-                <path d="M20 33h24" />
-              </g>
-              <path d="m29.8 27 4.2-8 4.2 8z" fill="#fff" />
-            </svg>
+            <img src="/aaksh-ai-autopilot-icon.svg" alt="AAKSH AI AUTOPILOT" className="w-14 h-14 shrink-0 rounded-2xl shadow-md" />
             <div className="min-w-0"><h1 className="text-xl font-bold text-slate-900">AAKSH AI AUTOPILOT</h1><p className="text-xs text-slate-500">Secure Master Project workspace</p></div>
           </div>
           {!otpChallenge && <div className="grid grid-cols-3 gap-1.5 p-1.5 bg-slate-100 rounded-xl mb-5">
