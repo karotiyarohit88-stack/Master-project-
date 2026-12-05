@@ -46,7 +46,9 @@ export type AppView =
   | 'generatorStudio'
   | 'sharing'
   | 'invitations'
-  | 'emergencyHalt';
+  | 'emergencyHalt'
+  | 'videoUpload'
+  | 'liveShare';
 
 export type RequestClassification = 
   | 'question'
