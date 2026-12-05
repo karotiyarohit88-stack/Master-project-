@@ -26,6 +26,7 @@ export type AppView =
   | 'tasks'
   | 'approvals'
   | 'autopilot'
+  | 'youtubeAutopilot'
   | 'video'
   | 'voice'
   | 'publishing'
