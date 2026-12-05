@@ -24,7 +24,7 @@ test('sign-in and profile screens use shared, user-friendly feedback states', ()
 test('floating voice guide stays clear of mobile bottom navigation', () => {
   const guide = read('src/components/UniversalVoiceGuide.tsx');
   assert.match(guide, /bottom-\[calc\(5rem\+env\(safe-area-inset-bottom\)\)\] right-3 sm:bottom-4/);
-  assert.match(guide, /#1d4ed8/);
+  assert.match(guide, /#2563eb/);
 });
 
 
@@ -49,7 +49,7 @@ test('shared feedback states are integrated across primary workspace pages', () 
 test('PWA manifest has standalone launch, royal-blue theme and required icon sizes', () => {
   const manifest = JSON.parse(read('public/manifest.json'));
   assert.equal(manifest.display, 'standalone');
-  assert.equal(manifest.theme_color, '#1d4ed8');
+  assert.equal(manifest.theme_color, '#2563eb');
   assert.ok(manifest.icons.some((icon: any) => icon.sizes === '192x192'));
   assert.ok(manifest.icons.some((icon: any) => icon.sizes === '512x512'));
 });

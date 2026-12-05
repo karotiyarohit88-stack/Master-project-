@@ -386,8 +386,85 @@ async function issueOtpChallenge(
   }
 }
 
+
+const AUTH_REQUEST_WINDOW_MS = 15 * 60 * 1000;
+const AUTH_REQUEST_MAX_ATTEMPTS = 12;
+const AUTH_REQUEST_MAX_ENTRIES = 10_000;
+
+/**
+ * Pre-authentication endpoints retain bounded request throttling even when
+ * the shared PostgreSQL limiter table is unavailable. Only hashed identity
+ * fingerprints are retained; raw emails, OTP challenges and invitation tokens
+ * are never stored. The production Render service currently runs one instance.
+ */
+function createAuthRequestRateLimitMiddleware(): RequestHandler {
+  const buckets = new Map<string, number[]>();
+  let lastCleanupMinute = -1;
+  const limitedRoutes = new Set([
+    'bootstrap-owner', 'login', 'verify-otp', 'resend-otp',
+    'accept-invitation', 'invitations', 'password-reset'
+  ]);
+
+  return (req, res, next) => {
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method.toUpperCase())) return next();
+    const route = req.path.toLowerCase().split('/').filter(Boolean)[0] || '';
+    if (!limitedRoutes.has(route)) return next();
+
+    const body = req.body && typeof req.body === 'object' ? req.body as Record<string, unknown> : {};
+    let subject: unknown;
+    if (['login', 'bootstrap-owner', 'password-reset'].includes(route)) subject = body.email;
+    else if (['verify-otp', 'resend-otp'].includes(route)) subject = body.challengeToken;
+    else if (route === 'accept-invitation') subject = body.token;
+    else subject = parseCookies(req.headers.cookie)[SESSION_COOKIE] || 'anonymous';
+
+    const rawSubject = typeof subject === 'string' && subject.length > 0 ? subject.trim() : 'anonymous';
+    const normalizedSubject = ['login', 'bootstrap-owner', 'password-reset'].includes(route)
+      ? rawSubject.toLowerCase()
+      : rawSubject;
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const key = sha256(`${ip}|${route}|${sha256(normalizedSubject)}`);
+    const now = Date.now();
+
+    const timestamps = (buckets.get(key) || []).filter((timestamp) => now - timestamp < AUTH_REQUEST_WINDOW_MS);
+    if (timestamps.length >= AUTH_REQUEST_MAX_ATTEMPTS) {
+      const retryAfter = Math.max(1, Math.ceil((AUTH_REQUEST_WINDOW_MS - (now - timestamps[0])) / 1000));
+      res.setHeader('RateLimit-Limit', String(AUTH_REQUEST_MAX_ATTEMPTS));
+      res.setHeader('RateLimit-Remaining', '0');
+      res.setHeader('RateLimit-Reset', String(retryAfter));
+      res.setHeader('Retry-After', String(retryAfter));
+      return res.status(429).json({
+        error: 'Too many authentication requests. Please wait before trying again.',
+        retryAfterSeconds: retryAfter
+      });
+    }
+
+    timestamps.push(now);
+    buckets.set(key, timestamps);
+    res.setHeader('RateLimit-Limit', String(AUTH_REQUEST_MAX_ATTEMPTS));
+    res.setHeader('RateLimit-Remaining', String(Math.max(0, AUTH_REQUEST_MAX_ATTEMPTS - timestamps.length)));
+    res.setHeader('RateLimit-Reset', String(Math.ceil(AUTH_REQUEST_WINDOW_MS / 1000)));
+
+    const cleanupMinute = Math.floor(now / 60_000);
+    if (cleanupMinute !== lastCleanupMinute) {
+      lastCleanupMinute = cleanupMinute;
+      for (const [entryKey, entryTimes] of buckets) {
+        const active = entryTimes.filter((timestamp) => now - timestamp < AUTH_REQUEST_WINDOW_MS);
+        if (active.length) buckets.set(entryKey, active);
+        else buckets.delete(entryKey);
+      }
+    }
+    while (buckets.size > AUTH_REQUEST_MAX_ENTRIES) {
+      const oldestKey = buckets.keys().next().value;
+      if (!oldestKey) break;
+      buckets.delete(oldestKey);
+    }
+    return next();
+  };
+}
+
 export function createAuthRouter(options: AuthRouterOptions = {}) {
   const router = Router();
+  router.use(createAuthRequestRateLimitMiddleware());
   const pool = options.pool === undefined
     ? (getPostgresPool() as unknown as AuthDbPool | null)
     : options.pool;

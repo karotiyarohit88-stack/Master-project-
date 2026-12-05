@@ -27,9 +27,6 @@ function auditThrottle(req: Request, action: string, status: 'blocked'|'error', 
 
 function policyFor(path: string, method: string): RatePolicy | null {
   if (method === 'OPTIONS' || method === 'GET' || method === 'HEAD') return null;
-  if (/\/(bootstrap-owner|login|verify-otp|resend-otp|accept-invitation|invitations|password-reset)(\/|$)/i.test(path)) {
-    return { windowMs: 15 * 60_000, maxRequests: 12, scope: 'auth-sensitive' };
-  }
   if (/^\/approval-requests(?:\/[^/]+\/(?:approve|reject))?$/.test(path)) {
     return { windowMs: 60_000, maxRequests: 12, scope: 'approval-write' };
   }
@@ -43,8 +40,8 @@ function policyFor(path: string, method: string): RatePolicy | null {
 }
 
 /**
- * Shared PostgreSQL fixed-window limiter for authentication and consequential
- * actions. Only a one-way digest is persisted; request bodies and credentials
+ * Shared PostgreSQL fixed-window limiter for consequential actions.
+ * Pre-authentication endpoints use a router-local limiter in auth.ts. Only a one-way digest is persisted; request bodies and credentials
  * are never stored. Database errors fail closed for matched high-risk routes.
  */
 export function createPostgresRateLimitMiddleware(options: {
@@ -59,7 +56,12 @@ export function createPostgresRateLimitMiddleware(options: {
   return async (req, res, next) => {
     const policy = resolvePolicy(req, res);
     if (!policy) return next();
-    if (!pool || !hashSecret) return res.status(503).json({ error: 'Shared request protection is unavailable; this action is blocked.' });
+    if (!pool || !hashSecret) {
+      console.error('[SHARED_RATE_LIMIT_CONFIG_UNAVAILABLE]', {
+        scope: policy.scope, route: req.path, hasPool: Boolean(pool), hasHashSecret: Boolean(hashSecret)
+      });
+      return res.status(503).json({ error: 'Shared request protection is unavailable; this action is blocked.' });
+    }
 
     const windowMs = positive(policy.windowMs, 60_000);
     const maxRequests = positive(policy.maxRequests, 10);
@@ -122,7 +124,13 @@ export function createPostgresRateLimitMiddleware(options: {
         return res.status(429).json({ error: 'Too many requests. Please wait before trying again.', retryAfterSeconds: retryAfter });
       }
       return next();
-    } catch {
+    } catch (error) {
+      const candidate = error as { code?: unknown; name?: unknown };
+      console.error('[SHARED_RATE_LIMIT_STORE_UNAVAILABLE]', {
+        scope: policy.scope, route: req.path,
+        errorCode: typeof candidate?.code === 'string' ? candidate.code.slice(0, 40) : 'UNKNOWN',
+        errorName: typeof candidate?.name === 'string' ? candidate.name.slice(0, 60) : 'UnknownError'
+      });
       auditThrottle(req, 'Shared rate limiter database error', 'error', 'High-risk request blocked because the shared rate-limit store failed.');
       return res.status(503).json({ error: 'Shared request protection is unavailable; this action is blocked.' });
     }
