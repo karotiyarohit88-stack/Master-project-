@@ -4,7 +4,7 @@ import type { AppView } from '../types';
 import type { TenantRole } from '../utils/navigation';
 import { getCsrfHeaders } from '../utils/csrf';
 
-const config: Partial<Record<AppView, { title: string; description: string; provider: string; detail: string }>> = {
+const config: Partial<Record<AppView, { title: string; description: string; provider: string; detail: string; status?: 'setup_required' | 'ready' }>> = {
   videoUpload: { title: 'Video Upload', description: 'Upload an existing video asset to your workspace.', provider: 'Media upload / storage adapter', detail: 'No dedicated upload endpoint and verified storage workflow is exposed by this dashboard yet.' },
   liveShare: { title: 'Live Share', description: 'Prepare a live sharing session.', provider: 'Live streaming provider', detail: 'No live-streaming provider, stream key, or verified session endpoint is configured. Live broadcast is not started.' },
   gameGenerator: { title: 'AI Video Game Generator', description: 'Plan game concepts, characters, levels and playable builds.', provider: 'Game engine / generation provider', detail: 'No verified game-generation adapter is currently exposed in this workspace.' },
@@ -12,8 +12,8 @@ const config: Partial<Record<AppView, { title: string; description: string; prov
   marketingGrowth: { title: 'Marketing & Business Growth', description: 'Prepare campaigns, content calendars and business growth workflows.', provider: 'Marketing / publishing integrations', detail: 'External campaign execution and paid promotion remain disabled until configured and Owner-approved.' },
   generatorStudio: { title: 'All-in-One AI Generator Studio', description: 'Organize banner, poster and content creation in one place.', provider: 'Image / content generation provider', detail: 'No image-generation provider is connected to this workspace view. No asset has been generated.' },
   sharing: { title: 'Link & Profile Sharing Dashboard', description: 'Manage profile links and shareable workspace content.', provider: 'Public profile / link service', detail: 'Only existing social-feed sharing is available. A dedicated public-profile link adapter is not verified.' },
-  invitations: { title: 'Team Invitations', description: 'Review the invitation-management entry point.', provider: 'Tenant invitation service', detail: 'Use the existing Owner-only invitation panel in the top-right account shell. This workspace itself does not create invitations; no invitation has been sent.' },
-  emergencyHalt: { title: 'Emergency Halt', description: 'Review the safety control entry point.', provider: 'Server-side Emergency Halt', detail: 'This page reads and changes only the authoritative server-side Emergency Halt through the existing Owner-only, CSRF-protected endpoint.' }
+  invitations: { title: 'Team Invitations', description: 'Review the invitation-management entry point.', provider: 'Tenant invitation service', status: 'ready', detail: 'Use the existing Owner-only invitation panel in the top-right account shell. This workspace itself does not create invitations; no invitation has been sent.' },
+  emergencyHalt: { title: 'Emergency Halt', description: 'Review the safety control entry point.', provider: 'Server-side Emergency Halt', status: 'ready', detail: 'This page reads and changes only the authoritative server-side Emergency Halt through the existing Owner-only, CSRF-protected endpoint.' }
 };
 
 const icons: Partial<Record<AppView, React.FC<{ className?: string }>>> = {
@@ -60,10 +60,10 @@ export const SuperAppDashboard: React.FC<{ view: AppView; onSelectView: (view: A
       </div>
       <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
         <div className="flex items-start gap-3"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700"><Icon className="h-6 w-6"/></span><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wide text-blue-700">AAKSH Workspace</p><h1 className="mt-1 text-xl font-bold text-slate-900">{item.title}</h1><p className="mt-1 text-sm text-slate-600">{item.description}</p></div></div>
-        <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-amber-900"><AlertTriangle className="h-4 w-4"/> Setup required</div>
-          <p className="mt-2 text-sm text-amber-950">{item.detail}</p>
-          <p className="mt-2 text-xs text-amber-900">Provider: {item.provider} · Status: <strong>setup_required</strong></p>
+        <div className={'mt-5 rounded-2xl border p-4 ' + (item.status === 'ready' ? 'border-blue-200 bg-blue-50' : 'border-amber-200 bg-amber-50')}>
+          <div className={'flex items-center gap-2 text-sm font-bold ' + (item.status === 'ready' ? 'text-blue-900' : 'text-amber-900')}><AlertTriangle className="h-4 w-4"/>{item.status === 'ready' ? 'Existing integration available' : 'Setup required'}</div>
+          <p className={'mt-2 text-sm ' + (item.status === 'ready' ? 'text-blue-950' : 'text-amber-950')}>{item.detail}</p>
+          <p className={'mt-2 text-xs ' + (item.status === 'ready' ? 'text-blue-900' : 'text-amber-900')}>Provider: {item.provider} · Status: <strong>{item.status || 'setup_required'}</strong></p>
         </div>
         <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50 p-4">
           <div className="flex items-center gap-2 text-sm font-bold text-blue-900"><ShieldCheck className="h-4 w-4"/> Owner Approval Gate</div>
