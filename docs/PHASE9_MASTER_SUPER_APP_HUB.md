@@ -20,8 +20,9 @@
    - All-in-One AI Generator Studio (setup-required until generator exists)
    - Link & Profile Sharing (existing social sharing; dedicated public profile adapter setup-required)
    - AI Old Command Center (existing classic command workspace)
-4. Three-dot menu contains Approval Gateway, Emergency Halt status entry, Activity Logs, Team Invitations, and Account Settings. Owner-only decisions and controls remain Owner-only.
-5. Every new workspace includes Back/Home navigation and explicit provider readiness + approval explanation. The global floating AI Guide remains mounted on all views.
+4. Three-dot menu contains Approval Gateway (request access for tenant roles; Owner-only decisions), Emergency Halt, Activity Logs, Team Invitations, and Account Settings. Owner-only controls remain Owner-only.
+5. Video Upload and Live Share are visible setup-required entry points, not simulated actions. Every new workspace includes Back/Home navigation and explicit provider readiness + approval explanation.
+6. The global royal-blue Universal Voice Guide remains mounted on every authenticated page, scans actual visible controls, and includes voice navigation names for the nine dashboards.
 
 ## Truthfulness and security
 - Missing keys, providers, permissions, assets, or verified adapters => `setup_required` / `not_applied`.
