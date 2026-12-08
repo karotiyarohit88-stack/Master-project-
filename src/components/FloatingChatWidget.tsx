@@ -18,7 +18,8 @@ import {
   Eye,
   Sparkles,
   Globe,
-  Plus
+  Plus,
+  Volume2
 } from 'lucide-react';
 import { ChatMessageItem, AppSettings, AppView, SUPPORTED_LANGUAGES } from '../types';
 import { ChatMessage } from './ChatMessage';
