@@ -20,7 +20,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({ activeView, 
   ];
 
   return (
-    <nav aria-label="Mobile Bottom Navigation" className="sticky bottom-0 z-40 w-full border-t border-slate-200 bg-white/95 px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1 shadow-lg backdrop-blur-md">
+    <nav aria-label="Mobile Bottom Navigation" className="sticky bottom-0 z-40 w-full lg:hidden border-t border-slate-200 bg-white/95 px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1 shadow-lg backdrop-blur-md">
       <div className="mx-auto flex max-w-lg items-center justify-around gap-1">
         {items.map(item => {
           const Icon = item.icon;
