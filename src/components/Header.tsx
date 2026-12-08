@@ -83,7 +83,7 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <button type="button" onClick={() => onSelectView('profile')} className="flex min-h-10 min-w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-700 hover:bg-blue-50" aria-label="Open profile"><UserCircle2 className="h-5 w-5" /></button>
+              <button type="button" onClick={() => onSelectView('profile')} className="flex min-h-10 min-w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-700 hover:bg-blue-50" aria-label="Open personal profile and account dashboard"><UserCircle2 className="h-5 w-5" /></button>
               <div className="relative">
                 <button type="button" onClick={() => setMoreMenuOpen(value => !value)} className="flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-blue-50" aria-label="More options" aria-expanded={moreMenuOpen}>{moreMenuOpen ? <X className="h-5 w-5" /> : <MoreVertical className="h-5 w-5" />}</button>
                 {moreMenuOpen && <div className="absolute right-0 top-12 z-50 max-h-[75dvh] w-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
