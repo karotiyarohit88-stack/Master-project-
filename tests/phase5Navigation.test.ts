@@ -29,7 +29,8 @@ test('role labels are explicit and owner-only route policy is stable', () => {
   for (const view of ['autopilot', 'approvals', 'analytics', 'connections', 'agents', 'logs', 'monitor'] as const) {
     assert.equal(isOwnerOnlyView(view), true);
   }
-  assert.equal(isOwnerOnlyView('approvals'), true);\n  assert.equal(isOwnerOnlyView('tasks'), false);
+  assert.equal(isOwnerOnlyView('approvals'), true);
+  assert.equal(isOwnerOnlyView('tasks'), false);
 });
 
 test('Profile icon opens a dedicated Profile Dashboard and account details use authenticated session API', () => {
