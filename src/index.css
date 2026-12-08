@@ -107,10 +107,10 @@ main, section, article, aside, header, footer, nav { min-width: 0; }
   --color-emerald-200: #bfdbfe;
   --color-emerald-300: #93c5fd;
   --color-emerald-400: #60a5fa;
-  --color-emerald-500: #1877f2;
-  --color-emerald-600: #1666d8;
-  --color-emerald-700: #1456b8;
-  --color-emerald-800: #10458f;
+  --color-emerald-500: #2563eb;
+  --color-emerald-600: #1d4ed8;
+  --color-emerald-700: #1e40af;
+  --color-emerald-800: #1e3a8a;
   --color-emerald-900: #0b3470;
   --color-emerald-950: #082653;
   --color-sky-50: #eff6ff;
