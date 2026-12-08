@@ -20,6 +20,10 @@ export type AICategory =
 
 export type AppView = 
   | 'home'
+  | 'reels'
+  | 'explore'
+  | 'create'
+  | 'messages'
   | 'profile'
   | 'chat'
   | 'agents'
