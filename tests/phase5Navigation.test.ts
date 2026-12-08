@@ -26,7 +26,7 @@ test('role labels are explicit and owner-only route policy is stable', () => {
   assert.equal(roleLabel('owner'), 'Owner');
   assert.equal(roleLabel('admin'), 'Admin');
   assert.equal(roleLabel('member'), 'Customer / Member');
-  for (const view of ['autopilot', 'analytics', 'connections', 'agents', 'logs', 'monitor'] as const) {
+  for (const view of ['autopilot', 'approvals', 'analytics', 'connections', 'agents', 'logs', 'monitor'] as const) {
     assert.equal(isOwnerOnlyView(view), true);
   }
   assert.equal(isOwnerOnlyView('approvals'), true);\n  assert.equal(isOwnerOnlyView('tasks'), false);
