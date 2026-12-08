@@ -59,6 +59,7 @@ import { AIVideoCallCenter } from './components/AIVideoCallCenter';
 import { ProfileDashboard } from './components/ProfileDashboard';
 import { SuperAppDashboard } from './components/SuperAppDashboard';
 import { OwnerApprovalPanel } from './components/OwnerApprovalPanel';
+import { NavigationLanding } from './components/NavigationLanding';
 import { isOwnerOnlyView, type TenantRole } from './utils/navigation';
 
 const STORAGE_KEY = 'master_project_ai_agent_sessions_v1';
@@ -824,7 +825,7 @@ I am your central AI assistant and command center. You can manage engineering ta
 
   return (
     <div
-      className="flex flex-col w-full max-w-full bg-slate-50 text-slate-800 font-sans overflow-hidden antialiased selection:bg-emerald-500/20 selection:text-emerald-950"
+      className="flex flex-col w-full max-w-full bg-slate-50 text-slate-800 font-sans overflow-hidden antialiased selection:bg-blue-500/20 selection:text-blue-950 lg:pl-60"
       style={{
         position: 'fixed',
         top: `${visualViewportBounds.offsetTop}px`,
@@ -848,8 +849,12 @@ I am your central AI assistant and command center. You can manage engineering ta
       />
 
       {/* Main Viewport Container */}
-      <div className="flex-1 flex overflow-hidden relative">
+      <div className="flex-1 flex overflow-hidden relative pb-[4.5rem] sm:pb-0">
         {/* VIEW 0: Professional Mobile-First Home Dashboard */}
+        {activeView === 'reels' && <NavigationLanding view="reels" onSelectView={setActiveView} />}
+        {activeView === 'explore' && <NavigationLanding view="explore" onSelectView={setActiveView} />}
+        {activeView === 'create' && <NavigationLanding view="create" onSelectView={setActiveView} />}
+        {activeView === 'messages' && <NavigationLanding view="messages" onSelectView={setActiveView} />}
         {activeView === 'home' && (
           <SocialDashboard onSelectView={setActiveView} onOpenSettings={() => setIsSettingsOpen(true)} serverHealth={serverHealth} userRole={sessionRole} />
         )}

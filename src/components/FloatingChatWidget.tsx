@@ -18,7 +18,8 @@ import {
   Eye,
   Sparkles,
   Globe,
-  Plus
+  Plus,
+  Volume2
 } from 'lucide-react';
 import { ChatMessageItem, AppSettings, AppView, SUPPORTED_LANGUAGES } from '../types';
 import { ChatMessage } from './ChatMessage';
@@ -236,25 +237,31 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
 
   return (
     <>
-      {/* Floating Help Chat Button (Green Circle with Speech Bubble & Question Mark) */}
-      <div className="fixed bottom-[calc(10rem+env(safe-area-inset-bottom))] sm:bottom-6 right-3 sm:right-6 z-[60]">
+      {/* Unified Help, language and voice action bar; positioned above mobile navigation. */}
+      <div className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] right-2 z-[60] flex max-w-[calc(100vw-1rem)] items-center gap-1.5 rounded-full border border-blue-100 bg-white/95 p-1.5 shadow-lg backdrop-blur-md sm:bottom-4 sm:right-4">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="relative group w-14 h-14 sm:w-[4.5rem] sm:h-[4.5rem] bg-[#1d4ed8] hover:bg-[#1e40af] text-white rounded-full flex flex-col items-center justify-center shadow-xl hover:shadow-2xl transition-all transform hover:scale-105 active:scale-95 cursor-pointer border-2 border-white p-1 select-none"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#2563eb] px-3 text-white transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400"
           title="Open Help Chat"
           aria-label="Open Help Chat"
         >
-          {/* Question mark inside speech bubble */}
-          <div className="relative flex items-center justify-center">
-            <HelpCircle className="w-8 h-8 sm:w-9 sm:h-9 text-white stroke-[2.2]" />
-          </div>
-          <span className="text-[10px] sm:text-[11px] font-bold text-white tracking-tight leading-none mt-0.5">
-            Help Chat
-          </span>
-          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-400 border-2 border-white rounded-full animate-ping" />
-          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-400 border-2 border-white rounded-full" />
+          <HelpCircle className="h-4 w-4" />
+          <span className="text-xs font-semibold">Help</span>
         </button>
+        {onLanguageChange && (
+          <label className="flex min-h-10 items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 text-blue-800">
+            <Globe className="h-4 w-4 shrink-0" />
+            <select value={selectedLanguage === "auto" ? "hi" : selectedLanguage} onChange={event => onLanguageChange(event.target.value)} aria-label="Language" className="max-w-[5.5rem] bg-transparent text-xs font-semibold outline-none">
+              <option value="hi">हिन्दी</option><option value="hinglish">Hinglish</option><option value="en">English</option>
+            </select>
+          </label>
+        )}
+        {onVoiceAssistantToggle && (
+          <button type="button" onClick={onVoiceAssistantToggle} disabled={!safetyControlsEnabled} aria-pressed={Boolean(voiceAssistantEnabled && safetyControlsEnabled)} title={!safetyControlsEnabled ? 'Enable Safety & Security first' : 'Toggle voice assistant'} className={'inline-flex min-h-10 items-center gap-1 rounded-full border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ' + (voiceAssistantEnabled && safetyControlsEnabled ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-700')}>
+            <Mic className="h-4 w-4" /><Volume2 className="h-4 w-4" /><span className="hidden xs:inline">Voice</span>
+          </button>
+        )}
       </div>
 
       {/* Floating Help Chat Window Overlay / Drawer */}
@@ -336,7 +343,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
           </div>
 
           {/* Sub Header Notice & Language Selector */}
-          <div className="bg-emerald-50 border-b border-emerald-200/80 px-3 py-1.5 text-[11px] text-emerald-900 flex items-center justify-between font-mono flex-shrink-0 gap-2">
+          <div className="bg-blue-50 border-b border-blue-200/80 px-3 py-1.5 text-[11px] text-blue-900 flex items-center justify-between font-mono flex-shrink-0 gap-2">
             {onLanguageChange ? (
               <div className="flex items-center gap-1 bg-white border border-blue-300 rounded-lg px-2 py-0.5 text-blue-900 font-medium text-[11px] truncate">
                 <Globe className="w-3.5 h-3.5 text-blue-700 flex-shrink-0" />

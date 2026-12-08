@@ -14,7 +14,7 @@ test('All Apps exposes ordinary modules to Members and hides Owner-only modules'
   for (const view of ['home', 'chat', 'github', 'tasks', 'video', 'voice', 'publishing', 'aaksh', 'camera', 'videoCall']) {
     assert.ok(memberViews.includes(view as any), 'Member should see ' + view);
   }
-  for (const view of ['autopilot', 'analytics', 'connections', 'agents', 'logs', 'monitor']) {
+  for (const view of ['autopilot', 'approvals', 'analytics', 'connections', 'agents', 'logs', 'monitor']) {
     assert.ok(!memberViews.includes(view as any), 'Member must not see ' + view);
     assert.ok(!adminViews.includes(view as any), 'Admin must not see ' + view);
     assert.ok(ownerViews.includes(view as any), 'Owner should see ' + view);
@@ -26,9 +26,10 @@ test('role labels are explicit and owner-only route policy is stable', () => {
   assert.equal(roleLabel('owner'), 'Owner');
   assert.equal(roleLabel('admin'), 'Admin');
   assert.equal(roleLabel('member'), 'Customer / Member');
-  for (const view of ['autopilot', 'analytics', 'connections', 'agents', 'logs', 'monitor'] as const) {
+  for (const view of ['autopilot', 'approvals', 'analytics', 'connections', 'agents', 'logs', 'monitor'] as const) {
     assert.equal(isOwnerOnlyView(view), true);
   }
+  assert.equal(isOwnerOnlyView('approvals'), true);
   assert.equal(isOwnerOnlyView('tasks'), false);
 });
 
@@ -71,7 +72,7 @@ test('Owner-only modules and secret vault are not exposed in Member dashboard na
   const home = source('src/components/HomeDashboard.tsx');
   const social = source('src/components/SocialDashboard.tsx');
   assert.match(app, /sessionRole !== 'owner' && isOwnerOnlyView\(activeView\)/);
-  assert.match(header, /userRole === 'owner' \? navTabs/);
+  assert.match(header, /primaryNavigation\.filter\(item => !item\.ownerOnly \|\| userRole === 'owner'\)/);
   assert.match(home, /\{isOwner && <SecretManagerPanel \/>\}/);
   assert.match(home, /\{isOwner && \(/);
   assert.match(app, /onOpenConnections=\{sessionRole === 'owner' \?/);
