@@ -117,8 +117,9 @@ export default function App() {
     setCanGoBack(navigationHistoryRef.current.length > 0 || Boolean(previous && previous !== 'home'));
   };
 
-  const handleLogout = async () => {
+  const handleLogout = async (entryMode: 'login' | 'invite' = 'login') => {
     try {
+      sessionStorage.setItem('aaksh_auth_entry_mode', entryMode);
       await fetch('/api/auth/logout', {
         method: 'POST',
         credentials: 'same-origin',
