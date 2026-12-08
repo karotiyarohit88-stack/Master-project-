@@ -20,7 +20,7 @@ interface HeaderProps {
   onSelectView: (view: AppView) => void;
   onBack: () => void;
   canGoBack: boolean;
-  onLogout: () => void;
+  onLogout: (entryMode?: 'login' | 'invite') => void;
   userRole: TenantRole;
 }
 
@@ -94,8 +94,8 @@ export const Header: React.FC<HeaderProps> = ({
                 <button type="button" onClick={() => setAccountMenuOpen(value => !value)} className="flex min-h-10 min-w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-700 hover:bg-blue-50" aria-label="Account menu" aria-expanded={accountMenuOpen}><UserCircle2 className="h-5 w-5" /></button>
                 {accountMenuOpen && <div role="menu" aria-label="Account menu" className="absolute right-0 top-12 z-50 max-h-[75dvh] w-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
                   <button role="menuitem" type="button" onClick={() => { onSelectView('profile'); setAccountMenuOpen(false); }} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm text-slate-700 hover:bg-blue-50">My Profile & Account</button>
-                  <button role="menuitem" type="button" onClick={() => { void onLogout(); setAccountMenuOpen(false); }} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm text-slate-700 hover:bg-blue-50">Login</button>
-                  <button role="menuitem" type="button" onClick={() => { void onLogout(); setAccountMenuOpen(false); }} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm text-slate-700 hover:bg-blue-50">New Registration</button>
+                  <button role="menuitem" type="button" onClick={() => { void onLogout('login'); setAccountMenuOpen(false); }} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm text-slate-700 hover:bg-blue-50">Login</button>
+                  <button role="menuitem" type="button" onClick={() => { void onLogout('invite'); setAccountMenuOpen(false); }} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm text-slate-700 hover:bg-blue-50">New Registration</button>
                   <button role="menuitem" type="button" onClick={() => { onOpenSettings(); setAccountMenuOpen(false); }} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm text-slate-700 hover:bg-blue-50">Forgot / Change Password</button>
                   <div className="my-1 border-t border-slate-100" />
                   <button role="menuitem" type="button" onClick={() => { void onLogout(); setAccountMenuOpen(false); }} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-blue-700 hover:bg-blue-50">Logout</button>
