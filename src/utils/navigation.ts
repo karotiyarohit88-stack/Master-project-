@@ -36,7 +36,7 @@ export const APP_MODULES: readonly AppModule[] = [
   { id: 'link-sharing', label: 'Link & Profile Sharing', view: 'sharing', description: 'Social sharing and profile links', icon: 'share-2' },
   { id: 'video-upload', label: 'Video Upload', view: 'videoUpload', description: 'Video upload adapter readiness', icon: 'upload' },
   { id: 'live-share', label: 'Live Share', view: 'liveShare', description: 'Live streaming setup and readiness', icon: 'radio' },
-  { id: 'approval-gateway', label: 'Approval Gateway', view: 'approvals', description: 'Owner-controlled approval decisions', icon: 'shield-check' },
+  { id: 'approval-gateway', label: 'Approval Gateway', view: 'approvals', description: 'Owner-controlled approval decisions', icon: 'shield-check', ownerOnly: true },
   { id: 'team-invitations', label: 'Team Invitations', view: 'invitations', description: 'Invitation management entry point', icon: 'users', ownerOnly: true },
   { id: 'emergency-halt', label: 'Emergency Halt', view: 'emergencyHalt', description: 'Authoritative safety control status', icon: 'shield-alert', ownerOnly: true },
   { id: 'analytics', label: 'Analytics & Accounting', view: 'analytics', description: 'Owner operational reporting', icon: 'chart-no-axes-combined', ownerOnly: true },
