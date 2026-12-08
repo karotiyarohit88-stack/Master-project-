@@ -12,7 +12,11 @@ export type AppModule = {
 };
 
 export const APP_MODULES: readonly AppModule[] = [
-  { id: 'home', label: 'Home Feed', view: 'home', description: 'Workspace social feed', icon: 'home' },
+  { id: 'home', label: 'Home', view: 'home', description: 'Workspace social feed', icon: 'home' },
+  { id: 'reels', label: 'Reels', view: 'reels', description: 'Vertical short-video feed · integration planned', icon: 'clapperboard' },
+  { id: 'explore', label: 'Explore', view: 'explore', description: 'Discover people and content · integration planned', icon: 'compass' },
+  { id: 'create', label: 'Create', view: 'create', description: 'Open existing post and video creation tools', icon: 'plus' },
+  { id: 'messages', label: 'Messages', view: 'messages', description: 'Direct and group messaging · integration planned', icon: 'message-circle' },
   { id: 'chat', label: 'AI Chat', view: 'chat', description: 'Talk with your AI assistant', icon: 'message-circle' },
   { id: 'command', label: 'AI Command Center', view: 'command', description: 'Explore available AI tools', icon: 'bot' },
   { id: 'github', label: 'Projects', view: 'github', description: 'Browse connected repositories', icon: 'git-branch' },
