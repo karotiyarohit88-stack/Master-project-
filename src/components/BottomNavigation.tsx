@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bot, Compass, GitBranch, Home } from 'lucide-react';
+import { Bot, Clapperboard, Home, MessageCircle } from 'lucide-react';
 import type { AppView } from '../types';
 import { AllAppsMenu } from './AllAppsMenu';
 import type { TenantRole } from '../utils/navigation';
@@ -14,13 +14,13 @@ interface BottomNavigationProps {
 export const BottomNavigation: React.FC<BottomNavigationProps> = ({ activeView, onSelectView, onOpenSettings, userRole }) => {
   const items = [
     { id: 'home' as AppView, label: 'Home', icon: Home },
+    { id: 'reels' as AppView, label: 'Reels', icon: Clapperboard },
     { id: 'chat' as AppView, label: 'AI Chat', icon: Bot },
-    { id: 'github' as AppView, label: 'Projects', icon: GitBranch },
-    ...(userRole === 'owner' ? [{ id: 'autopilot' as AppView, label: 'AutoPilot', icon: Compass }] : [])
+    { id: 'messages' as AppView, label: 'Messages', icon: MessageCircle }
   ];
 
   return (
-    <nav aria-label="Mobile Bottom Navigation" className="sticky bottom-0 z-40 w-full border-t border-slate-200 bg-white/95 px-1 py-1 shadow-lg backdrop-blur-md">
+    <nav aria-label="Mobile Bottom Navigation" className="sticky bottom-0 z-40 w-full border-t border-slate-200 bg-white/95 px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1 shadow-lg backdrop-blur-md">
       <div className="mx-auto flex max-w-lg items-center justify-around gap-1">
         {items.map(item => {
           const Icon = item.icon;
