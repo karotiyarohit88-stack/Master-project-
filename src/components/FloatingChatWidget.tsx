@@ -252,7 +252,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
         {onLanguageChange && (
           <label className="flex min-h-10 items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 text-blue-800">
             <Globe className="h-4 w-4 shrink-0" />
-            <select value={selectedLanguage} onChange={event => onLanguageChange(event.target.value)} aria-label="Language" className="max-w-[5.5rem] bg-transparent text-xs font-semibold outline-none">
+            <select value={selectedLanguage === "auto" ? "hi" : selectedLanguage} onChange={event => onLanguageChange(event.target.value)} aria-label="Language" className="max-w-[5.5rem] bg-transparent text-xs font-semibold outline-none">
               <option value="hi">हिन्दी</option><option value="hinglish">Hinglish</option><option value="en">English</option>
             </select>
           </label>
