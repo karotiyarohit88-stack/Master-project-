@@ -59,7 +59,15 @@ export const DirectMessagesPanel: React.FC = () => {
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => {\n    void loadInbox();\n    let active = true;\n    fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })\n      .then(response => response.ok ? response.json() : null)\n      .then(data => { if (active && typeof data?.user?.id === 'string') setCurrentUserId(data.user.id); })\n      .catch(() => { /* sender alignment is cosmetic; API authorization remains server-side */ });\n    return () => { active = false; };\n  }, [loadInbox]);
+  useEffect(() => {
+    void loadInbox();
+    let active = true;
+    fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => { if (active && typeof data?.user?.id === 'string') setCurrentUserId(data.user.id); })
+      .catch(() => { /* sender alignment is cosmetic; API authorization remains server-side */ });
+    return () => { active = false; };
+  }, [loadInbox]);
 
   const openConversation = async (conversation: Conversation) => {
     setSelected(conversation);
@@ -125,7 +133,10 @@ export const DirectMessagesPanel: React.FC = () => {
         body: JSON.stringify({ text: body })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) {\n        if (response.status === 409) pendingSend.current = null;\n        throw new Error(friendlyApiError(response.status, data, 'Message save नहीं हुआ।'));\n      }
+      if (!response.ok) {
+        if (response.status === 409) pendingSend.current = null;
+        throw new Error(friendlyApiError(response.status, data, 'Message save नहीं हुआ।'));
+      }
       if (!data?.message?.id) throw new Error('Server ने saved message की पुष्टि नहीं की। Message को sent नहीं दिखाया गया।');
       setMessages(items => items.some(item => item.id === data.message.id) ? items : [...items, data.message]);
       setDraft('');
