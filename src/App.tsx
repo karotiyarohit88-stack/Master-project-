@@ -38,6 +38,7 @@ import { TaskWorkflowModal, WorkflowStepItem } from './components/TaskWorkflowMo
 // New Module Centers
 import { HomeDashboard } from './components/HomeDashboard';
 import { SocialDashboard } from './components/SocialDashboard';
+import { DirectMessagesPanel } from './components/DirectMessagesPanel';
 import { BottomNavigation } from './components/BottomNavigation';
 import { AutoPilotCenter } from './components/AutoPilotCenter';
 import { YouTubeAutopilotDashboard } from './components/YouTubeAutopilotDashboard';
@@ -862,7 +863,7 @@ I am your central AI assistant and command center. You can manage engineering ta
         {activeView === 'reels' && <NavigationLanding view="reels" onSelectView={setActiveView} />}
         {activeView === 'explore' && <NavigationLanding view="explore" onSelectView={setActiveView} />}
         {activeView === 'create' && <NavigationLanding view="create" onSelectView={setActiveView} />}
-        {activeView === 'messages' && <NavigationLanding view="messages" onSelectView={setActiveView} />}
+        {activeView === 'messages' && <DirectMessagesPanel />}
         {activeView === 'home' && (
           <SocialDashboard onSelectView={setActiveView} onOpenSettings={() => setIsSettingsOpen(true)} serverHealth={serverHealth} userRole={sessionRole} />
         )}
