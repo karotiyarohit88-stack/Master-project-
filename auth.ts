@@ -862,7 +862,7 @@ export function createAuthRouter(options: AuthRouterOptions = {}) {
       const tenantResult = await pool.query(
         `SELECT t.id AS tenant_id
            FROM app_tenant_memberships m
-           JOIN app_tenants t ON t.id = m.tenant_id
+           JOIN app_tenants t ON t.id = m.tenant_id AND t.owner_user_id = m.user_id
           WHERE m.user_id = $1 AND m.status = 'active' AND t.status = 'active'
             AND m.membership_role = 'owner'
           ORDER BY m.created_at ASC
