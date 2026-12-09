@@ -495,12 +495,13 @@ test('authenticated password change requires the current password and CSRF, and 
   const body = await start.json() as Row;
   const signedIn = await verify(url, body.challengeToken, latestCode(db));
   assert.equal(signedIn.status, 200);
+  const signedInBody = await signedIn.json() as Row;
   const setCookie = signedIn.headers.get('set-cookie') || '';
   const sessionCookie = `aaksh_session=${cookie(setCookie, 'aaksh_session')}; aaksh_csrf=${cookie(setCookie, 'aaksh_csrf')}`;
   db.sessions.push({ id: 'other-session', user_id: db.users[0].id, revoked_at: null });
   assert.equal((await post(url, 'password/change', {
     currentPassword: 'WrongPassword!234', newPassword: 'ChangedPassword!567'
-  }, { cookie: sessionCookie, origin: url, 'x-csrf-token': body.csrfToken })).status, 400);
+  }, { cookie: sessionCookie, origin: url, 'x-csrf-token': signedInBody.csrfToken })).status, 400);
   const changed = await post(url, 'password/change', {
     currentPassword: 'OwnerPassword!234', newPassword: 'ChangedPassword!567'
   }, { cookie: sessionCookie, origin: url, 'x-csrf-token': body.csrfToken });
