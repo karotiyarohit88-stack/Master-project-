@@ -775,52 +775,203 @@ export function createUnifiedWorkspaceRouter(options: {
     }
   });
 
-  // Direct messaging is intentionally fail-closed until an additive message-storage
-  // migration is separately approved and applied. Never pretend a message was saved.
-  function messagingSetupRequired(res: Response, mutation = false) {
-    return res.status(503).json({
-      success: false,
-      status: 'setup_required',
-      code: 'MESSAGING_SCHEMA_NOT_APPROVED',
-      error: 'Direct messaging storage is not configured. No message data was read or written.',
-      ...(mutation ? { notApplied: true } : {})
-    });
-  }
+  // Direct messaging uses one tenant-scoped SQL statement per operation.
+  // Membership checks are repeated in SQL; never trust client-supplied tenant/user IDs.
+  const validUuid = (value: unknown): value is string =>
+    typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
-  socialRouter.get('/messages/conversations', (_req, res) => {
-    if (!context(res)) return error(res, 401, 'Authenticated tenant context is required.');
+  socialRouter.get('/messages/conversations', async (_req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
     if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
-    return messagingSetupRequired(res);
+    try {
+      const result = await pool.query(
+        \`SELECT c.id, c.conversation_type, c.title, c.created_at, c.last_message_at,
+                COALESCE((
+                  SELECT json_agg(json_build_object('userId', p.user_id, 'joinedAt', p.joined_at))
+                    FROM aaksh_social_conversation_participants p
+                   WHERE p.tenant_id = c.tenant_id AND p.conversation_id = c.id
+                ), '[]'::json) AS participants,
+                (SELECT m.body FROM aaksh_social_messages m
+                  WHERE m.tenant_id = c.tenant_id AND m.conversation_id = c.id AND m.deleted_at IS NULL
+                  ORDER BY m.created_at DESC, m.id DESC LIMIT 1) AS last_message,
+                (SELECT COUNT(*)::int FROM aaksh_social_messages m
+                  WHERE m.tenant_id = c.tenant_id AND m.conversation_id = c.id
+                    AND m.sender_user_id <> $2 AND m.deleted_at IS NULL
+                    AND m.created_at > COALESCE(me.last_read_at, 'epoch'::timestamptz)) AS unread_count
+           FROM aaksh_social_conversations c
+           JOIN aaksh_social_conversation_participants me
+             ON me.tenant_id = c.tenant_id AND me.conversation_id = c.id AND me.user_id = $2
+          WHERE c.tenant_id = $1 AND c.archived_at IS NULL
+          ORDER BY c.last_message_at DESC NULLS LAST, c.updated_at DESC
+          LIMIT 100\`,
+        [ctx.tenant.tenantId, ctx.session.id]
+      );
+      return res.json({ success: true, conversations: result.rows.map((row: any) => ({
+        id: row.id, type: row.conversation_type, title: row.title,
+        participants: row.participants || [], lastMessage: row.last_message || null,
+        unreadCount: row.unread_count || 0, createdAt: row.created_at, lastMessageAt: row.last_message_at
+      })) });
+    } catch (cause) {
+      const code = (cause as { code?: string })?.code;
+      if (code === '42P01' || code === '42703') return error(res, 503, 'Messages storage is not installed; migration approval is required.');
+      return error(res, 503, 'Conversations could not be loaded.');
+    }
   });
 
-  socialRouter.post('/messages/conversations', (req, res) => {
-    if (!context(res)) return error(res, 401, 'Authenticated tenant context is required.');
+  socialRouter.post('/messages/conversations', async (req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
     if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
     const recipientUserId = typeof req.body?.recipientUserId === 'string' ? req.body.recipientUserId.trim() : '';
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(recipientUserId)) {
-      return error(res, 400, 'A valid workspace recipient user ID is required.');
+    if (!validUuid(recipientUserId) || recipientUserId === ctx.session.id) return error(res, 400, 'A valid different workspace recipient user ID is required.');
+    try {
+      const result = await pool.query(
+        \`WITH eligible AS (
+           SELECT $1::uuid AS tenant_id, $2::uuid AS creator_id, $3::uuid AS recipient_id,
+                  CASE WHEN $2::uuid < $3::uuid THEN $2::text || ':' || $3::text
+                       ELSE $3::text || ':' || $2::text END AS pair_key
+            WHERE EXISTS (SELECT 1 FROM app_tenant_memberships
+                           WHERE tenant_id = $1 AND user_id = $2 AND status = 'active')
+              AND EXISTS (SELECT 1 FROM app_tenant_memberships
+                           WHERE tenant_id = $1 AND user_id = $3 AND status = 'active')
+         ), conversation AS (
+           INSERT INTO aaksh_social_conversations
+             (tenant_id, conversation_type, created_by, direct_pair_key)
+           SELECT tenant_id, 'direct', creator_id, pair_key FROM eligible
+           ON CONFLICT (tenant_id, direct_pair_key)
+             WHERE conversation_type = 'direct' AND archived_at IS NULL
+           DO UPDATE SET updated_at = NOW()
+           RETURNING id, tenant_id, conversation_type, created_at
+         ), participants AS (
+           INSERT INTO aaksh_social_conversation_participants (tenant_id, conversation_id, user_id)
+           SELECT c.tenant_id, c.id, e.creator_id FROM conversation c CROSS JOIN eligible e
+           UNION ALL
+           SELECT c.tenant_id, c.id, e.recipient_id FROM conversation c CROSS JOIN eligible e
+           ON CONFLICT (conversation_id, user_id) DO NOTHING
+           RETURNING user_id
+         )
+         SELECT c.id, c.conversation_type, c.created_at FROM conversation c\`,
+        [ctx.tenant.tenantId, ctx.session.id, recipientUserId]
+      );
+      if (!result.rows[0]) return error(res, 404, 'Recipient is not an active member of this workspace.');
+      return res.status(201).json({ success: true, conversation: {
+        id: result.rows[0].id, type: result.rows[0].conversation_type,
+        createdAt: result.rows[0].created_at, participantIds: [ctx.session.id, recipientUserId]
+      } });
+    } catch (cause) {
+      const code = (cause as { code?: string })?.code;
+      if (code === '42P01' || code === '42703') return error(res, 503, 'Messages storage is not installed; migration approval is required.');
+      return error(res, 503, 'Conversation could not be created.');
     }
-    return messagingSetupRequired(res, true);
   });
 
-  socialRouter.get('/messages/conversations/:conversationId/messages', (req, res) => {
-    if (!context(res)) return error(res, 401, 'Authenticated tenant context is required.');
+  socialRouter.get('/messages/conversations/:conversationId/messages', async (req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
     if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.params.conversationId)) {
-      return error(res, 400, 'Conversation ID is invalid.');
+    if (!validUuid(req.params.conversationId)) return error(res, 400, 'Conversation ID is invalid.');
+    try {
+      const result = await pool.query(
+        \`SELECT m.id, m.sender_user_id, m.body, m.client_message_id, m.created_at, m.edited_at
+           FROM aaksh_social_messages m
+           JOIN aaksh_social_conversation_participants p
+             ON p.tenant_id = m.tenant_id AND p.conversation_id = m.conversation_id
+            AND p.user_id = $3
+          WHERE m.tenant_id = $1 AND m.conversation_id = $2 AND m.deleted_at IS NULL
+          ORDER BY m.created_at DESC, m.id DESC LIMIT 100\`,
+        [ctx.tenant.tenantId, req.params.conversationId, ctx.session.id]
+      );
+      return res.json({ success: true, messages: result.rows.slice().reverse().map((row: any) => ({
+        id: row.id, senderUserId: row.sender_user_id, text: row.body,
+        clientMessageId: row.client_message_id || null, createdAt: row.created_at, editedAt: row.edited_at || null
+      })) });
+    } catch (cause) {
+      const code = (cause as { code?: string })?.code;
+      if (code === '42P01' || code === '42703') return error(res, 503, 'Messages storage is not installed; migration approval is required.');
+      return error(res, 503, 'Messages could not be loaded.');
     }
-    return messagingSetupRequired(res);
   });
 
-  socialRouter.post('/messages/conversations/:conversationId/messages', (req, res) => {
-    if (!context(res)) return error(res, 401, 'Authenticated tenant context is required.');
+  socialRouter.post('/messages/conversations/:conversationId/messages', async (req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
     if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.params.conversationId)) {
-      return error(res, 400, 'Conversation ID is invalid.');
-    }
+    if (!validUuid(req.params.conversationId)) return error(res, 400, 'Conversation ID is invalid.');
     const body = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
     if (!validText(body, 5000)) return error(res, 400, 'Message text must be between 1 and 5000 characters.');
-    return messagingSetupRequired(res, true);
+    const headerId = typeof req.header('idempotency-key') === 'string' ? req.header('idempotency-key').trim() : '';
+    const clientMessageId = headerId || (typeof req.body?.clientMessageId === 'string' ? req.body.clientMessageId.trim() : '');
+    if (clientMessageId && (clientMessageId.length > 128 || !/^[A-Za-z0-9._:-]+$/.test(clientMessageId))) {
+      return error(res, 400, 'clientMessageId has an invalid format.');
+    }
+    try {
+      const result = await pool.query(
+        \`WITH participant AS (
+           SELECT p.tenant_id, p.conversation_id, p.user_id
+             FROM aaksh_social_conversation_participants p
+            WHERE p.tenant_id = $1 AND p.conversation_id = $2 AND p.user_id = $3
+         ), inserted AS (
+           INSERT INTO aaksh_social_messages
+             (tenant_id, conversation_id, sender_user_id, body, client_message_id)
+           SELECT tenant_id, conversation_id, user_id, $4, NULLIF($5, '') FROM participant
+           ON CONFLICT (tenant_id, conversation_id, sender_user_id, client_message_id)
+             WHERE client_message_id IS NOT NULL DO NOTHING
+           RETURNING id, tenant_id, conversation_id, sender_user_id, body, client_message_id, created_at, edited_at
+         ), chosen AS (
+           SELECT * FROM inserted
+           UNION ALL
+           SELECT m.id, m.tenant_id, m.conversation_id, m.sender_user_id, m.body,
+                  m.client_message_id, m.created_at, m.edited_at
+             FROM aaksh_social_messages m JOIN participant p
+               ON p.tenant_id = m.tenant_id AND p.conversation_id = m.conversation_id AND p.user_id = m.sender_user_id
+            WHERE $5 <> '' AND m.client_message_id = $5 AND m.deleted_at IS NULL
+              AND NOT EXISTS (SELECT 1 FROM inserted)
+           LIMIT 1
+         ), bumped AS (
+           UPDATE aaksh_social_conversations c
+              SET last_message_at = GREATEST(COALESCE(c.last_message_at, 'epoch'::timestamptz), chosen.created_at),
+                  updated_at = NOW()
+             FROM chosen
+            WHERE c.id = chosen.conversation_id AND c.tenant_id = chosen.tenant_id
+           RETURNING c.id
+         )
+         SELECT chosen.*, EXISTS (SELECT 1 FROM inserted) AS inserted FROM chosen\`,
+        [ctx.tenant.tenantId, req.params.conversationId, ctx.session.id, body, clientMessageId]
+      );
+      if (!result.rows[0]) return error(res, 404, 'Conversation not found or user is not a participant.');
+      const row = result.rows[0];
+      return res.status(row.inserted ? 201 : 200).json({ success: true, message: {
+        id: row.id, senderUserId: row.sender_user_id, text: row.body,
+        clientMessageId: row.client_message_id || null, createdAt: row.created_at
+      }, idempotentReplay: !row.inserted });
+    } catch (cause) {
+      const code = (cause as { code?: string })?.code;
+      if (code === '42P01' || code === '42703') return error(res, 503, 'Messages storage is not installed; migration approval is required.');
+      return error(res, 503, 'Message could not be saved.');
+    }
+  });
+
+  socialRouter.post('/messages/conversations/:conversationId/read', async (req, res) => {
+    const ctx = context(res);
+    if (!ctx) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    if (!validUuid(req.params.conversationId)) return error(res, 400, 'Conversation ID is invalid.');
+    try {
+      const result = await pool.query(
+        \`UPDATE aaksh_social_conversation_participants
+            SET last_read_at = NOW()
+          WHERE tenant_id = $1 AND conversation_id = $2 AND user_id = $3
+          RETURNING conversation_id, last_read_at\`,
+        [ctx.tenant.tenantId, req.params.conversationId, ctx.session.id]
+      );
+      if (!result.rows[0]) return error(res, 404, 'Conversation not found or user is not a participant.');
+      return res.json({ success: true, conversationId: result.rows[0].conversation_id, lastReadAt: result.rows[0].last_read_at });
+    } catch (cause) {
+      const code = (cause as { code?: string })?.code;
+      if (code === '42P01' || code === '42703') return error(res, 503, 'Messages storage is not installed; migration approval is required.');
+      return error(res, 503, 'Read status could not be updated.');
+    }
   });
 
   return { aaksh: aakshRouter, publishing: publishingRouter, social: socialRouter };
