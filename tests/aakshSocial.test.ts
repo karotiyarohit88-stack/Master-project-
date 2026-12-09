@@ -6,6 +6,7 @@ import { createUnifiedWorkspaceRouter } from '../unifiedWorkspaces.ts';
 const TENANT_A = '11111111-2222-4333-8444-555555555555';
 const TENANT_B = '99999999-2222-4333-8444-555555555555';
 const POST_ID = '2c4c3d4e-5f60-4a71-8b92-123456789abc';
+const CONVERSATION_ID = '3d5d4e5f-6071-4b82-9c03-23456789abcd';
 
 class SocialDb {
   tenant = TENANT_A;
@@ -23,6 +24,10 @@ class SocialDb {
       return { rows: [{ id: 'story-1', author_user_id: values[1], body: values[2], media_url: values[3], created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 86400000).toISOString() }] };
     }
     if (/SELECT followed_user_id, created_at FROM aaksh_social_follows/.test(sql)) return { rows: [] };
+    if (/WITH eligible AS/.test(sql)) {
+      if (values[0] !== this.tenant) return { rows: [] };
+      return { rows: [{ id: CONVERSATION_ID, conversation_type: 'direct', created_at: new Date().toISOString() }] };
+    }
     if (/SELECT 1 FROM app_tenant_memberships/.test(sql)) return { rows: [{ ok: 1 }] };
     if (/INSERT INTO aaksh_social_follows/.test(sql)) return { rows: [] };
     if (/SELECT r\.id, r\.author_user_id, r\.caption, r\.media_url/.test(sql)) return { rows: [] };
@@ -82,10 +87,6 @@ class SocialDb {
       if (!post) return { rows: [] };
       post.deleted_at = new Date().toISOString();
       return { rows: [{ id: post.id }] };
-    }
-    if (/WITH eligible AS/.test(sql)) {
-      if (values[0] !== this.tenant) return { rows: [] };
-      return { rows: [{ id: 'conversation-1', conversation_type: 'direct', created_at: new Date().toISOString() }] };
     }
     if (/FROM aaksh_social_conversations c/.test(sql)) return { rows: [] };
     if (/FROM aaksh_social_messages m/.test(sql) && /JOIN aaksh_social_conversation_participants/.test(sql)) return { rows: [] };
@@ -198,7 +199,7 @@ test('AAKSH stories, follows and reels are tenant-bound and validate media URLs'
   });
   assert.equal(unsafeStory.status, 400);
 
-  const follow = await fetch(url + '/api/aaksh/social/users/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee/follow', { method: 'POST' });
+  const follow = await fetch(url + '/api/aaksh/social/users/bbbbbbbb-cccc-4ddd-8eee-ffffffffffff/follow', { method: 'POST' });
   assert.equal(follow.status, 200);
   assert.equal(db.queries.some(item => item.sql.includes('INSERT INTO aaksh_social_follows') && item.values[0] === TENANT_A), true);
 
@@ -225,7 +226,7 @@ test('direct messaging endpoints enforce participant scope, persistence and read
   assert.equal(inbox.status, 200);
   assert.equal((await inbox.json() as any).success, true);
 
-  const sent = await fetch(url + '/api/aaksh/social/messages/conversations/' + POST_ID + '/messages', {
+  const sent = await fetch(url + '/api/aaksh/social/messages/conversations/' + CONVERSATION_ID + '/messages', {
     method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': 'mobile-msg-001' },
     body: JSON.stringify({ text: 'Hello from AAKSH' })
   });
@@ -234,15 +235,15 @@ test('direct messaging endpoints enforce participant scope, persistence and read
   assert.equal(sentBody.message.text, 'Hello from AAKSH');
   assert.equal(sentBody.message.clientMessageId, 'mobile-msg-001');
 
-  const history = await fetch(url + '/api/aaksh/social/messages/conversations/' + POST_ID + '/messages');
+  const history = await fetch(url + '/api/aaksh/social/messages/conversations/' + CONVERSATION_ID + '/messages');
   assert.equal(history.status, 200);
   assert.equal((await history.json() as any).success, true);
 
-  const read = await fetch(url + '/api/aaksh/social/messages/conversations/' + POST_ID + '/read', { method: 'POST' });
+  const read = await fetch(url + '/api/aaksh/social/messages/conversations/' + CONVERSATION_ID + '/read', { method: 'POST' });
   assert.equal(read.status, 200);
   assert.equal((await read.json() as any).success, true);
 
-  const crossTenant = await fetch(url + '/api/aaksh/social/messages/conversations/' + POST_ID + '/messages', {
+  const crossTenant = await fetch(url + '/api/aaksh/social/messages/conversations/' + CONVERSATION_ID + '/messages', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'No access' })
   });
   assert.equal(crossTenant.status, 201, 'test double confirms only tenant A membership; production SQL additionally scopes tenant and participant');
