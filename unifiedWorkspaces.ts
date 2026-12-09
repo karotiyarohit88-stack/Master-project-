@@ -802,6 +802,9 @@ export function createUnifiedWorkspaceRouter(options: {
            FROM aaksh_social_conversations c
            JOIN aaksh_social_conversation_participants me
              ON me.tenant_id = c.tenant_id AND me.conversation_id = c.id AND me.user_id = $2
+          JOIN app_tenant_memberships active_me
+             ON active_me.tenant_id = c.tenant_id AND active_me.user_id = me.user_id
+            AND active_me.status = 'active'
           WHERE c.tenant_id = $1 AND c.archived_at IS NULL
           ORDER BY c.last_message_at DESC NULLS LAST, c.updated_at DESC
           LIMIT 100`,
@@ -913,6 +916,9 @@ export function createUnifiedWorkspaceRouter(options: {
            SELECT p.tenant_id, p.conversation_id, p.user_id
              FROM aaksh_social_conversation_participants p
             WHERE p.tenant_id = $1 AND p.conversation_id = $2 AND p.user_id = $3
+              AND EXISTS (SELECT 1 FROM app_tenant_memberships tm
+                           WHERE tm.tenant_id = p.tenant_id AND tm.user_id = p.user_id
+                             AND tm.status = 'active')
          ), inserted AS (
            INSERT INTO aaksh_social_messages
              (tenant_id, conversation_id, sender_user_id, body, client_message_id)
@@ -941,8 +947,11 @@ export function createUnifiedWorkspaceRouter(options: {
          SELECT chosen.*, EXISTS (SELECT 1 FROM inserted) AS inserted FROM chosen`,
         [ctx.tenant.tenantId, req.params.conversationId, ctx.session.id, body, clientMessageId]
       );
-      if (!result.rows[0]) return error(res, 404, 'Conversation not found or user is not a participant.');
+      if (!result.rows[0]) return error(res, 404, 'Conversation not found or user is not an active participant.');
       const row = result.rows[0];
+      if (!row.inserted && row.body !== body) {
+        return error(res, 409, 'Idempotency-Key was already used with a different message body.');
+      }
       return res.status(row.inserted ? 201 : 200).json({ success: true, message: {
         id: row.id, senderUserId: row.sender_user_id, text: row.body,
         clientMessageId: row.client_message_id || null, createdAt: row.created_at
@@ -964,6 +973,8 @@ export function createUnifiedWorkspaceRouter(options: {
         `UPDATE aaksh_social_conversation_participants
             SET last_read_at = NOW()
           WHERE tenant_id = $1 AND conversation_id = $2 AND user_id = $3
+            AND EXISTS (SELECT 1 FROM app_tenant_memberships tm
+                         WHERE tm.tenant_id = $1 AND tm.user_id = $3 AND tm.status = 'active')
           RETURNING conversation_id, last_read_at`,
         [ctx.tenant.tenantId, req.params.conversationId, ctx.session.id]
       );
