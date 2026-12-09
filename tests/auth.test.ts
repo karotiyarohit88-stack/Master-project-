@@ -134,6 +134,9 @@ class MemoryAuthDb {
         if (q.startsWith('update app_email_otp_challenges set invalidated_at')) {
           const c = this.challenges.find(x => x.id === values[0]); if (c) c.invalidated_at = new Date().toISOString(); return { rows: [] };
         }
+        if (q.startsWith('select password_hash from app_users where id =')) {
+          const user = this.users.find(x => x.id === values[0]); return { rows: user ? [{ password_hash: user.password_hash }] : [] };
+        }
         if (q.startsWith('update app_users set password_hash')) {
           const user = this.users.find(x => x.id === values[1] && x.status === 'active'); if (user) user.password_hash = values[0];
           return { rows: q.includes('returning id') && user ? [{ id: user.id }] : [] };
