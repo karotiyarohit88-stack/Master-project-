@@ -195,3 +195,35 @@ test('AAKSH stories, follows and reels are tenant-bound and validate media URLs'
   assert.equal(reel.status, 201);
   assert.equal(db.queries.some(item => item.sql.includes('INSERT INTO aaksh_social_reels') && item.values[0] === TENANT_A), true);
 }));
+
+test('direct messaging APIs fail closed until a messaging schema is approved', async () => withServer(TENANT_A, 'member', async (url, db) => {
+  const queryCountBefore = db.queries.length;
+
+  const conversations = await fetch(url + '/api/aaksh/social/messages/conversations');
+  assert.equal(conversations.status, 503);
+  const listBody = await conversations.json() as any;
+  assert.equal(listBody.status, 'setup_required');
+  assert.equal(listBody.code, 'MESSAGING_SCHEMA_NOT_APPROVED');
+
+  const createConversation = await fetch(url + '/api/aaksh/social/messages/conversations', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ recipientUserId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee' })
+  });
+  assert.equal(createConversation.status, 503);
+  const createBody = await createConversation.json() as any;
+  assert.equal(createBody.notApplied, true);
+
+  const sendMessage = await fetch(url + '/api/aaksh/social/messages/conversations/' + POST_ID + '/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text: 'This must not be reported as sent.' })
+  });
+  assert.equal(sendMessage.status, 503);
+  const sendBody = await sendMessage.json() as any;
+  assert.equal(sendBody.status, 'setup_required');
+  assert.equal(sendBody.notApplied, true);
+  assert.match(sendBody.error, /No message data was read or written/);
+
+  assert.equal(db.queries.length, queryCountBefore, 'No message storage query may run before schema approval.');
+}));
