@@ -317,7 +317,7 @@ async function runMessagingSecurityPostgresE2E(client: any, tenantAId: string, t
     assert.equal((await send()).status,201); const replay=await send(); assert.equal(replay.status,200); assert.equal((await replay.json() as any).idempotentReplay,true);
     const conflict=await fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+'/messages',{method:'POST',headers:{...headers,'idempotency-key':'pg-real-msg-001'},body:JSON.stringify({text:'Different body'})}); assert.equal(conflict.status,409);
     await client.query(`INSERT INTO aaksh_social_conversation_participants (tenant_id,conversation_id,user_id) VALUES ($1,$2,$3)`,[tenantAId,conversationId,inactiveUser.rows[0].id]);
-    await client.query(`UPDATE app_tenant_memberships SET status='inactive' WHERE tenant_id=$1 AND user_id=$2`,[tenantAId,inactiveUser.rows[0].id]);
+    await client.query(`UPDATE app_tenant_memberships SET status='revoked' WHERE tenant_id=$1 AND user_id=$2`,[tenantAId,inactiveUser.rows[0].id]);
     const inactive={...headers,'x-test-user':inactiveUser.rows[0].id};
     for(const [path,method,body] of [['/messages','GET',undefined],['/messages','POST',{text:'blocked'}],['/read','POST',undefined]] as const) {
       const response=await fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+path,{method,headers:inactive,...(body?{body:JSON.stringify(body)}:{})});
