@@ -900,8 +900,10 @@ export function createUnifiedWorkspaceRouter(options: {
     if (!validUuid(req.params.conversationId)) return error(res, 400, 'Conversation ID is invalid.');
     const body = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
     if (!validText(body, 5000)) return error(res, 400, 'Message text must be between 1 and 5000 characters.');
-    const headerId = typeof req.header('idempotency-key') === 'string' ? req.header('idempotency-key').trim() : '';
-    const clientMessageId = headerId || (typeof req.body?.clientMessageId === 'string' ? req.body.clientMessageId.trim() : '');
+    const rawHeaderId = req.header('idempotency-key');
+    const headerId = typeof rawHeaderId === 'string' ? rawHeaderId.trim() : '';
+    const rawClientMessageId = req.body?.clientMessageId;
+    const clientMessageId = headerId || (typeof rawClientMessageId === 'string' ? rawClientMessageId.trim() : '');
     if (clientMessageId && (clientMessageId.length > 128 || !/^[A-Za-z0-9._:-]+$/.test(clientMessageId))) {
       return error(res, 400, 'clientMessageId has an invalid format.');
     }
