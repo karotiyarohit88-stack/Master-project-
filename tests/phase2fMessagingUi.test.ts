@@ -34,7 +34,7 @@ test('messaging UI explains setup-required, idempotency conflicts and inactive m
   assert.match(ui, /status === 409/);
   assert.match(ui, /different message body/);
   assert.match(ui, /status === 404/);
-  assert.match(ui, /membership is active/);
+  assert.match(ui, /membership active नहीं है/);
   assert.match(ui, /Server ने saved message की पुष्टि नहीं की/);
   assert.match(ui, /Message को sent नहीं दिखाया गया/);
 });
