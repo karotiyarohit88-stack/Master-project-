@@ -365,7 +365,8 @@ test('PostgreSQL migrations apply cleanly and tenant/task records remain isolate
     '20261119_004_owner_emergency_halt.sql',
     '20261119_005_owner_tenant_secrets.sql',
     '20261119_006_tenant_knowledge_documents.sql',
-    '20261125_001_agent_schedules.sql',\n    '20261209_001_aaksh_social_messages.sql'
+    '20261125_001_agent_schedules.sql',
+    '20261209_001_aaksh_social_messages.sql'
   ];
   assert.equal(status.migrationTableExists, true);
   for (const migration of required) assert.ok(status.appliedMigrations.includes(migration), 'Missing migration ' + migration);
@@ -652,7 +653,9 @@ test('PostgreSQL migrations apply cleanly and tenant/task records remain isolate
       [tenantA.rows[0].id, userA.rows[0].id, tenantB.rows[0].id, userB.rows[0].id]
     );
 
-    await runMessagingSecurityPostgresE2E(client, tenantA.rows[0].id, tenantB.rows[0].id, userA.rows[0].id, userB.rows[0].id);\n\n    const taskA = await client.query(
+    await runMessagingSecurityPostgresE2E(client, tenantA.rows[0].id, tenantB.rows[0].id, userA.rows[0].id, userB.rows[0].id);
+
+    const taskA = await client.query(
       `INSERT INTO agent_tasks (tenant_id, owner_id, task_type, original_prompt, payload, status, requires_approval)
        VALUES ($1, $2, 'integration', 'AAKSH tenant A', '{"source":"aaksh"}'::jsonb, 'waiting_approval', TRUE)
        RETURNING id`,
