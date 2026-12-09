@@ -91,7 +91,45 @@ export default function App() {
 
   // Active Control Center View - defaults to Home
   const [activeView, setActiveView] = useState<AppView>('home');
+  const navigationHistoryRef = useRef<AppView[]>([]);
+  const previousViewRef = useRef<AppView>('home');
+  const suppressHistoryRef = useRef(false);
+  const [canGoBack, setCanGoBack] = useState(false);
   const [sessionRole, setSessionRole] = useState<TenantRole>('member');
+
+  // Track in-app navigation centrally so the global Back control works on
+  // dashboards and every module without changing each page component.
+  useEffect(() => {
+    if (suppressHistoryRef.current) {
+      suppressHistoryRef.current = false;
+    } else if (previousViewRef.current !== activeView) {
+      navigationHistoryRef.current.push(previousViewRef.current);
+      if (navigationHistoryRef.current.length > 50) navigationHistoryRef.current.shift();
+    }
+    previousViewRef.current = activeView;
+    setCanGoBack(navigationHistoryRef.current.length > 0 || activeView !== 'home');
+  }, [activeView]);
+
+  const handleGoBack = () => {
+    const previous = navigationHistoryRef.current.pop();
+    suppressHistoryRef.current = true;
+    setActiveView(previous || 'home');
+    setCanGoBack(navigationHistoryRef.current.length > 0 || Boolean(previous && previous !== 'home'));
+  };
+
+  const handleLogout = async (entryMode: 'login' | 'invite' = 'login') => {
+    try {
+      sessionStorage.setItem('aaksh_auth_entry_mode', entryMode);
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
+        body: JSON.stringify({})
+      });
+    } finally {
+      window.location.reload();
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -845,6 +883,9 @@ I am your central AI assistant and command center. You can manage engineering ta
         serverHealth={serverHealth}
         activeView={activeView}
         onSelectView={setActiveView}
+        onBack={handleGoBack}
+        canGoBack={canGoBack}
+        onLogout={handleLogout}
         userRole={sessionRole}
       />
 

@@ -27,14 +27,15 @@ try {
  await page.route('**/api/**',async route=>{const url=new URL(route.request().url());if(url.pathname==='/api/auth/me')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({user:{id:'e2e-owner',email:'owner@example.test',displayName:'Test Owner',role:'owner'}})});return route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({error:'Test fixture: unavailable'})});});
  await page.route('**/healthz',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({status:'ok',backend:'online'})}));
  await page.goto(baseUrl,{waitUntil:'domcontentloaded'});
- await page.getByRole('button',{name:/open personal profile and account dashboard/i}).waitFor({timeout:25000});
+ await page.getByRole('button',{name:/account menu/i}).waitFor({timeout:25000});
  assert.match(await page.title(),/AAKSH AI AUTOPILOT/i);
- await page.getByRole('button',{name:/open personal profile and account dashboard/i}).click();
+ await page.getByRole('button',{name:/account menu/i}).click();
+ await page.getByRole('menuitem',{name:/my profile & account/i}).click();
  await page.getByRole('heading',{name:'My Profile'}).waitFor();
  assert.ok((await page.getByText('Test Owner').count())>0);
  await page.setViewportSize({width:390,height:844});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false);
- await page.getByRole('button',{name:/back to home/i}).click();
+ await page.getByRole('button',{name:/back to previous page/i}).click();
  await page.getByRole('button',{name:/open all apps and modules/i}).click();
  await page.getByRole('dialog',{name:/all apps and modules/i}).waitFor();
  await page.getByRole('button',{name:/close all apps/i}).click();

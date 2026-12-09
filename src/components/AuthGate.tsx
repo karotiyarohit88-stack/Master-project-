@@ -16,7 +16,11 @@ async function readResponse(response: Response) {
 export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [checking, setChecking] = useState(true);
-  const [mode, setMode] = useState<AuthMode>(() => new URLSearchParams(window.location.search).has('invite') ? 'invite' : 'login');
+  const [mode, setMode] = useState<AuthMode>(() => {
+    const requestedMode = sessionStorage.getItem('aaksh_auth_entry_mode');
+    sessionStorage.removeItem('aaksh_auth_entry_mode');
+    return new URLSearchParams(window.location.search).has('invite') || requestedMode === 'invite' ? 'invite' : 'login';
+  });
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');

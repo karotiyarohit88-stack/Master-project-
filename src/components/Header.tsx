@@ -18,6 +18,9 @@ interface HeaderProps {
   serverHealth: ServerHealth | null;
   activeView: AppView;
   onSelectView: (view: AppView) => void;
+  onBack: () => void;
+  canGoBack: boolean;
+  onLogout: (entryMode?: 'login' | 'invite') => void;
   userRole: TenantRole;
 }
 
@@ -35,10 +38,11 @@ const primaryNavigation: Array<{ id: AppView; label: string; icon: React.Compone
 
 export const Header: React.FC<HeaderProps> = ({
   onOpenDrawer, onNewChat, onOpenGuide, onOpenSettings,
-  conversationCount, serverHealth, activeView, onSelectView, userRole
+  conversationCount, serverHealth, activeView, onSelectView, onBack, canGoBack, onLogout, userRole
 }) => {
   const language = useUiLanguage();
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const visibleNav = primaryNavigation.filter(item => !item.ownerOnly || userRole === 'owner');
 
   return (
@@ -73,6 +77,9 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-1.5">
           <div className="flex w-full min-w-0 items-center justify-between gap-1.5 sm:gap-3">
             <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5">
+              <button type="button" onClick={onBack} disabled={!canGoBack && activeView === 'home'} className="flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2 text-slate-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40" title="Back to previous page" aria-label="Back to previous page">
+                <span aria-hidden="true" className="text-lg leading-none">←</span><span className="hidden text-xs font-semibold sm:inline">Back</span>
+              </button>
               <button type="button" onClick={onOpenDrawer} className="relative flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-700" title={translateUi('Open chat history', language)} aria-label={translateUi('Open chat history', language)}>
                 <Menu className="h-4 w-4" />
                 {conversationCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-[9px] font-bold text-white">{conversationCount}</span>}
@@ -83,7 +90,17 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <button type="button" onClick={() => onSelectView('profile')} className="flex min-h-10 min-w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-700 hover:bg-blue-50" aria-label="Open personal profile and account dashboard"><UserCircle2 className="h-5 w-5" /></button>
+              <div className="relative">
+                <button type="button" onClick={() => setAccountMenuOpen(value => !value)} className="flex min-h-10 min-w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-700 hover:bg-blue-50" aria-label="Account menu" aria-expanded={accountMenuOpen}><UserCircle2 className="h-5 w-5" /></button>
+                {accountMenuOpen && <div role="menu" aria-label="Account menu" className="absolute right-0 top-12 z-50 max-h-[75dvh] w-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+                  <button role="menuitem" type="button" onClick={() => { onSelectView('profile'); setAccountMenuOpen(false); }} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm text-slate-700 hover:bg-blue-50">My Profile & Account</button>
+                  <button role="menuitem" type="button" onClick={() => { void onLogout('login'); setAccountMenuOpen(false); }} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm text-slate-700 hover:bg-blue-50">Login</button>
+                  <button role="menuitem" type="button" onClick={() => { void onLogout('invite'); setAccountMenuOpen(false); }} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm text-slate-700 hover:bg-blue-50">New Registration</button>
+                  <button role="menuitem" type="button" onClick={() => { onOpenSettings(); setAccountMenuOpen(false); }} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm text-slate-700 hover:bg-blue-50">Forgot / Change Password</button>
+                  <div className="my-1 border-t border-slate-100" />
+                  <button role="menuitem" type="button" onClick={() => { void onLogout(); setAccountMenuOpen(false); }} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-blue-700 hover:bg-blue-50">Logout</button>
+                </div>}
+              </div>
               <div className="relative">
                 <button type="button" onClick={() => setMoreMenuOpen(value => !value)} className="flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-blue-50" aria-label="More options" aria-expanded={moreMenuOpen}>{moreMenuOpen ? <X className="h-5 w-5" /> : <MoreVertical className="h-5 w-5" />}</button>
                 {moreMenuOpen && <div className="absolute right-0 top-12 z-50 max-h-[75dvh] w-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
