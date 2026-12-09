@@ -786,7 +786,7 @@ export function createUnifiedWorkspaceRouter(options: {
     if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
     try {
       const result = await pool.query(
-        \`SELECT c.id, c.conversation_type, c.title, c.created_at, c.last_message_at,
+        `SELECT c.id, c.conversation_type, c.title, c.created_at, c.last_message_at,
                 COALESCE((
                   SELECT json_agg(json_build_object('userId', p.user_id, 'joinedAt', p.joined_at))
                     FROM aaksh_social_conversation_participants p
@@ -804,7 +804,7 @@ export function createUnifiedWorkspaceRouter(options: {
              ON me.tenant_id = c.tenant_id AND me.conversation_id = c.id AND me.user_id = $2
           WHERE c.tenant_id = $1 AND c.archived_at IS NULL
           ORDER BY c.last_message_at DESC NULLS LAST, c.updated_at DESC
-          LIMIT 100\`,
+          LIMIT 100`,
         [ctx.tenant.tenantId, ctx.session.id]
       );
       return res.json({ success: true, conversations: result.rows.map((row: any) => ({
@@ -827,7 +827,7 @@ export function createUnifiedWorkspaceRouter(options: {
     if (!validUuid(recipientUserId) || recipientUserId === ctx.session.id) return error(res, 400, 'A valid different workspace recipient user ID is required.');
     try {
       const result = await pool.query(
-        \`WITH eligible AS (
+        `WITH eligible AS (
            SELECT $1::uuid AS tenant_id, $2::uuid AS creator_id, $3::uuid AS recipient_id,
                   CASE WHEN $2::uuid < $3::uuid THEN $2::text || ':' || $3::text
                        ELSE $3::text || ':' || $2::text END AS pair_key
@@ -851,7 +851,7 @@ export function createUnifiedWorkspaceRouter(options: {
            ON CONFLICT (conversation_id, user_id) DO NOTHING
            RETURNING user_id
          )
-         SELECT c.id, c.conversation_type, c.created_at FROM conversation c\`,
+         SELECT c.id, c.conversation_type, c.created_at FROM conversation c`,
         [ctx.tenant.tenantId, ctx.session.id, recipientUserId]
       );
       if (!result.rows[0]) return error(res, 404, 'Recipient is not an active member of this workspace.');
@@ -873,13 +873,13 @@ export function createUnifiedWorkspaceRouter(options: {
     if (!validUuid(req.params.conversationId)) return error(res, 400, 'Conversation ID is invalid.');
     try {
       const result = await pool.query(
-        \`SELECT m.id, m.sender_user_id, m.body, m.client_message_id, m.created_at, m.edited_at
+        `SELECT m.id, m.sender_user_id, m.body, m.client_message_id, m.created_at, m.edited_at
            FROM aaksh_social_messages m
            JOIN aaksh_social_conversation_participants p
              ON p.tenant_id = m.tenant_id AND p.conversation_id = m.conversation_id
             AND p.user_id = $3
           WHERE m.tenant_id = $1 AND m.conversation_id = $2 AND m.deleted_at IS NULL
-          ORDER BY m.created_at DESC, m.id DESC LIMIT 100\`,
+          ORDER BY m.created_at DESC, m.id DESC LIMIT 100`,
         [ctx.tenant.tenantId, req.params.conversationId, ctx.session.id]
       );
       return res.json({ success: true, messages: result.rows.slice().reverse().map((row: any) => ({
@@ -907,7 +907,7 @@ export function createUnifiedWorkspaceRouter(options: {
     }
     try {
       const result = await pool.query(
-        \`WITH participant AS (
+        `WITH participant AS (
            SELECT p.tenant_id, p.conversation_id, p.user_id
              FROM aaksh_social_conversation_participants p
             WHERE p.tenant_id = $1 AND p.conversation_id = $2 AND p.user_id = $3
@@ -936,7 +936,7 @@ export function createUnifiedWorkspaceRouter(options: {
             WHERE c.id = chosen.conversation_id AND c.tenant_id = chosen.tenant_id
            RETURNING c.id
          )
-         SELECT chosen.*, EXISTS (SELECT 1 FROM inserted) AS inserted FROM chosen\`,
+         SELECT chosen.*, EXISTS (SELECT 1 FROM inserted) AS inserted FROM chosen`,
         [ctx.tenant.tenantId, req.params.conversationId, ctx.session.id, body, clientMessageId]
       );
       if (!result.rows[0]) return error(res, 404, 'Conversation not found or user is not a participant.');
@@ -959,10 +959,10 @@ export function createUnifiedWorkspaceRouter(options: {
     if (!validUuid(req.params.conversationId)) return error(res, 400, 'Conversation ID is invalid.');
     try {
       const result = await pool.query(
-        \`UPDATE aaksh_social_conversation_participants
+        `UPDATE aaksh_social_conversation_participants
             SET last_read_at = NOW()
           WHERE tenant_id = $1 AND conversation_id = $2 AND user_id = $3
-          RETURNING conversation_id, last_read_at\`,
+          RETURNING conversation_id, last_read_at`,
         [ctx.tenant.tenantId, req.params.conversationId, ctx.session.id]
       );
       if (!result.rows[0]) return error(res, 404, 'Conversation not found or user is not a participant.');
