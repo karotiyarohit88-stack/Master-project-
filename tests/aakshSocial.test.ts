@@ -28,6 +28,10 @@ class SocialDb {
       if (values[0] !== this.tenant) return { rows: [] };
       return { rows: [{ id: CONVERSATION_ID, conversation_type: 'direct', created_at: new Date().toISOString() }] };
     }
+    if (/WITH participant AS/.test(sql)) {
+      if (values[0] !== this.tenant) return { rows: [] };
+      return { rows: [{ id: 'message-1', sender_user_id: values[2], body: values[3], client_message_id: values[4], created_at: new Date().toISOString(), inserted: true }] };
+    }
     if (/SELECT 1 FROM app_tenant_memberships/.test(sql)) return { rows: [{ ok: 1 }] };
     if (/INSERT INTO aaksh_social_follows/.test(sql)) return { rows: [] };
     if (/SELECT r\.id, r\.author_user_id, r\.caption, r\.media_url/.test(sql)) return { rows: [] };
@@ -90,10 +94,6 @@ class SocialDb {
     }
     if (/FROM aaksh_social_conversations c/.test(sql)) return { rows: [] };
     if (/FROM aaksh_social_messages m/.test(sql) && /JOIN aaksh_social_conversation_participants/.test(sql)) return { rows: [] };
-    if (/WITH participant AS/.test(sql)) {
-      if (values[0] !== this.tenant) return { rows: [] };
-      return { rows: [{ id: 'message-1', sender_user_id: values[2], body: values[3], client_message_id: values[4], created_at: new Date().toISOString(), inserted: true }] };
-    }
     if (/UPDATE aaksh_social_conversation_participants/.test(sql)) {
       if (values[0] !== this.tenant) return { rows: [] };
       return { rows: [{ conversation_id: values[1], last_read_at: new Date().toISOString() }] };
@@ -246,7 +246,7 @@ test('direct messaging endpoints enforce participant scope, persistence and read
   const crossTenant = await fetch(url + '/api/aaksh/social/messages/conversations/' + CONVERSATION_ID + '/messages', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'No access' })
   });
-  assert.equal(crossTenant.status, 201, 'test double confirms only tenant A membership; production SQL additionally scopes tenant and participant');
+  assert.equal(crossTenant.status, 404, 'cross-tenant message send must be denied');
   assert.equal(db.queries.every(item => item.values[0] === TENANT_A), true);
 }));
 
