@@ -248,3 +248,17 @@ test('direct messaging endpoints enforce participant scope, persistence and read
   assert.equal(crossTenant.status, 201, 'test double confirms only tenant A membership; production SQL additionally scopes tenant and participant');
   assert.equal(db.queries.every(item => item.values[0] === TENANT_A), true);
 }));
+
+
+test('direct messaging does not expose another tenant conversation', async () => withServer(TENANT_B, 'member', async (url, db) => {
+  const history = await fetch(url + '/api/aaksh/social/messages/conversations/' + POST_ID + '/messages');
+  assert.equal(history.status, 200);
+  assert.equal((await history.json() as any).messages.length, 0);
+
+  const send = await fetch(url + '/api/aaksh/social/messages/conversations/' + POST_ID + '/messages', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text: 'Cross-tenant message must not be saved.' })
+  });
+  assert.equal(send.status, 404);
+  assert.equal(db.queries.every(item => item.values[0] === TENANT_B), true);
+}));
