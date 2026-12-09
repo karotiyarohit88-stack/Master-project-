@@ -303,11 +303,12 @@ export function createAuthGuards(options: AuthRouterOptions = {}) {
         }
         const membership = result.rows[0];
         const tenantOwnerId = String(membership.owner_id || '');
-        const membershipRole = String(membership.membership_role || '');
-        if (!['owner', 'admin', 'member'].includes(membershipRole) || !tenantOwnerId) {
+        const rawMembershipRole = String(membership.membership_role || '');
+        if (!['owner', 'admin', 'member'].includes(rawMembershipRole) || !tenantOwnerId) {
           res.status(403).json({ error: 'Tenant membership role or owner identity is invalid.' });
           return;
         }
+        const membershipRole = rawMembershipRole as TenantContext['role'];
         // The Owner role is reserved for the actual owner_user_id of this tenant.
         // A stale or manually-corrupted membership must never grant Owner privileges.
         const isActualTenantOwner = String(session.id) === tenantOwnerId;
