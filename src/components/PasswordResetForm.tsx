@@ -6,7 +6,7 @@ async function readJson(response: Response) {
   return data;
 }
 
-export const PasswordResetForm: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+export const PasswordResetForm: React.FC<{ onBack: () => void; onResetComplete?: () => void }> = ({ onBack, onResetComplete }) => {
   const [email, setEmail] = useState('');
   const [challengeToken, setChallengeToken] = useState('');
   const [otp, setOtp] = useState('');
@@ -60,6 +60,7 @@ export const PasswordResetForm: React.FC<{ onBack: () => void }> = ({ onBack }) 
       const data = await readJson(response);
       setChallengeToken(''); setOtp(''); setNewPassword(''); setConfirmPassword('');
       setNotice(data.message || 'Password updated. Please sign in again.');
+      onResetComplete?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Password reset failed.');
     } finally { setBusy(false); }
