@@ -61,6 +61,14 @@ class MemoryAuthDb {
       const user = this.users.find(x => x.id === values[1] && x.status === 'active'); if (user) user.password_hash = values[0]; return { rows: q.includes('returning id') && user ? [{ id: user.id }] : [] };
     }
     if (q.startsWith('update app_users set last_login_at')) return { rows: [] };
+    if (q.startsWith('update app_sessions set revoked_at') && q.includes('where user_id =') && q.includes('id <>')) {
+      for (const session of this.sessions) if (session.user_id === values[0] && session.id !== values[1] && !session.revoked_at) session.revoked_at = new Date().toISOString();
+      return { rows: [] };
+    }
+    if (q.startsWith('update app_sessions set revoked_at') && q.includes('where user_id =')) {
+      for (const session of this.sessions) if (session.user_id === values[0] && !session.revoked_at) session.revoked_at = new Date().toISOString();
+      return { rows: [] };
+    }
     if (q.startsWith('update app_sessions set revoked_at')) {
       const s = this.sessions.find(x => x.id === values[0]); if (s) s.revoked_at = new Date().toISOString(); return { rows: [] };
     }
@@ -450,4 +458,54 @@ test('pre-auth authentication routes remain rate-limited without the shared Post
   assert.equal(blocked.status, 429);
   assert.equal(blocked.headers.get('retry-after') !== null, true);
   assert.match((await blocked.json() as Row).error, /Too many authentication requests/);
+}));
+
+test('password reset requires the dedicated email OTP flow, changes the hash, and revokes every session', async () => withServer(async (url, db) => {
+  const start = await bootstrap(url);
+  const body = await start.json() as Row;
+  const signedIn = await verify(url, body.challengeToken, latestCode(db));
+  assert.equal(signedIn.status, 200);
+  assert.equal(db.sessions.length, 1);
+  db.sessions.push({ id: 'other-session', user_id: db.users[0].id, revoked_at: null });
+  const oldHash = db.users[0].password_hash;
+
+  const requested = await post(url, 'password-reset/request', { email: 'owner@example.test' });
+  assert.equal(requested.status, 202);
+  const reset = await requested.json() as Row;
+  assert.equal(typeof reset.challengeToken, 'string');
+  assert.equal((await verify(url, reset.challengeToken, latestCode(db))).status, 400,
+    'reset OTP must not be accepted by the login verification endpoint');
+
+  const completed = await post(url, 'password-reset/confirm', {
+    challengeToken: reset.challengeToken, otp: latestCode(db), newPassword: 'ResetPassword!567'
+  });
+  assert.equal(completed.status, 200);
+  assert.notEqual(db.users[0].password_hash, oldHash);
+  assert.ok(db.sessions.every(session => session.revoked_at));
+  assert.equal((await post(url, 'password-reset/confirm', {
+    challengeToken: reset.challengeToken, otp: latestCode(db), newPassword: 'AnotherReset!678'
+  })).status, 400, 'a reset challenge must be single-use');
+}));
+
+test('authenticated password change requires the current password and CSRF, and revokes other sessions only', async () => withServer(async (url, db) => {
+  const start = await bootstrap(url);
+  const body = await start.json() as Row;
+  const signedIn = await verify(url, body.challengeToken, latestCode(db));
+  assert.equal(signedIn.status, 200);
+  const setCookie = signedIn.headers.get('set-cookie') || '';
+  const sessionCookie = `aaksh_session=${cookie(setCookie, 'aaksh_session')}; aaksh_csrf=${cookie(setCookie, 'aaksh_csrf')}`;
+  db.sessions.push({ id: 'other-session', user_id: db.users[0].id, revoked_at: null });
+  assert.equal((await post(url, 'password/change', {
+    currentPassword: 'WrongPassword!234', newPassword: 'ChangedPassword!567'
+  }, { cookie: sessionCookie, origin: url, 'x-csrf-token': body.csrfToken })).status, 400);
+  const changed = await post(url, 'password/change', {
+    currentPassword: 'OwnerPassword!234', newPassword: 'ChangedPassword!567'
+  }, { cookie: sessionCookie, origin: url, 'x-csrf-token': body.csrfToken });
+  assert.equal(changed.status, 200);
+  assert.equal(db.sessions.find(session => session.id === '1')?.revoked_at, null,
+    'the current session should remain active');
+  assert.ok(db.sessions.find(session => session.id === 'other-session')?.revoked_at);
+  assert.equal((await post(url, 'password/change', {
+    currentPassword: 'OwnerPassword!234', newPassword: 'AnotherPassword!678'
+  }, { cookie: sessionCookie, origin: url })).status, 403, 'missing CSRF token must be rejected');
 }));
