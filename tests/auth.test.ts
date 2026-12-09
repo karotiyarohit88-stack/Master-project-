@@ -141,12 +141,12 @@ class MemoryAuthDb {
           const user = this.users.find(x => x.id === values[1] && x.status === 'active'); if (user) user.password_hash = values[0];
           return { rows: q.includes('returning id') && user ? [{ id: user.id }] : [] };
         }
-        if (q.startsWith('update app_sessions set revoked_at') && q.includes('where user_id =')) {
-          for (const session of this.sessions) if (session.user_id === values[0] && !session.revoked_at) session.revoked_at = new Date().toISOString();
-          return { rows: [] };
-        }
         if (q.startsWith('update app_sessions set revoked_at') && q.includes('id <>')) {
           for (const session of this.sessions) if (session.user_id === values[0] && session.id !== values[1] && !session.revoked_at) session.revoked_at = new Date().toISOString();
+          return { rows: [] };
+        }
+        if (q.startsWith('update app_sessions set revoked_at') && q.includes('where user_id =')) {
+          for (const session of this.sessions) if (session.user_id === values[0] && !session.revoked_at) session.revoked_at = new Date().toISOString();
           return { rows: [] };
         }
         if (q.startsWith('update app_email_otp_challenges set verified_at')) {
