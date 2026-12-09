@@ -1,4 +1,5 @@
 import express from 'express';
+import { apiJsonErrorHandler, apiNotFoundHandler, asyncRoute } from './server/apiJson.ts';
 import type { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -2169,7 +2170,7 @@ app.post('/api/registry/update', requireOwnerForSecrets, (req: Request, res: Res
 // -----------------------------------------------------------------------------
 // CHAT API
 // -----------------------------------------------------------------------------
-app.post('/api/chat', createRateLimitMiddleware({ windowMs: 60_000, maxRequests: 30, maxEntries: 5_000 }), async (req: Request, res: Response) => {
+app.post('/api/chat', createRateLimitMiddleware({ windowMs: 60_000, maxRequests: 30, maxEntries: 5_000 }), asyncRoute(async (req: Request, res: Response) => {
   const { prompt: rawPrompt, imageAttachment, conversationHistory, gitContext, targetLanguage } = req.body;
 
   if (typeof rawPrompt !== 'string' || !rawPrompt.trim()) {
@@ -2695,7 +2696,7 @@ I have analyzed your request: **"${prompt}"**
       canUseFallback: true
     });
   }
-});
+}));
 
 // Legacy approval endpoint is deliberately non-executing until the durable
 // Human Approval Gateway is implemented. Never convert a client-side click into
@@ -4763,6 +4764,14 @@ app.post('/api/github/commit', async (req: Request, res: Response) => {
       : `[Sandbox Verified] Commit simulated on branch ${proposal.targetBranch} (Token: ${approvalToken}). Configure GitHub token for live remote push.`
   });
 });
+
+
+/**
+ * API routes must never fall through to the SPA index.html. Keep not-found and
+ * error responses machine-readable for browser clients and mobile consumers.
+ */
+app.use('/api', apiNotFoundHandler);
+app.use(apiJsonErrorHandler);
 
 // -----------------------------------------------------------------------------
 // SERVER LIFECYCLE & VITE MIDDLEWARE
