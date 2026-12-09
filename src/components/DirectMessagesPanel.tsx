@@ -30,6 +30,7 @@ function makeIdempotencyKey() {
 
 export const DirectMessagesPanel: React.FC = () => {
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [currentUserId, setCurrentUserId] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [selected, setSelected] = useState<Conversation | null>(null);
   const [draft, setDraft] = useState('');
@@ -58,7 +59,7 @@ export const DirectMessagesPanel: React.FC = () => {
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void loadInbox(); }, [loadInbox]);
+  useEffect(() => {\n    void loadInbox();\n    let active = true;\n    fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })\n      .then(response => response.ok ? response.json() : null)\n      .then(data => { if (active && typeof data?.user?.id === 'string') setCurrentUserId(data.user.id); })\n      .catch(() => { /* sender alignment is cosmetic; API authorization remains server-side */ });\n    return () => { active = false; };\n  }, [loadInbox]);
 
   const openConversation = async (conversation: Conversation) => {
     setSelected(conversation);
@@ -124,7 +125,7 @@ export const DirectMessagesPanel: React.FC = () => {
         body: JSON.stringify({ text: body })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(friendlyApiError(response.status, data, 'Message save नहीं हुआ।'));
+      if (!response.ok) {\n        if (response.status === 409) pendingSend.current = null;\n        throw new Error(friendlyApiError(response.status, data, 'Message save नहीं हुआ।'));\n      }
       if (!data?.message?.id) throw new Error('Server ने saved message की पुष्टि नहीं की। Message को sent नहीं दिखाया गया।');
       setMessages(items => items.some(item => item.id === data.message.id) ? items : [...items, data.message]);
       setDraft('');
@@ -169,7 +170,7 @@ export const DirectMessagesPanel: React.FC = () => {
           {error && <p role="alert" className="m-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}
           {notice && <p role="status" className="m-3 rounded-xl bg-blue-50 p-2 text-xs text-blue-800">{notice}</p>}
           <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/70 p-3 sm:p-4">
-            {loadingMessages ? <PageState state="loading" title="Loading chat history"/> : messages.length === 0 ? <PageState state="empty" title="No messages yet" detail="Messages appear only after the server confirms they are saved."/> : messages.map(message => <div key={message.id} className={'flex ' + (message.senderUserId === '' ? 'justify-end' : '')}>
+            {loadingMessages ? <PageState state="loading" title="Loading chat history"/> : messages.length === 0 ? <PageState state="empty" title="No messages yet" detail="Messages appear only after the server confirms they are saved."/> : messages.map(message => <div key={message.id} className={'flex ' + (message.senderUserId === currentUserId ? 'justify-end' : 'justify-start')}>
               <article className="max-w-[88%] rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-sm sm:max-w-[75%]">
                 <p className="whitespace-pre-wrap break-words text-sm text-slate-800">{message.text}</p>
                 <p className="mt-1 text-right text-[10px] text-slate-400">{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
