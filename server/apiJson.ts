@@ -11,8 +11,7 @@ export function asyncRoute(handler: RequestHandler): RequestHandler {
 }
 
 /** Keep unmatched API paths in the JSON API contract instead of the SPA HTML fallback. */
-export const apiNotFoundHandler: RequestHandler = (req, res, next) => {
-  if (req.path !== '/api' && !req.path.startsWith('/api/')) return next();
+export const apiNotFoundHandler: RequestHandler = (_req, res) => {
   return res.status(404).json({
     error: 'API route not found.',
     code: 'API_NOT_FOUND'
