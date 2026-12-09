@@ -321,7 +321,12 @@ async function runMessagingSecurityPostgresE2E(client: any, tenantAId: string, t
     const inactive={...headers,'x-test-user':inactiveUser.rows[0].id};
     for(const [path,method,body] of [['/messages','GET',undefined],['/messages','POST',{text:'blocked'}],['/read','POST',undefined]] as const) {
       const response=await fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+path,{method,headers:inactive,...(body?{body:JSON.stringify(body)}:{})});
-      assert.equal(response.status,404,'Inactive member must be denied: '+method+' '+path);
+      if (method === 'GET') {
+        assert.equal(response.status,200,'Inactive member history should be empty without revealing conversation data.');
+        assert.deepEqual((await response.json() as any).messages,[]);
+      } else {
+        assert.equal(response.status,404,'Inactive member mutation must be denied: '+method+' '+path);
+      }
     }
     const tenantB={...headers,'x-test-tenant':tenantBId,'x-test-user':userBId};
     const foreign=await fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+'/messages',{headers:tenantB});
