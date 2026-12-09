@@ -28,6 +28,9 @@ class MemoryAuthDb {
       const user = session && this.users.find(x => x.id === session.user_id && x.status === 'active');
       return { rows: session && user ? [{ session_id: session.id, csrf_token_hash: session.csrf_token_hash, expires_at: session.expires_at, id: user.id, email: user.email, display_name: user.display_name, role: user.role }] : [] };
     }
+    if (q.startsWith('select id from app_users where lower(trim(email))')) {
+      const user = this.users.find(x => x.email === values[0] && x.status === 'active'); return { rows: user ? [{ id: user.id }] : [] };
+    }
     if (q.startsWith('select id, email, display_name, role, password_hash, status from app_users')) {
       const user = this.users.find(x => x.email === values[0]); return { rows: user ? [{ ...user }] : [] };
     }
@@ -50,6 +53,12 @@ class MemoryAuthDb {
     }
     if (q.startsWith('insert into app_sessions')) {
       this.sessions.push({ id: String(this.sessions.length + 1), user_id: values[0], session_token_hash: values[1], csrf_token_hash: values[2], expires_at: values[3], revoked_at: null }); return { rows: [] };
+    }
+    if (q.startsWith('select password_hash from app_users where id =')) {
+      const user = this.users.find(x => x.id === values[0]); return { rows: user ? [{ password_hash: user.password_hash }] : [] };
+    }
+    if (q.startsWith('update app_users set password_hash')) {
+      const user = this.users.find(x => x.id === values[1] && x.status === 'active'); if (user) user.password_hash = values[0]; return { rows: q.includes('returning id') && user ? [{ id: user.id }] : [] };
     }
     if (q.startsWith('update app_users set last_login_at')) return { rows: [] };
     if (q.startsWith('update app_sessions set revoked_at')) {
@@ -116,6 +125,18 @@ class MemoryAuthDb {
         }
         if (q.startsWith('update app_email_otp_challenges set invalidated_at')) {
           const c = this.challenges.find(x => x.id === values[0]); if (c) c.invalidated_at = new Date().toISOString(); return { rows: [] };
+        }
+        if (q.startsWith('update app_users set password_hash')) {
+          const user = this.users.find(x => x.id === values[1] && x.status === 'active'); if (user) user.password_hash = values[0];
+          return { rows: q.includes('returning id') && user ? [{ id: user.id }] : [] };
+        }
+        if (q.startsWith('update app_sessions set revoked_at') && q.includes('where user_id =')) {
+          for (const session of this.sessions) if (session.user_id === values[0] && !session.revoked_at) session.revoked_at = new Date().toISOString();
+          return { rows: [] };
+        }
+        if (q.startsWith('update app_sessions set revoked_at') && q.includes('id <>')) {
+          for (const session of this.sessions) if (session.user_id === values[0] && session.id !== values[1] && !session.revoked_at) session.revoked_at = new Date().toISOString();
+          return { rows: [] };
         }
         if (q.startsWith('update app_email_otp_challenges set verified_at')) {
           const c = this.challenges.find(x => x.id === values[0]); if (c) { c.verified_at = new Date().toISOString(); c.consumed_at = c.verified_at; } return { rows: [] };
