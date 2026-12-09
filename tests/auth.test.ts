@@ -504,7 +504,7 @@ test('authenticated password change requires the current password and CSRF, and 
   }, { cookie: sessionCookie, origin: url, 'x-csrf-token': signedInBody.csrfToken })).status, 400);
   const changed = await post(url, 'password/change', {
     currentPassword: 'OwnerPassword!234', newPassword: 'ChangedPassword!567'
-  }, { cookie: sessionCookie, origin: url, 'x-csrf-token': body.csrfToken });
+  }, { cookie: sessionCookie, origin: url, 'x-csrf-token': signedInBody.csrfToken });
   assert.equal(changed.status, 200);
   assert.equal(db.sessions.find(session => session.id === '1')?.revoked_at, null,
     'the current session should remain active');
