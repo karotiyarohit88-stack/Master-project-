@@ -550,6 +550,81 @@ export function createAuthRouter(options: AuthRouterOptions = {}) {
     }
   });
 
+  // Password reset reuses the existing OTP challenge schema and purpose constraint.
+  router.post('/password-reset/request', async (req: Request, res: Response) => {
+    if (rejectCrossOriginIfPresent(req, res)) return;
+    const email = validateEmail(req.body?.email);
+    if (!email) { res.status(400).json({ error: 'Provide a valid email address.' }); return; }
+    if (!pool) { res.status(503).json({ error: 'Authentication database is unavailable.' }); return; }
+    try {
+      const result = await pool.query(
+        `SELECT id FROM app_users WHERE lower(trim(email)) = $1 AND status = 'active' LIMIT 1`, [email]
+      );
+      const challengeToken = await issueOtpChallenge(pool, email, 'login', { flow: 'password_reset' }, options, result.rows[0]?.id);
+      res.status(202).json({ success: true, requiresOtp: true, challengeToken,
+        message: 'If this email can receive verification, a password reset code has been sent.' });
+    } catch {
+      res.status(503).json({ error: 'Password reset could not be started. Email verification may be unavailable.' });
+    }
+  });
+
+  router.post('/password-reset/confirm', async (req: Request, res: Response) => {
+    if (rejectCrossOriginIfPresent(req, res)) return;
+    const challengeToken = typeof req.body?.challengeToken === 'string' ? req.body.challengeToken : '';
+    const otp = typeof req.body?.otp === 'string' ? req.body.otp : '';
+    const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+    if (!/^[A-Za-z0-9_-]{40,60}$/.test(challengeToken) || !/^\d{6}$/.test(otp) ||
+        newPassword.length < 12 || newPassword.length > 128 || newPassword.includes('\u0000')) {
+      res.status(400).json({ error: 'Provide a valid code and a password of 12–128 characters.' }); return;
+    }
+    if (!pool) { res.status(503).json({ error: 'Authentication database is unavailable.' }); return; }
+    let client: AuthDbClient | undefined;
+    try {
+      const passwordHash = await hashPassword(newPassword);
+      client = await pool.connect();
+      await client.query('BEGIN');
+      const found = await client.query(
+        `SELECT id, purpose, pending_payload, user_id, otp_hash, attempts, max_attempts,
+                expires_at, verified_at, consumed_at, invalidated_at
+           FROM app_email_otp_challenges WHERE challenge_token_hash = $1 FOR UPDATE`,
+        [sha256(challengeToken)]
+      );
+      const challenge = found.rows[0];
+      if (!challenge || challenge.purpose !== 'login' || challenge.pending_payload?.flow !== 'password_reset' ||
+          !challenge.user_id || challenge.consumed_at || challenge.invalidated_at || challenge.verified_at ||
+          new Date(challenge.expires_at).getTime() <= Date.now() ||
+          Number(challenge.attempts) >= Number(challenge.max_attempts)) {
+        await client.query('ROLLBACK');
+        res.status(400).json({ error: 'Password reset verification is invalid, expired, or exhausted.' }); return;
+      }
+      const pepper = options.otpPepper ?? process.env.AAKSH_OTP_PEPPER ?? '';
+      if (!constantTimeTextEqual(hashEmailOtp(otp, pepper), String(challenge.otp_hash).trim())) {
+        await client.query(
+          'UPDATE app_email_otp_challenges SET attempts = attempts + 1, invalidated_at = CASE WHEN attempts + 1 >= max_attempts THEN NOW() ELSE invalidated_at END WHERE id = $1',
+          [challenge.id]
+        );
+        await client.query('COMMIT');
+        res.status(400).json({ error: 'Verification code is incorrect or expired.' }); return;
+      }
+      const updated = await client.query(
+        `UPDATE app_users SET password_hash = $1, updated_at = NOW()
+          WHERE id = $2 AND status = 'active' RETURNING id`,
+        [passwordHash, challenge.user_id]
+      );
+      if (!updated.rows.length) {
+        await client.query('ROLLBACK');
+        res.status(400).json({ error: 'Password reset verification is invalid, expired, or exhausted.' }); return;
+      }
+      await client.query('UPDATE app_email_otp_challenges SET verified_at = NOW(), consumed_at = NOW() WHERE id = $1', [challenge.id]);
+      await client.query('UPDATE app_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL', [challenge.user_id]);
+      await client.query('COMMIT');
+      res.json({ success: true, message: 'Password updated. Please sign in again.' });
+    } catch {
+      if (client) { try { await client.query('ROLLBACK'); } catch { /* transaction may already be closed */ } }
+      res.status(503).json({ error: 'Password reset could not be completed. Please retry.' });
+    } finally { client?.release(); }
+  });
+
   router.post('/verify-otp', async (req: Request, res: Response) => {
     if (rejectCrossOriginIfPresent(req, res)) return;
     const challengeToken = typeof req.body?.challengeToken === 'string' ? req.body.challengeToken : '';
@@ -570,6 +645,10 @@ export function createAuthRouter(options: AuthRouterOptions = {}) {
       if (!challenge || challenge.consumed_at || challenge.invalidated_at || challenge.verified_at ||
           new Date(challenge.expires_at).getTime() <= Date.now() || Number(challenge.attempts) >= Number(challenge.max_attempts)) {
         await client.query('ROLLBACK'); res.status(400).json({ error: 'Verification challenge is invalid, expired, or exhausted.' }); return;
+      }
+      if (challenge?.pending_payload?.flow === 'password_reset') {
+        await client.query('ROLLBACK');
+        res.status(400).json({ error: 'Use the password reset confirmation endpoint for this verification code.' }); return;
       }
       const pepper = options.otpPepper ?? process.env.AAKSH_OTP_PEPPER ?? '';
       const suppliedHash = hashEmailOtp(otp, pepper);
@@ -692,6 +771,39 @@ export function createAuthRouter(options: AuthRouterOptions = {}) {
   router.get('/me', requireSession, (req: Request, res: Response) => {
     const session = res.locals.authSession as AuthSession;
     res.json({ authenticated: true, user: publicUser(session) });
+  });
+
+  router.post('/password/change', requireSession, requireCsrf, async (req: Request, res: Response) => {
+    const session = res.locals.authSession as AuthSession;
+    const currentPassword = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
+    const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+    if (newPassword.length < 12 || newPassword.length > 128 || newPassword.includes('\u0000') ||
+        newPassword === currentPassword) {
+      res.status(400).json({ error: 'New password must be 12–128 characters and differ from the current password.' }); return;
+    }
+    if (!pool) { res.status(503).json({ error: 'Authentication database is unavailable.' }); return; }
+    try {
+      const found = await pool.query(
+        `SELECT password_hash FROM app_users WHERE id = $1 AND status = 'active' LIMIT 1`, [session.id]
+      );
+      const storedHash = found.rows[0]?.password_hash as string | undefined;
+      if (!storedHash || !(await verifyPassword(currentPassword, storedHash))) {
+        res.status(400).json({ error: 'Current password is incorrect.' }); return;
+      }
+      const passwordHash = await hashPassword(newPassword);
+      await pool.query(
+        `UPDATE app_users SET password_hash = $1, updated_at = NOW() WHERE id = $2 AND status = 'active'`,
+        [passwordHash, session.id]
+      );
+      await pool.query(
+        `UPDATE app_sessions SET revoked_at = NOW()
+          WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL`,
+        [session.id, session.session_id]
+      );
+      res.json({ success: true, message: 'Password changed. Other active sessions have been signed out.' });
+    } catch {
+      res.status(503).json({ error: 'Password change could not be completed. Please retry.' });
+    }
   });
 
   router.post('/logout', requireSession, requireCsrf, async (req: Request, res: Response) => {
