@@ -302,14 +302,23 @@ export function createAuthGuards(options: AuthRouterOptions = {}) {
           return;
         }
         const membership = result.rows[0];
-        if (!['owner', 'admin', 'member'].includes(membership.membership_role)) {
-          res.status(403).json({ error: 'Tenant membership role is invalid.' });
+        const tenantOwnerId = String(membership.owner_id || '');
+        const membershipRole = String(membership.membership_role || '');
+        if (!['owner', 'admin', 'member'].includes(membershipRole) || !tenantOwnerId) {
+          res.status(403).json({ error: 'Tenant membership role or owner identity is invalid.' });
+          return;
+        }
+        // The Owner role is reserved for the actual owner_user_id of this tenant.
+        // A stale or manually-corrupted membership must never grant Owner privileges.
+        const isActualTenantOwner = String(session.id) === tenantOwnerId;
+        if ((membershipRole === 'owner') !== isActualTenantOwner) {
+          res.status(403).json({ error: 'Tenant Owner membership does not match the workspace owner.' });
           return;
         }
         res.locals.tenantContext = {
           tenantId: String(membership.tenant_id),
-          ownerId: String(membership.owner_id),
-          role: membership.membership_role
+          ownerId: tenantOwnerId,
+          role: membershipRole
         } satisfies TenantContext;
         next();
       } catch {
