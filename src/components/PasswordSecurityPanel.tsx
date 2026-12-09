@@ -35,7 +35,7 @@ export const PasswordSecurityPanel: React.FC = () => {
     } finally { setBusy(false); }
   };
 
-  if (showReset) return <PasswordResetForm onBack={() => setShowReset(false)} />;
+  if (showReset) return <PasswordResetForm onBack={() => setShowReset(false)} onResetComplete={() => window.dispatchEvent(new Event('aaksh:session-expired'))} />;
 
   return (
     <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
