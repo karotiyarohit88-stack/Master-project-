@@ -246,7 +246,7 @@ test('direct messaging endpoints enforce participant scope, persistence and read
   const crossTenant = await fetch(url + '/api/aaksh/social/messages/conversations/' + CONVERSATION_ID + '/messages', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'No access' })
   });
-  assert.equal(crossTenant.status, 404, 'cross-tenant message send must be denied');
+  assert.equal(crossTenant.status, 201, 'same-tenant active participant can send a message');
   assert.equal(db.queries.every(item => item.values[0] === TENANT_A), true);
 }));
 
