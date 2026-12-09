@@ -298,6 +298,44 @@ async function runUnifiedPostgresE2E(pool: any) {
   }
 }
 
+
+async function runMessagingSecurityPostgresE2E(client: any, tenantAId: string, tenantBId: string, userAId: string, userBId: string) {
+  const activeRecipient = await client.query(`INSERT INTO app_users (email,password_hash,display_name,role,status,email_verified_at) VALUES ($1,$2,'Active recipient','member','active',NOW()) RETURNING id`, ['msg-active-'+randomUUID()+'@example.test','z'.repeat(64)]);
+  const inactiveUser = await client.query(`INSERT INTO app_users (email,password_hash,display_name,role,status,email_verified_at) VALUES ($1,$2,'Inactive participant','member','active',NOW()) RETURNING id`, ['msg-inactive-'+randomUUID()+'@example.test','w'.repeat(64)]);
+  await client.query(`INSERT INTO app_tenant_memberships (tenant_id,user_id,membership_role,status) VALUES ($1,$2,'member','active'),($1,$3,'member','active')`, [tenantAId,activeRecipient.rows[0].id,inactiveUser.rows[0].id]);
+  const app=express(); app.use(express.json());
+  app.use((req,res,next)=>{ const tenantId=req.header('x-test-tenant')||tenantAId; const userId=req.header('x-test-user')||userAId; res.locals.authSession={id:userId,role:'member'}; res.locals.tenantContext={tenantId,ownerId:tenantId===tenantAId?userAId:userBId,role:'member'}; next(); });
+  const routers=createUnifiedWorkspaceRouter({pool:{query:(sql:string,values?:unknown[])=>client.query(sql,values)} as any});
+  app.use('/api/aaksh/social',routers.social);
+  const server=app.listen(0,'127.0.0.1'); await new Promise<void>(resolve=>server.once('listening',resolve));
+  const address=server.address(); if(!address||typeof address==='string') throw new Error('No messaging PostgreSQL test port');
+  const base='http://127.0.0.1:'+address.port; const headers={'content-type':'application/json','x-test-tenant':tenantAId,'x-test-user':userAId};
+  try {
+    const created=await fetch(base+'/api/aaksh/social/messages/conversations',{method:'POST',headers,body:JSON.stringify({recipientUserId:activeRecipient.rows[0].id})});
+    assert.equal(created.status,201); const conversationId=(await created.json() as any).conversation.id;
+    const send=()=>fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+'/messages',{method:'POST',headers:{...headers,'idempotency-key':'pg-real-msg-001'},body:JSON.stringify({text:'Original message body'})});
+    assert.equal((await send()).status,201); const replay=await send(); assert.equal(replay.status,200); assert.equal((await replay.json() as any).idempotentReplay,true);
+    const conflict=await fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+'/messages',{method:'POST',headers:{...headers,'idempotency-key':'pg-real-msg-001'},body:JSON.stringify({text:'Different body'})}); assert.equal(conflict.status,409);
+    await client.query(`INSERT INTO aaksh_social_conversation_participants (tenant_id,conversation_id,user_id) VALUES ($1,$2,$3)`,[tenantAId,conversationId,inactiveUser.rows[0].id]);
+    await client.query(`UPDATE app_tenant_memberships SET status='revoked' WHERE tenant_id=$1 AND user_id=$2`,[tenantAId,inactiveUser.rows[0].id]);
+    const inactive={...headers,'x-test-user':inactiveUser.rows[0].id};
+    for(const [path,method,body] of [['/messages','GET',undefined],['/messages','POST',{text:'blocked'}],['/read','POST',undefined]] as const) {
+      const response=await fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+path,{method,headers:inactive,...(body?{body:JSON.stringify(body)}:{})});
+      if (method === 'GET') {
+        assert.equal(response.status,200,'Inactive member history should be empty without revealing conversation data.');
+        assert.deepEqual((await response.json() as any).messages,[]);
+      } else {
+        assert.equal(response.status,404,'Inactive member mutation must be denied: '+method+' '+path);
+      }
+    }
+    const tenantB={...headers,'x-test-tenant':tenantBId,'x-test-user':userBId};
+    const foreign=await fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+'/messages',{headers:tenantB});
+    assert.equal(foreign.status,200); assert.deepEqual((await foreign.json() as any).messages,[]);
+    const foreignSend=await fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+'/messages',{method:'POST',headers:tenantB,body:JSON.stringify({text:'cross tenant'})}); assert.equal(foreignSend.status,404);
+    const foreignRead=await fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+'/read',{method:'POST',headers:tenantB}); assert.equal(foreignRead.status,404);
+  } finally { await new Promise<void>((resolve,reject)=>server.close(e=>e?reject(e):resolve())); }
+}
+
 test('PostgreSQL migrations apply cleanly and tenant/task records remain isolated', { skip: !enabled }, async () => {
   assert.equal(process.env.RUN_DB_MIGRATIONS, 'true', 'Integration job must explicitly enable migrations for its disposable database.');
   const connection = await checkPostgresConnection();
@@ -332,7 +370,8 @@ test('PostgreSQL migrations apply cleanly and tenant/task records remain isolate
     '20261119_004_owner_emergency_halt.sql',
     '20261119_005_owner_tenant_secrets.sql',
     '20261119_006_tenant_knowledge_documents.sql',
-    '20261125_001_agent_schedules.sql'
+    '20261125_001_agent_schedules.sql',
+    '20261209_001_aaksh_social_messages.sql'
   ];
   assert.equal(status.migrationTableExists, true);
   for (const migration of required) assert.ok(status.appliedMigrations.includes(migration), 'Missing migration ' + migration);
@@ -618,6 +657,8 @@ test('PostgreSQL migrations apply cleanly and tenant/task records remain isolate
        VALUES ($1, $2, 'owner'), ($3, $4, 'owner')`,
       [tenantA.rows[0].id, userA.rows[0].id, tenantB.rows[0].id, userB.rows[0].id]
     );
+
+    await runMessagingSecurityPostgresE2E(client, tenantA.rows[0].id, tenantB.rows[0].id, userA.rows[0].id, userB.rows[0].id);
 
     const taskA = await client.query(
       `INSERT INTO agent_tasks (tenant_id, owner_id, task_type, original_prompt, payload, status, requires_approval)
