@@ -580,7 +580,6 @@ export function createAuthRouter(options: AuthRouterOptions = {}) {
     if (!pool) { res.status(503).json({ error: 'Authentication database is unavailable.' }); return; }
     let client: AuthDbClient | undefined;
     try {
-      const passwordHash = await hashPassword(newPassword);
       client = await pool.connect();
       await client.query('BEGIN');
       const found = await client.query(
@@ -606,6 +605,7 @@ export function createAuthRouter(options: AuthRouterOptions = {}) {
         await client.query('COMMIT');
         res.status(400).json({ error: 'Verification code is incorrect or expired.' }); return;
       }
+      const passwordHash = await hashPassword(newPassword);
       const updated = await client.query(
         `UPDATE app_users SET password_hash = $1, updated_at = NOW()
           WHERE id = $2 AND status = 'active' RETURNING id`,
@@ -777,33 +777,40 @@ export function createAuthRouter(options: AuthRouterOptions = {}) {
     const session = res.locals.authSession as AuthSession;
     const currentPassword = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
     const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
-    if (newPassword.length < 12 || newPassword.length > 128 || newPassword.includes('\u0000') ||
+    if (newPassword.length < 12 || newPassword.length > 128 || newPassword.includes('\\u0000') ||
         newPassword === currentPassword) {
       res.status(400).json({ error: 'New password must be 12–128 characters and differ from the current password.' }); return;
     }
     if (!pool) { res.status(503).json({ error: 'Authentication database is unavailable.' }); return; }
+    let client: AuthDbClient | undefined;
     try {
-      const found = await pool.query(
-        `SELECT password_hash FROM app_users WHERE id = $1 AND status = 'active' LIMIT 1`, [session.id]
+      client = await pool.connect();
+      await client.query('BEGIN');
+      const found = await client.query(
+        `SELECT password_hash FROM app_users WHERE id = $1 AND status = 'active' FOR UPDATE`,
+        [session.id]
       );
       const storedHash = found.rows[0]?.password_hash as string | undefined;
       if (!storedHash || !(await verifyPassword(currentPassword, storedHash))) {
+        await client.query('ROLLBACK');
         res.status(400).json({ error: 'Current password is incorrect.' }); return;
       }
       const passwordHash = await hashPassword(newPassword);
-      await pool.query(
+      await client.query(
         `UPDATE app_users SET password_hash = $1, updated_at = NOW() WHERE id = $2 AND status = 'active'`,
         [passwordHash, session.id]
       );
-      await pool.query(
+      await client.query(
         `UPDATE app_sessions SET revoked_at = NOW()
           WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL`,
         [session.id, session.session_id]
       );
+      await client.query('COMMIT');
       res.json({ success: true, message: 'Password changed. Other active sessions have been signed out.' });
     } catch {
+      if (client) { try { await client.query('ROLLBACK'); } catch { /* transaction may already be closed */ } }
       res.status(503).json({ error: 'Password change could not be completed. Please retry.' });
-    }
+    } finally { client?.release(); }
   });
 
   router.post('/logout', requireSession, requireCsrf, async (req: Request, res: Response) => {
