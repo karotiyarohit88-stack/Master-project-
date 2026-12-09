@@ -775,5 +775,53 @@ export function createUnifiedWorkspaceRouter(options: {
     }
   });
 
+  // Direct messaging is intentionally fail-closed until an additive message-storage
+  // migration is separately approved and applied. Never pretend a message was saved.
+  function messagingSetupRequired(res: Response, mutation = false) {
+    return res.status(503).json({
+      success: false,
+      status: 'setup_required',
+      code: 'MESSAGING_SCHEMA_NOT_APPROVED',
+      error: 'Direct messaging storage is not configured. No message data was read or written.',
+      ...(mutation ? { notApplied: true } : {})
+    });
+  }
+
+  socialRouter.get('/messages/conversations', (_req, res) => {
+    if (!context(res)) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    return messagingSetupRequired(res);
+  });
+
+  socialRouter.post('/messages/conversations', (req, res) => {
+    if (!context(res)) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    const recipientUserId = typeof req.body?.recipientUserId === 'string' ? req.body.recipientUserId.trim() : '';
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(recipientUserId)) {
+      return error(res, 400, 'A valid workspace recipient user ID is required.');
+    }
+    return messagingSetupRequired(res, true);
+  });
+
+  socialRouter.get('/messages/conversations/:conversationId/messages', (req, res) => {
+    if (!context(res)) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.params.conversationId)) {
+      return error(res, 400, 'Conversation ID is invalid.');
+    }
+    return messagingSetupRequired(res);
+  });
+
+  socialRouter.post('/messages/conversations/:conversationId/messages', (req, res) => {
+    if (!context(res)) return error(res, 401, 'Authenticated tenant context is required.');
+    if (!pool) return error(res, 503, 'Shared PostgreSQL storage is unavailable.');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.params.conversationId)) {
+      return error(res, 400, 'Conversation ID is invalid.');
+    }
+    const body = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    if (!validText(body, 5000)) return error(res, 400, 'Message text must be between 1 and 5000 characters.');
+    return messagingSetupRequired(res, true);
+  });
+
   return { aaksh: aakshRouter, publishing: publishingRouter, social: socialRouter };
 }
