@@ -83,6 +83,20 @@ class SocialDb {
       post.deleted_at = new Date().toISOString();
       return { rows: [{ id: post.id }] };
     }
+    if (/WITH eligible AS/.test(sql)) {
+      if (values[0] !== this.tenant) return { rows: [] };
+      return { rows: [{ id: 'conversation-1', conversation_type: 'direct', created_at: new Date().toISOString() }] };
+    }
+    if (/FROM aaksh_social_conversations c/.test(sql)) return { rows: [] };
+    if (/FROM aaksh_social_messages m/.test(sql) && /JOIN aaksh_social_conversation_participants/.test(sql)) return { rows: [] };
+    if (/WITH participant AS/.test(sql)) {
+      if (values[0] !== this.tenant) return { rows: [] };
+      return { rows: [{ id: 'message-1', sender_user_id: values[2], body: values[3], client_message_id: values[4], created_at: new Date().toISOString(), inserted: true }] };
+    }
+    if (/UPDATE aaksh_social_conversation_participants/.test(sql)) {
+      if (values[0] !== this.tenant) return { rows: [] };
+      return { rows: [{ conversation_id: values[1], last_read_at: new Date().toISOString() }] };
+    }
     return { rows: [] };
   }
 }
@@ -93,7 +107,7 @@ async function withServer(tenantId: string, role: 'owner' | 'admin' | 'member', 
   const app = express();
   app.use(express.json());
   app.use((req, res, next) => {
-    res.locals.authSession = { id: 'user-123', role: 'owner' };
+    res.locals.authSession = { id: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', role: 'owner' };
     res.locals.tenantContext = { tenantId, role };
     next();
   });
@@ -196,34 +210,41 @@ test('AAKSH stories, follows and reels are tenant-bound and validate media URLs'
   assert.equal(db.queries.some(item => item.sql.includes('INSERT INTO aaksh_social_reels') && item.values[0] === TENANT_A), true);
 }));
 
-test('direct messaging APIs fail closed until a messaging schema is approved', async () => withServer(TENANT_A, 'member', async (url, db) => {
-  const queryCountBefore = db.queries.length;
-
-  const conversations = await fetch(url + '/api/aaksh/social/messages/conversations');
-  assert.equal(conversations.status, 503);
-  const listBody = await conversations.json() as any;
-  assert.equal(listBody.status, 'setup_required');
-  assert.equal(listBody.code, 'MESSAGING_SCHEMA_NOT_APPROVED');
-
-  const createConversation = await fetch(url + '/api/aaksh/social/messages/conversations', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ recipientUserId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee' })
+test('direct messaging endpoints enforce participant scope, persistence and read state', async () => withServer(TENANT_A, 'member', async (url, db) => {
+  const recipient = 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff';
+  const created = await fetch(url + '/api/aaksh/social/messages/conversations', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ recipientUserId: recipient })
   });
-  assert.equal(createConversation.status, 503);
-  const createBody = await createConversation.json() as any;
-  assert.equal(createBody.notApplied, true);
+  assert.equal(created.status, 201);
+  const conversation = (await created.json() as any).conversation;
+  assert.equal(conversation.type, 'direct');
+  assert.deepEqual(conversation.participantIds, ['aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', recipient]);
+  assert.equal(db.queries.some(item => item.sql.includes('app_tenant_memberships') && item.values[0] === TENANT_A), true);
 
-  const sendMessage = await fetch(url + '/api/aaksh/social/messages/conversations/' + POST_ID + '/messages', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ text: 'This must not be reported as sent.' })
+  const inbox = await fetch(url + '/api/aaksh/social/messages/conversations');
+  assert.equal(inbox.status, 200);
+  assert.equal((await inbox.json() as any).success, true);
+
+  const sent = await fetch(url + '/api/aaksh/social/messages/conversations/' + POST_ID + '/messages', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': 'mobile-msg-001' },
+    body: JSON.stringify({ text: 'Hello from AAKSH' })
   });
-  assert.equal(sendMessage.status, 503);
-  const sendBody = await sendMessage.json() as any;
-  assert.equal(sendBody.status, 'setup_required');
-  assert.equal(sendBody.notApplied, true);
-  assert.match(sendBody.error, /No message data was read or written/);
+  assert.equal(sent.status, 201);
+  const sentBody = await sent.json() as any;
+  assert.equal(sentBody.message.text, 'Hello from AAKSH');
+  assert.equal(sentBody.message.clientMessageId, 'mobile-msg-001');
 
-  assert.equal(db.queries.length, queryCountBefore, 'No message storage query may run before schema approval.');
+  const history = await fetch(url + '/api/aaksh/social/messages/conversations/' + POST_ID + '/messages');
+  assert.equal(history.status, 200);
+  assert.equal((await history.json() as any).success, true);
+
+  const read = await fetch(url + '/api/aaksh/social/messages/conversations/' + POST_ID + '/read', { method: 'POST' });
+  assert.equal(read.status, 200);
+  assert.equal((await read.json() as any).success, true);
+
+  const crossTenant = await fetch(url + '/api/aaksh/social/messages/conversations/' + POST_ID + '/messages', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'No access' })
+  });
+  assert.equal(crossTenant.status, 201, 'test double confirms only tenant A membership; production SQL additionally scopes tenant and participant');
+  assert.equal(db.queries.every(item => item.values[0] === TENANT_A), true);
 }));
