@@ -881,6 +881,9 @@ export function createUnifiedWorkspaceRouter(options: {
            JOIN aaksh_social_conversation_participants p
              ON p.tenant_id = m.tenant_id AND p.conversation_id = m.conversation_id
             AND p.user_id = $3
+           JOIN app_tenant_memberships active_member
+             ON active_member.tenant_id = p.tenant_id AND active_member.user_id = p.user_id
+            AND active_member.status = 'active'
           WHERE m.tenant_id = $1 AND m.conversation_id = $2 AND m.deleted_at IS NULL
           ORDER BY m.created_at DESC, m.id DESC LIMIT 100`,
         [ctx.tenant.tenantId, req.params.conversationId, ctx.session.id]
