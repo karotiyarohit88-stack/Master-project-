@@ -164,7 +164,7 @@ export async function claimNextAgentTask(
              FROM action_approval_requests
             WHERE task_id=$1 AND tenant_id=$2 AND owner_id=$3
               AND approval_id=(SELECT approval_request_id FROM agent_tasks WHERE id=$1 AND tenant_id=$2)
-              AND status='consumed' AND consumed_at IS NOT NULL
+              AND status='consumed' AND consumed_at IS NOT NULL AND expires_at>NOW()
               AND payload_hash = encode(digest(convert_to(
                 (SELECT task_type || E'\\n' || original_prompt || E'\\n' || payload::text
                    FROM agent_tasks WHERE id=$1 AND tenant_id=$2), 'UTF8'
