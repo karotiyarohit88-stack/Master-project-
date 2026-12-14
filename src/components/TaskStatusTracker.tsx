@@ -44,20 +44,20 @@ export const TaskStatusTracker: React.FC<TaskStatusTrackerProps> = ({ currentSta
       color: 'text-emerald-800 border-emerald-500 bg-emerald-100'
     },
     {
-      key: currentStatus === 'Failed' ? 'Failed' : 'Completed',
-      label: currentStatus === 'Failed' ? 'Failed' : 'Completed',
-      icon: currentStatus === 'Failed' ? <AlertCircle className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />,
-      color: currentStatus === 'Failed' ? 'text-amber-900 border-amber-400 bg-amber-50' : 'text-emerald-900 border-emerald-600 bg-emerald-50'
+      key: currentStatus === 'Failed' ? 'Failed' : currentStatus === 'Setup Required' ? 'Setup Required' : 'Completed',
+      label: currentStatus === 'Failed' ? 'Failed' : currentStatus === 'Setup Required' ? 'Setup Required' : 'Completed',
+      icon: currentStatus === 'Failed' || currentStatus === 'Setup Required' ? <AlertCircle className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />,
+      color: currentStatus === 'Failed' || currentStatus === 'Setup Required' ? 'text-amber-900 border-amber-400 bg-amber-50' : 'text-emerald-900 border-emerald-600 bg-emerald-50'
     }
   ];
 
   const getStepState = (stepKey: TaskStatus): 'active' | 'done' | 'pending' | 'failed' => {
-    if (currentStatus === 'Failed' && stepKey === 'Failed') return 'failed';
+    if ((currentStatus === 'Failed' && stepKey === 'Failed') || (currentStatus === 'Setup Required' && stepKey === 'Setup Required')) return 'failed';
     if (currentStatus === stepKey) return 'active';
 
     const order: TaskStatus[] = isRisky 
-      ? ['Understanding', 'Planning', 'Waiting for Approval', 'Running', 'Completed']
-      : ['Understanding', 'Planning', 'Running', 'Completed'];
+      ? ['Understanding', 'Planning', 'Waiting for Approval', 'Running', 'Completed', 'Setup Required']
+      : ['Understanding', 'Planning', 'Running', 'Completed', 'Setup Required'];
 
     const currentIndex = order.indexOf(currentStatus);
     const stepIndex = order.indexOf(stepKey);
@@ -77,7 +77,7 @@ export const TaskStatusTracker: React.FC<TaskStatusTrackerProps> = ({ currentSta
         </span>
         <span className={`text-[11px] sm:text-xs px-2 sm:px-2.5 py-0.5 rounded-full font-mono font-semibold uppercase tracking-wide border flex-shrink-0 ${
           currentStatus === 'Completed' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' :
-          currentStatus === 'Failed' ? 'bg-amber-50 text-amber-900 border-amber-300' :
+          currentStatus === 'Failed' || currentStatus === 'Setup Required' ? 'bg-amber-50 text-amber-900 border-amber-300' :
           currentStatus === 'Waiting for Approval' ? 'bg-amber-50 text-amber-800 border-amber-300 animate-pulse' :
           'bg-emerald-50 text-emerald-700 border-emerald-200'
         }`}>
