@@ -3,7 +3,7 @@ import { resolveActiveSecretsForOwner } from '../secrets.ts';
 import { assertOwnerEmergencyHaltClear } from './emergencyHalt.ts';
 import { writeOwnerAuditLog } from './ownerAudit.ts';
 import { registerAgentTaskHandler, type AgentTaskHandler } from '../agentTaskWorkerRuntime.ts';
-import { synthesizeAndAssembleVoiceover } from './mediaPipeline.ts';
+import { assertMediaPipelineReady, synthesizeAndAssembleVoiceover } from './mediaPipeline.ts';
 import { checkpointRunwayTask } from '../agentTaskWorker.ts';
 
 type JsonObject = Record<string, any>;
@@ -87,6 +87,7 @@ const marketingVideoHandler: AgentTaskHandler = async (task, { signal, workerId 
   await assertOwnerEmergencyHaltClear(task.tenant_owner_id);
   const secrets = await resolveActiveSecretsForOwner(task.tenant_owner_id, task.tenant_id);
   if (!secrets.video) throw new Error('setup_required: Owner-scoped encrypted Runway API secret is required.');
+  await assertMediaPipelineReady({ elevenLabsKey: secrets.elevenlabs, storageSecret: secrets.media_storage, signal });
   let taskId = typeof task.execution_state?.runwayTaskId === 'string' ? task.execution_state.runwayTaskId : '';
   if (!taskId) {
     if (task.execution_state?.runwaySubmissionState === 'submitting') {
