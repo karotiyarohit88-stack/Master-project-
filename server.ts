@@ -2619,6 +2619,10 @@ RESPONSE QUALITY AND TRUTHFULNESS:
       }
     }
 
+    if (!replyText.trim()) {
+      return res.status(502).json({ error: 'Gemini returned an empty response. No successful AI reply was recorded.', code: 'AI_EMPTY_RESPONSE' });
+    }
+
     await saveConversationTurn(ownerId, tenantId, 'assistant', sanitizeUntrustedText(replyText, 4000), { page: 'AI Chat', language: targetLanguage || 'auto', questionType: 'chat' });
 
     recordAudit({
