@@ -21,7 +21,7 @@ import { PageState } from './PageState';
 
 export const VideoGeneratorCenter: React.FC = () => {
   const [topic, setTopic] = useState<string>('How Modern AI Agents Work Under the Hood');
-  const [duration, setDuration] = useState<number>(30);
+  const [duration, setDuration] = useState<number>(10);
   const [aspectRatio, setAspectRatio] = useState<'9:16' | '16:9' | '1:1'>('9:16');
   const [language, setLanguage] = useState<string>('English');
   const [selectedVoice, setSelectedVoice] = useState<string>('21m00Tcm4TlvDq8ikWAM'); // Rachel
@@ -467,7 +467,7 @@ export const VideoGeneratorCenter: React.FC = () => {
                       job.status === 'queued' ? 'bg-slate-200 text-slate-800' :
                       'bg-amber-100 text-amber-900'
                     }`}>
-                      {job.status === 'waiting_credentials' ? 'Needs Credentials' : job.status}
+                      {job.status === 'waiting_credentials' ? 'Needs Credentials' : job.status === 'completed' ? 'Verified Ready' : job.status}
                     </span>
                   </div>
 
