@@ -18,7 +18,7 @@ class WorkerDb {
     return {
       query: async (sql: string, values: unknown[] = []) => {
         this.queries.push({ sql: sql.replace(/\s+/g, ' ').trim(), values });
-        if (/SELECT id, tenant_id, owner_id, tenant_owner_id FROM candidate/.test(sql)) return { rows: this.returnTask ? [{
+        if (/SELECT id, tenant_id, owner_id, execution_state, tenant_owner_id FROM candidate/.test(sql)) return { rows: this.returnTask ? [{
           id: TASK_ID, tenant_id: TENANT_ID, owner_id: 'creator-1', execution_state: this.executionState, tenant_owner_id: '11111111-1111-4111-8111-111111111111'
         }] : [] };
         if (/SELECT halted FROM owner_emergency_halt/.test(sql)) return { rows: this.hasHaltState ? [{ halted: this.halted }] : [] };
