@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  claimNextAgentTask, completeLeasedAgentTask, failLeasedAgentTask, renewAgentTaskLease
+  claimNextAgentTask, completeLeasedAgentTask, failLeasedAgentTask, renewAgentTaskLease, checkpointRunwayTask
 } from '../agentTaskWorker.ts';
 
 const TASK_ID = '2c4c3d4e-5f60-4a71-8b92-123456789abc';
@@ -152,4 +152,36 @@ test('worker fails closed when the tenant Owner emergency halt row is missing', 
   const task = await claimNextAgentTask('worker-a', { pool: db as any, taskTypes: ['read_only'] });
   assert.equal(task, null);
   assert.equal(db.queries.some(x => /UPDATE agent_tasks/.test(x.sql) && /lease_owner = \$1/.test(x.sql)), false);
+});
+
+
+test('Runway submission checkpoint is tenant- and lease-scoped and stores no credentials', async () => {
+  const db = new WorkerDb();
+  const saved = await checkpointRunwayTask({
+    taskId: TASK_ID, tenantId: TENANT_ID, workerId: 'worker-a', state: 'submitting'
+  }, { pool: db as any });
+  assert.equal(saved, true);
+  const update = db.queries.find(x => /SET execution_state = execution_state/.test(x.sql));
+  assert.ok(update);
+  assert.match(update!.sql, /tenant_id = \$2/);
+  assert.match(update!.sql, /lease_owner = \$3/);
+  assert.match(update!.sql, /payload->>'module' = 'marketing_video'/);
+  assert.match(String(update!.values[3]), /"runwaySubmissionState":"submitting"/);
+  assert.doesNotMatch(String(update!.values[3]), /token|secret|password/i);
+});
+
+test('Runway provider task ID checkpoint validates opaque ID and reuses the same task lease', async () => {
+  const db = new WorkerDb();
+  const saved = await checkpointRunwayTask({
+    taskId: TASK_ID, tenantId: TENANT_ID, workerId: 'worker-a',
+    state: 'submitted', providerTaskId: 'runway-task-123'
+  }, { pool: db as any });
+  assert.equal(saved, true);
+  const update = db.queries.find(x => /SET execution_state = execution_state/.test(x.sql));
+  assert.ok(update);
+  assert.match(String(update!.values[3]), /"runwayTaskId":"runway-task-123"/);
+  await assert.rejects(() => checkpointRunwayTask({
+    taskId: TASK_ID, tenantId: TENANT_ID, workerId: 'worker-a',
+    state: 'submitted', providerTaskId: 'invalid task id'
+  }, { pool: db as any }), /Runway provider task ID is invalid/);
 });
