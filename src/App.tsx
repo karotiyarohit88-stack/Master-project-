@@ -665,13 +665,14 @@ I am your central AI assistant and command center. You can manage engineering ta
       setCurrentTaskStatus('Running');
       await new Promise(r => setTimeout(r, 300));
 
+      const finalStatus: TaskStatus = data.status === 'setup_required' ? 'Setup Required' : 'Completed';
       const successMessage: ChatMessageItem = {
         id: assistantMessageId,
         role: 'assistant',
         content: data.agentResponse.trim(),
         timestamp: new Date().toISOString(),
         category: data.category || 'general',
-        status: 'Completed',
+        status: finalStatus,
         integrationNote: data.searchStatus === 'used'
           ? 'Live Web Search: reference results were provided to Gemini.'
           : data.searchStatus === 'unavailable'
@@ -679,7 +680,7 @@ I am your central AI assistant and command center. You can manage engineering ta
             : undefined
       };
 
-      setCurrentTaskStatus('Completed');
+      setCurrentTaskStatus(finalStatus);
       setIsRiskyCurrent(false);
 
       setConversations(prev => prev.map(conv => {
