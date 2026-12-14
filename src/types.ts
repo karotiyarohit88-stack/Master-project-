@@ -5,6 +5,7 @@ export type TaskStatus =
   | 'Waiting for Approval'
   | 'Running'
   | 'Completed'
+  | 'Setup Required'
   | 'Failed';
 
 export type AICategory = 
