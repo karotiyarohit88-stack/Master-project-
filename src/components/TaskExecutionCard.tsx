@@ -57,6 +57,8 @@ export const TaskExecutionCard: React.FC<TaskExecutionCardProps> = ({
         return { label: 'Waiting for Approval', style: 'bg-amber-100 text-amber-900 border-amber-300' };
       case 'partially_completed':
         return { label: 'Partially Completed', style: 'bg-blue-100 text-blue-800 border-blue-300' };
+      case 'preview_only':
+        return { label: 'Template Preview Only', style: 'bg-blue-100 text-blue-800 border-blue-300' };
       case 'not_connected':
         return { label: 'Not Connected', style: 'bg-amber-100 text-amber-900 border-amber-300' };
       case 'not_tested':
@@ -94,7 +96,7 @@ export const TaskExecutionCard: React.FC<TaskExecutionCardProps> = ({
       </div>
 
       {/* Progress bar if running */}
-      {taskCard.progress !== undefined && taskCard.status !== 'completed' && taskCard.status !== 'completed_verified' && (
+      {taskCard.progress !== undefined && taskCard.status !== 'completed' && taskCard.status !== 'completed_verified' && taskCard.status !== 'preview_only' && (
         <div className="space-y-1">
           <div className="flex justify-between text-[10px] text-slate-500 font-mono">
             <span>Execution Progress</span>
@@ -120,14 +122,14 @@ export const TaskExecutionCard: React.FC<TaskExecutionCardProps> = ({
             />
           </div>
           <div className="flex items-center justify-between gap-2 text-xs pt-1 flex-wrap">
-            <span className="text-slate-500 text-[11px] font-mono">1000x1000 High-Res Design Generated</span>
+            <span className="text-slate-500 text-[11px] font-mono">Local SVG template preview · not AI generated</span>
             <a
               href={mediaUrl}
               download={`${taskCard.title.replace(/\s+/g, '_')}_poster.svg`}
               className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Download Deliverable</span>
+              <span>Download SVG Preview</span>
             </a>
           </div>
         </div>
