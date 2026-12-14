@@ -19,6 +19,22 @@ function safeHttps(value: unknown, allowRunway = false): URL | null {
   } catch { return null; }
 }
 
+export async function assertMediaPipelineReady(input: {
+  elevenLabsKey?: string; storageSecret?: string; signal: AbortSignal;
+}): Promise<void> {
+  if (!input.elevenLabsKey) throw new Error('setup_required: Add the ElevenLabs API credential in Owner Secret Manager.');
+  let storage: StorageConfig;
+  try { storage = JSON.parse(input.storageSecret || '{}') as StorageConfig; }
+  catch { throw new Error('setup_required: media_storage secret must contain a presigned PUT URL and public HTTPS URL.'); }
+  if (!safeHttps(storage.putUrl) || !safeHttps(storage.publicUrl)) {
+    throw new Error('setup_required: Configure media_storage with a valid HTTPS presigned PUT URL and public URL.');
+  }
+  await Promise.all([
+    runMediaTool(process.env.FFMPEG_PATH || 'ffmpeg', ['-version'], input.signal, 'setup_required: FFmpeg is unavailable; configure the server FFmpeg binary.'),
+    runMediaTool(process.env.FFPROBE_PATH || 'ffprobe', ['-version'], input.signal, 'setup_required: FFprobe is unavailable; configure the server FFprobe binary.')
+  ]);
+}
+
 async function runMediaTool(binary: string, args: string[], signal: AbortSignal, setupMessage: string): Promise<string> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(new Error('Media verification was cancelled.'));
