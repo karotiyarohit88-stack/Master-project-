@@ -12,15 +12,18 @@ class WorkerDb {
   returnTask = true;
   halted = false;
   hasHaltState = true;
+  approvalAlreadyConsumed = false;
+  executionState: Record<string, unknown> = {};
   async connect() {
     return {
       query: async (sql: string, values: unknown[] = []) => {
         this.queries.push({ sql: sql.replace(/\s+/g, ' ').trim(), values });
         if (/SELECT id, tenant_id, owner_id, tenant_owner_id FROM candidate/.test(sql)) return { rows: this.returnTask ? [{
-          id: TASK_ID, tenant_id: TENANT_ID, owner_id: 'creator-1', tenant_owner_id: '11111111-1111-4111-8111-111111111111'
+          id: TASK_ID, tenant_id: TENANT_ID, owner_id: 'creator-1', execution_state: this.executionState, tenant_owner_id: '11111111-1111-4111-8111-111111111111'
         }] : [] };
         if (/SELECT halted FROM owner_emergency_halt/.test(sql)) return { rows: this.hasHaltState ? [{ halted: this.halted }] : [] };
-        if (/UPDATE action_approval_requests/.test(sql)) return { rows: [{ approval_id: '33333333-3333-4333-8333-333333333333' }] };
+        if (/UPDATE action_approval_requests/.test(sql)) return { rows: this.approvalAlreadyConsumed ? [] : [{ approval_id: '33333333-3333-4333-8333-333333333333' }] };
+        if (/SELECT approval_id, payload_hash/.test(sql)) return { rows: this.approvalAlreadyConsumed ? [{ approval_id: '33333333-3333-4333-8333-333333333333', payload_hash: 'a'.repeat(64) }] : [] };
         if (/UPDATE agent_tasks/.test(sql) && /LEASE_EXPIRED_MAX_ATTEMPTS/.test(sql)) return { rows: [] };
         if (/UPDATE agent_tasks/.test(sql) && /CASE WHEN attempts/.test(sql)) return { rows: [{ id: TASK_ID, owner_id: 'creator-1', status: 'retry_wait' }] };
         if (/UPDATE agent_tasks/.test(sql)) return { rows: [{
@@ -184,4 +187,24 @@ test('Runway provider task ID checkpoint validates opaque ID and reuses the same
     taskId: TASK_ID, tenantId: TENANT_ID, workerId: 'worker-a',
     state: 'submitted', providerTaskId: 'invalid task id'
   }, { pool: db as any }), /Runway provider task ID is invalid/);
+});
+
+
+test('consumed Owner approval resumes only the same checkpointed Runway task', async () => {
+  const db = new WorkerDb();
+  db.approvalAlreadyConsumed = true;
+  db.executionState = { runwaySubmissionState: 'submitted', runwayTaskId: 'runway-task-123' };
+  const task = await claimNextAgentTask('worker-a', { pool: db as any, taskTypes: ['media_generation'] });
+  assert.equal(task?.id, TASK_ID);
+  assert.ok(db.queries.some(x => /status='consumed' AND consumed_at IS NOT NULL AND expires_at>NOW\(\)/.test(x.sql)));
+  assert.ok(db.queries.some(x => /UPDATE agent_tasks/.test(x.sql) && /lease_owner = \$1/.test(x.sql)));
+});
+
+test('ambiguous Runway submission without a durable provider ID is never reclaimed', async () => {
+  const db = new WorkerDb();
+  db.approvalAlreadyConsumed = true;
+  db.executionState = { runwaySubmissionState: 'submitting' };
+  const task = await claimNextAgentTask('worker-a', { pool: db as any, taskTypes: ['media_generation'] });
+  assert.equal(task, null);
+  assert.equal(db.queries.some(x => /UPDATE agent_tasks/.test(x.sql) && /lease_owner = \$1/.test(x.sql)), false);
 });
