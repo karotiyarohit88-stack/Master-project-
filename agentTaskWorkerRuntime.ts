@@ -53,7 +53,8 @@ async function assertWorkerDatabaseReady(): Promise<void> {
     '20261119_004_owner_emergency_halt.sql',
     '20261201_001_unified_action_approvals.sql',
     '20261201_002_phase3_security_observability.sql',
-    '20261201_003_phase4_active_services.sql'
+    '20261201_003_phase4_active_services.sql',
+    '20261214_001_runway_execution_checkpoints.sql'
   ];
   if (!status.migrationTableExists || required.some(version => !status.appliedMigrations.includes(version))) {
     throw new Error('Agent worker is blocked: required tenant/task migrations are not confirmed as applied.');
