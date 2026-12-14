@@ -17,6 +17,7 @@ export type LeasedAgentTask = {
   original_prompt: string;
   normalized_task: string | null;
   payload: Record<string, unknown>;
+  execution_state: Record<string, unknown>;
   attempts: number;
   max_attempts: number;
   lease_owner: string;
@@ -71,25 +72,30 @@ export async function claimNextAgentTask(
     await client.query('BEGIN');
     const exhausted = await client.query(
       `UPDATE agent_tasks
-          SET status = 'failed', last_error = 'LEASE_EXPIRED_MAX_ATTEMPTS',
+          SET status = 'failed',
+              last_error = CASE WHEN execution_state->>'runwaySubmissionState' = 'submitting'
+                AND NULLIF(execution_state->>'runwayTaskId','') IS NULL
+                THEN 'PROVIDER_SUBMISSION_UNCERTAIN' ELSE 'LEASE_EXPIRED_MAX_ATTEMPTS' END,
               completed_at = NOW(), updated_at = NOW(), lease_owner = NULL, lease_expires_at = NULL
         WHERE tenant_id IS NOT NULL AND status = 'running'
-          AND lease_expires_at <= NOW() AND attempts >= max_attempts
-        RETURNING id, tenant_id, owner_id, attempts`
+          AND lease_expires_at <= NOW()
+          AND (attempts >= max_attempts OR (execution_state->>'runwaySubmissionState' = 'submitting'
+            AND NULLIF(execution_state->>'runwayTaskId','') IS NULL))
+        RETURNING id, tenant_id, owner_id, attempts, last_error`
     );
     for (const task of exhausted.rows) {
       await client.query(
         `INSERT INTO agent_task_events
            (task_id, tenant_id, owner_id, event_type, stage, status, message, details)
          VALUES ($1, $2, $3, 'lease_expired', 'worker', 'failed', $4, $5::jsonb)`,
-        [task.id, task.tenant_id, task.owner_id, 'Worker lease expired after the maximum attempt count.', JSON.stringify({ attempts: task.attempts })]
+        [task.id, task.tenant_id, task.owner_id, 'Worker lease expired after the maximum attempt count.', JSON.stringify({ attempts: task.attempts, errorCode: task.last_error })]
       );
     }
     // Lock a bounded batch of candidate tasks, then check each tenant Owner's
     // halt state under that Owner's RLS context before leasing any task.
     const candidates = await client.query(
       `WITH candidate AS (
-         SELECT task.id, task.tenant_id, task.owner_id,
+         SELECT task.id, task.tenant_id, task.owner_id, task.execution_state,
                 tenant.owner_user_id AS tenant_owner_id
            FROM agent_tasks task
            JOIN app_tenants tenant ON tenant.id = task.tenant_id
@@ -98,6 +104,9 @@ export async function claimNextAgentTask(
             AND task.available_at <= NOW()
             AND task.attempts < task.max_attempts
             AND task.requires_approval = TRUE
+            AND NOT (task.status = 'running' AND task.lease_expires_at <= NOW()
+              AND task.execution_state->>'runwaySubmissionState' = 'submitting'
+              AND NULLIF(task.execution_state->>'runwayTaskId','') IS NULL)
             AND (
               task.status IN ('queued', 'retry_wait')
               OR (task.status = 'running' AND task.lease_expires_at <= NOW())
@@ -106,7 +115,7 @@ export async function claimNextAgentTask(
           FOR UPDATE OF task SKIP LOCKED
           LIMIT 32
        )
-       SELECT id, tenant_id, owner_id, tenant_owner_id FROM candidate`,
+       SELECT id, tenant_id, owner_id, execution_state, tenant_owner_id FROM candidate`,
       [taskTypes]
     );
 
@@ -134,10 +143,11 @@ export async function claimNextAgentTask(
       }
 
       // Consume the durable approval atomically before leasing; replay is impossible.
-      const approvalConsumed = await client.query(
+      let approvalConsumed = await client.query(
         `UPDATE action_approval_requests
             SET status='consumed', consumed_at=NOW(), updated_at=NOW()
           WHERE task_id=$1 AND tenant_id=$2 AND owner_id=$3
+            AND approval_id=(SELECT approval_request_id FROM agent_tasks WHERE id=$1 AND tenant_id=$2)
             AND status='approved' AND expires_at>NOW() AND consumed_at IS NULL
             AND payload_hash = encode(digest(convert_to(
               (SELECT task_type || E'\\n' || original_prompt || E'\\n' || payload::text
@@ -146,7 +156,25 @@ export async function claimNextAgentTask(
           RETURNING approval_id, payload_hash`,
         [candidate.id, candidate.tenant_id, tenantOwnerId]
       );
+      // A consumed approval may resume only this same immutable task. The
+      // handler itself must reuse the durable provider task ID and never POST again.
+      if (!approvalConsumed.rows[0]) {
+        approvalConsumed = await client.query(
+          `SELECT approval_id, payload_hash
+             FROM action_approval_requests
+            WHERE task_id=$1 AND tenant_id=$2 AND owner_id=$3
+              AND approval_id=(SELECT approval_request_id FROM agent_tasks WHERE id=$1 AND tenant_id=$2)
+              AND status='consumed' AND consumed_at IS NOT NULL AND expires_at>NOW()
+              AND payload_hash = encode(digest(convert_to(
+                (SELECT task_type || E'\\n' || original_prompt || E'\\n' || payload::text
+                   FROM agent_tasks WHERE id=$1 AND tenant_id=$2), 'UTF8'
+              ), 'sha256'), 'hex')
+            LIMIT 1`,
+          [candidate.id, candidate.tenant_id, tenantOwnerId]
+        );
+      }
       if (!approvalConsumed.rows[0]) continue;
+      if (candidate.execution_state?.runwaySubmissionState === 'submitting' && !candidate.execution_state?.runwayTaskId) continue;
 
       const claimed = await client.query(
         `UPDATE agent_tasks task
@@ -162,7 +190,7 @@ export async function claimNextAgentTask(
             AND task.available_at <= NOW()
             AND task.attempts < task.max_attempts
           RETURNING task.id, task.tenant_id, task.owner_id, task.task_type,
-                    task.original_prompt, task.normalized_task, task.payload,
+                    task.original_prompt, task.normalized_task, task.payload, task.execution_state,
                     task.attempts, task.max_attempts, task.lease_owner,
                     task.lease_expires_at`,
         [workerId, leaseSeconds, candidate.id, candidate.tenant_id]
@@ -173,7 +201,7 @@ export async function claimNextAgentTask(
           `INSERT INTO owner_audit_logs
              (owner_id, tenant_id, category, action, status, details, execution_hash)
            VALUES ($1, $2, 'approval', 'Worker consumed Owner approval', 'success', $3, $4)`,
-          [tenantOwnerId, candidate.tenant_id, 'Single-use approval consumed and task lease acquired; provider execution remains separately guarded.', approvalConsumed.rows[0].payload_hash]
+          [tenantOwnerId, candidate.tenant_id, 'Owner approval remains bound to this immutable task; retries may resume only a checkpointed provider task and cannot create a new approval.', approvalConsumed.rows[0].payload_hash]
         );
         task = { ...claimed.rows[0], tenant_owner_id: tenantOwnerId } as LeasedAgentTask;
         break;
@@ -283,10 +311,21 @@ export async function failLeasedAgentTask(
     await client.query('BEGIN');
     const updated = await client.query(
       `UPDATE agent_tasks
-          SET status = CASE WHEN attempts < max_attempts THEN 'retry_wait' ELSE 'failed' END,
-              available_at = CASE WHEN attempts < max_attempts
+          SET status = CASE WHEN attempts < max_attempts AND $5 <> 'SETUP_REQUIRED'
+                AND NOT (execution_state->>'runwaySubmissionState' = 'submitting'
+                  AND NULLIF(execution_state->>'runwayTaskId','') IS NULL)
+                THEN 'retry_wait' ELSE 'failed' END,
+              available_at = CASE WHEN attempts < max_attempts AND $5 <> 'SETUP_REQUIRED'
+                AND NOT (execution_state->>'runwaySubmissionState' = 'submitting'
+                  AND NULLIF(execution_state->>'runwayTaskId','') IS NULL)
                 THEN NOW() + make_interval(secs => $4) ELSE available_at END,
-              last_error = $5, completed_at = CASE WHEN attempts < max_attempts THEN NULL ELSE NOW() END,
+              last_error = CASE WHEN execution_state->>'runwaySubmissionState' = 'submitting'
+                  AND NULLIF(execution_state->>'runwayTaskId','') IS NULL
+                THEN 'PROVIDER_SUBMISSION_UNCERTAIN' ELSE $5 END,
+              completed_at = CASE WHEN attempts < max_attempts AND $5 <> 'SETUP_REQUIRED'
+                AND NOT (execution_state->>'runwaySubmissionState' = 'submitting'
+                  AND NULLIF(execution_state->>'runwayTaskId','') IS NULL)
+                THEN NULL ELSE NOW() END,
               updated_at = NOW(), lease_owner = NULL, lease_expires_at = NULL
         WHERE id = $1 AND tenant_id = $2 AND lease_owner = $3
           AND status = 'running' AND lease_expires_at > NOW()
@@ -312,6 +351,40 @@ export async function failLeasedAgentTask(
   } finally {
     client.release();
   }
+}
+
+export async function checkpointRunwayTask(
+  input: { taskId: string; tenantId: string; workerId: string; state: 'submitting' | 'submitted'; providerTaskId?: string },
+  options: { pool?: WorkerPool | null } = {}
+): Promise<boolean> {
+  const taskId = validateTaskId(input.taskId);
+  const tenantId = validateTenantId(input.tenantId);
+  const workerId = validateWorkerId(input.workerId);
+  if (input.state === 'submitted' &&
+      (typeof input.providerTaskId !== 'string' || !/^[A-Za-z0-9._:-]{1,200}$/.test(input.providerTaskId))) {
+    throw new Error('Runway provider task ID is invalid.');
+  }
+  const patch = input.state === 'submitting'
+    ? { runwaySubmissionState: 'submitting' }
+    : { runwaySubmissionState: 'submitted', runwayTaskId: input.providerTaskId };
+  const pool = requirePool(options.pool);
+  const client = await pool.connect();
+  try {
+    const updated = await client.query(
+      `UPDATE agent_tasks
+          SET execution_state = execution_state || $4::jsonb, updated_at = NOW()
+        WHERE id = $1 AND tenant_id = $2 AND lease_owner = $3
+          AND status = 'running' AND lease_expires_at > NOW()
+          AND task_type = 'media_generation'
+          AND payload->>'source' = 'phase4_active_services'
+          AND payload->>'module' = 'marketing_video'
+          AND payload->>'provider' = 'runway'
+          AND (execution_state->>'runwayTaskId' IS NULL OR execution_state->>'runwayTaskId' = $5)
+        RETURNING id`,
+      [taskId, tenantId, workerId, JSON.stringify(patch), input.providerTaskId || null]
+    );
+    return Boolean(updated.rows[0]);
+  } finally { client.release(); }
 }
 
 export function createAgentWorkerId(prefix = 'master-project-worker'): string {

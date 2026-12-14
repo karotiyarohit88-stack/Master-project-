@@ -629,7 +629,7 @@ I am your central AI assistant and command center. You can manage engineering ta
       }
 
       // Check if standard error occurred
-      if (!response.ok || data.error) {
+      if (!response.ok || data.error || typeof data.agentResponse !== 'string' || !data.agentResponse.trim()) {
         // Show exact error and troubleshooting steps
         setCurrentTaskStatus('Failed');
         const errorMessage: ChatMessageItem = {
@@ -640,9 +640,9 @@ I am your central AI assistant and command center. You can manage engineering ta
           status: 'Failed',
           error: data.error || 'Server returned an error.',
           troubleshooting: data.troubleshooting || [
-            'Verify server network connectivity.',
-            'Check that GEMINI_API_KEY is configured in Connection Settings.',
-            'Verify prompt formatting and try again.'
+            'Check Backend status in the workspace header.',
+            'Ask the Owner to verify the Gemini connection in Connections & Secrets.',
+            'Retry after the provider or network issue is resolved.'
           ]
         };
 
@@ -665,21 +665,22 @@ I am your central AI assistant and command center. You can manage engineering ta
       setCurrentTaskStatus('Running');
       await new Promise(r => setTimeout(r, 300));
 
-      const isSearchPrompt = trimmed.toLowerCase().includes('search');
-
+      const finalStatus: TaskStatus = data.status === 'setup_required' ? 'Setup Required' : 'Completed';
       const successMessage: ChatMessageItem = {
         id: assistantMessageId,
         role: 'assistant',
-        content: data.agentResponse || 'Task completed.',
+        content: data.agentResponse.trim(),
         timestamp: new Date().toISOString(),
         category: data.category || 'general',
-        status: 'Completed',
-        integrationNote: isSearchPrompt
-          ? 'Live Web Search: Simulated knowledge response (external search crawler not connected in Phase 1)'
-          : undefined
+        status: finalStatus,
+        integrationNote: data.searchStatus === 'used'
+          ? 'Live Web Search: reference results were provided to Gemini.'
+          : data.searchStatus === 'unavailable'
+            ? 'Live Web Search is not connected for this request. This answer uses Gemini model knowledge and may not reflect current events.'
+            : undefined
       };
 
-      setCurrentTaskStatus('Completed');
+      setCurrentTaskStatus(finalStatus);
       setIsRiskyCurrent(false);
 
       setConversations(prev => prev.map(conv => {
@@ -706,9 +707,9 @@ I am your central AI assistant and command center. You can manage engineering ta
         status: 'Failed',
         error: err?.message || 'Network request failed.',
         troubleshooting: [
-          'Ensure the local dev server is running on port 3000.',
-          'Check browser network tab for failed /api/chat requests.',
-          'Retry sending the command.'
+          'Check that the backend is online in the workspace header.',
+          'Verify the Owner-scoped Gemini connection in Connections & Secrets.',
+          'Retry after the network or provider issue is resolved.'
         ]
       };
 

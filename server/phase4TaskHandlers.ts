@@ -3,7 +3,8 @@ import { resolveActiveSecretsForOwner } from '../secrets.ts';
 import { assertOwnerEmergencyHaltClear } from './emergencyHalt.ts';
 import { writeOwnerAuditLog } from './ownerAudit.ts';
 import { registerAgentTaskHandler, type AgentTaskHandler } from '../agentTaskWorkerRuntime.ts';
-import { synthesizeAndAssembleVoiceover } from './mediaPipeline.ts';
+import { assertMediaPipelineReady, synthesizeAndAssembleVoiceover } from './mediaPipeline.ts';
+import { checkpointRunwayTask } from '../agentTaskWorker.ts';
 
 type JsonObject = Record<string, any>;
 const RUNWAY_VERSION = '2024-11-06';
@@ -77,7 +78,7 @@ const customerAutoPilotHandler: AgentTaskHandler = async (task, { signal }) => {
   return { provider: 'gemini', action: isGuide ? 'helper_guide' : 'customer_plan', result: plan, externalActionsExecuted: false, completedAt: new Date().toISOString() };
 };
 
-const marketingVideoHandler: AgentTaskHandler = async (task, { signal }) => {
+const marketingVideoHandler: AgentTaskHandler = async (task, { signal, workerId }) => {
   const payload = task.payload || {};
   if (task.task_type !== 'media_generation' || payload.source !== 'phase4_active_services' ||
       payload.module !== 'marketing_video' || payload.action !== 'text_to_video' || payload.provider !== 'runway') {
@@ -86,23 +87,40 @@ const marketingVideoHandler: AgentTaskHandler = async (task, { signal }) => {
   await assertOwnerEmergencyHaltClear(task.tenant_owner_id);
   const secrets = await resolveActiveSecretsForOwner(task.tenant_owner_id, task.tenant_id);
   if (!secrets.video) throw new Error('setup_required: Owner-scoped encrypted Runway API secret is required.');
-  await audit(task, 'Runway video generation dispatch started', 'info', 'Owner-approved Runway request is being sent.');
-  const started = await fetchJson('https://api.dev.runwayml.com/v1/text_to_video', {
-    method: 'POST',
-    headers: {
-      Authorization: 'Bearer ' + secrets.video,
-      'Content-Type': 'application/json',
-      'X-Runway-Version': RUNWAY_VERSION
-    },
-    body: JSON.stringify({
-      model: 'seedance2_5',
-      promptText: String(task.original_prompt).slice(0, 5000),
-      ratio: payload.aspectRatio === '9:16' ? '720:1280' : payload.aspectRatio === '1:1' ? '1024:1024' : '1280:720',
-      duration: Math.min(Math.max(Number(payload.duration) || 5, 5), 10)
-    })
-  }, signal);
-  const taskId = typeof started.id === 'string' ? started.id : '';
-  if (!taskId) throw new Error('Runway did not return a task ID.');
+  await assertMediaPipelineReady({ elevenLabsKey: secrets.elevenlabs, storageSecret: secrets.media_storage, signal });
+  let taskId = typeof task.execution_state?.runwayTaskId === 'string' ? task.execution_state.runwayTaskId : '';
+  if (!taskId) {
+    if (task.execution_state?.runwaySubmissionState === 'submitting') {
+      throw new Error('PROVIDER_SUBMISSION_UNCERTAIN: Runway may have accepted the request; automatic resubmission is blocked.');
+    }
+    const checkpointed = await checkpointRunwayTask({
+      taskId: task.id, tenantId: task.tenant_id, workerId, state: 'submitting'
+    });
+    if (!checkpointed) throw new Error('Could not persist the Runway submission safety checkpoint.');
+    await audit(task, 'Runway video generation dispatch started', 'info', 'Owner-approved Runway request is being sent after a durable no-duplicate checkpoint.');
+    const started = await fetchJson('https://api.dev.runwayml.com/v1/text_to_video', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + secrets.video,
+        'Content-Type': 'application/json',
+        'X-Runway-Version': RUNWAY_VERSION
+      },
+      body: JSON.stringify({
+        model: 'seedance2_5',
+        promptText: String(task.original_prompt).slice(0, 5000),
+        ratio: payload.aspectRatio === '9:16' ? '720:1280' : payload.aspectRatio === '1:1' ? '1024:1024' : '1280:720',
+        duration: Math.min(Math.max(Number(payload.duration) || 5, 5), 10)
+      })
+    }, signal);
+    taskId = typeof started.id === 'string' ? started.id : '';
+    if (!taskId) throw new Error('Runway did not return a task ID; automatic resubmission is blocked.');
+    const saved = await checkpointRunwayTask({
+      taskId: task.id, tenantId: task.tenant_id, workerId, state: 'submitted', providerTaskId: taskId
+    });
+    if (!saved) throw new Error('Runway accepted the request but its task ID could not be checkpointed; automatic resubmission is blocked.');
+  } else {
+    await audit(task, 'Runway generation resumed', 'info', 'Resuming the existing Owner-approved provider task; no new Runway generation request will be submitted.');
+  }
   let auditPersisted = true;
   try { await audit(task, 'Runway video generation submitted', 'success', 'Provider accepted a generation task; output verification is pending.'); }
   catch { auditPersisted = false; }
@@ -137,7 +155,7 @@ const marketingVideoHandler: AgentTaskHandler = async (task, { signal }) => {
       });
       try { await audit(task, 'Marketing video voiceover assembled and stored', 'success', 'ElevenLabs synthesis, FFmpeg assembly and durable media upload were confirmed.'); }
       catch { auditPersisted = false; }
-      return { provider: 'runway', voiceProvider: 'elevenlabs', providerTaskId: taskId, status: 'completed', outputUrl: media.outputUrl, durableStorage: true, bytes: media.bytes, auditPersisted };
+      return { provider: 'runway', voiceProvider: 'elevenlabs', providerTaskId: taskId, status: 'completed', outputUrl: media.outputUrl, durableStorage: media.durable, videoAssetVerified: media.videoAssetVerified, sha256: media.sha256, bytes: media.bytes, auditPersisted };
     }
   }
   throw new Error('Runway generation exceeded the worker polling window; provider task may still be running.');

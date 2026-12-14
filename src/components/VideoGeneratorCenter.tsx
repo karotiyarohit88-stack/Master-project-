@@ -21,7 +21,7 @@ import { PageState } from './PageState';
 
 export const VideoGeneratorCenter: React.FC = () => {
   const [topic, setTopic] = useState<string>('How Modern AI Agents Work Under the Hood');
-  const [duration, setDuration] = useState<number>(30);
+  const [duration, setDuration] = useState<number>(10);
   const [aspectRatio, setAspectRatio] = useState<'9:16' | '16:9' | '1:1'>('9:16');
   const [language, setLanguage] = useState<string>('English');
   const [selectedVoice, setSelectedVoice] = useState<string>('21m00Tcm4TlvDq8ikWAM'); // Rachel
@@ -51,12 +51,22 @@ export const VideoGeneratorCenter: React.FC = () => {
       if (jobsRes.ok) {
         const data = await jobsRes.json();
         const phase4Data = phase4Res.ok ? await phase4Res.json() : { actions: [] };
-        const phase4Jobs = (phase4Data.actions || []).filter((item: any) => item.type === 'marketing_video').map((item: any) => ({
-          id: item.id, topic: item.prompt || 'Marketing video', script: '', language: 'English', duration: 5, aspectRatio: '16:9', voiceId: '', voiceProvider: 'prototype',
-          status: item.status === 'completed' ? 'completed' : item.status === 'failed' ? 'failed' : item.status === 'running' ? 'processing' : 'queued',
-          progress: item.status === 'completed' ? 100 : item.status === 'running' ? 50 : 0, createdAt: item.createdAt, completedAt: item.completedAt,
-          providerName: 'Runway', videoUrl: item.result?.outputUrl || item.result?.temporaryOutputUrl, error: item.error
-        }));
+        const phase4Jobs = (phase4Data.actions || []).filter((item: any) => item.type === 'marketing_video').map((item: any) => {
+          const verified = item.status === 'completed' &&
+            item.result?.videoAssetVerified === true && item.result?.durableStorage === true &&
+            typeof item.result?.outputUrl === 'string' && /^[a-f0-9]{64}$/i.test(String(item.result?.sha256 || ''));
+          const status = verified ? 'completed'
+            : item.status === 'failed' || item.status === 'completed' ? 'failed'
+            : item.status === 'running' ? 'processing'
+            : item.status === 'setup_required' || item.error?.startsWith('setup_required:') ? 'waiting_credentials' : 'queued';
+          return {
+            id: item.id, topic: item.prompt || 'Marketing video', script: '', language: 'English', duration: 5, aspectRatio: '16:9', voiceId: '', voiceProvider: 'prototype',
+            status,
+            progress: verified ? 100 : item.status === 'running' ? 50 : 0, createdAt: item.createdAt, completedAt: verified ? item.completedAt : undefined,
+            providerName: 'Runway', videoUrl: verified ? item.result.outputUrl : undefined,
+            error: item.error || (item.status === 'completed' && !verified ? 'Output verification is not confirmed. This asset is not marked ready.' : undefined)
+          };
+        });
         setJobs([...(data.jobs || []), ...phase4Jobs]);
       }
 
@@ -457,7 +467,7 @@ export const VideoGeneratorCenter: React.FC = () => {
                       job.status === 'queued' ? 'bg-slate-200 text-slate-800' :
                       'bg-amber-100 text-amber-900'
                     }`}>
-                      {job.status === 'waiting_credentials' ? 'Needs Credentials' : job.status}
+                      {job.status === 'waiting_credentials' ? 'Needs Credentials' : job.status === 'completed' ? 'Verified Ready' : job.status}
                     </span>
                   </div>
 

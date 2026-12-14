@@ -57,7 +57,8 @@ async function enqueueTask(client: DbClient, ctx: Identity, input: {
     `INSERT INTO agent_tasks
        (tenant_id, owner_id, idempotency_key, task_type, original_prompt, payload,
         status, requires_approval, priority, max_attempts)
-     VALUES ($1,$2,$3,$4,$5,$6::jsonb,'waiting_approval',TRUE,100,1)
+     VALUES ($1,$2,$3,$4,$5,$6::jsonb,'waiting_approval',TRUE,100,
+             CASE WHEN $4 = 'media_generation' AND $6::jsonb->>'module' = 'marketing_video' THEN 3 ELSE 1 END)
      ON CONFLICT (owner_id,idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
      RETURNING id,status,created_at`,
     [ctx.tenantId, ctx.userId, input.idempotencyKey, input.taskType, input.prompt, JSON.stringify(input.payload)]

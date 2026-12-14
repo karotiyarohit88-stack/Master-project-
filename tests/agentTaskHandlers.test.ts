@@ -16,6 +16,7 @@ const makeTask = (payload: Record<string, unknown>, taskType = 'read_only'): Lea
   original_prompt: 'Read the project status',
   normalized_task: null,
   payload,
+  execution_state: {},
   attempts: 1,
   max_attempts: 3,
   lease_owner: 'worker-test',
