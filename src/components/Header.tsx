@@ -56,7 +56,7 @@ export const Header: React.FC<HeaderProps> = ({
           <p className="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Workspace</p>
           {visibleNav.map(item => {
             const Icon = item.icon;
-            const active = activeView === item.id || (item.id === 'home' && activeView === 'create');
+            const active = activeView === item.id;
             return <button key={item.id} type="button" onClick={() => onSelectView(item.id)} aria-current={active ? 'page' : undefined} className={'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition-colors ' + (active ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-50 hover:text-blue-800')}>
               <Icon className="h-4 w-4 shrink-0" /><span>{item.label}</span>
             </button>;
