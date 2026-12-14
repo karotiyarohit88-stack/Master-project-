@@ -2316,81 +2316,32 @@ Please review the proposed parameters below. You may either **Approve with Verif
         taskId: imgJobId,
         type: 'image',
         title: `Poster: ${topicTitle}`,
-        status: 'completed_verified',
+        status: 'preview_only',
         progress: 100,
         outputUrl: svgPosterUrl,
         imageUrl: svgPosterUrl,
         logs: [
           `[${new Date().toLocaleTimeString()}] Task enqueued via Help Chat command.`,
-          `[${new Date().toLocaleTimeString()}] Graphic Engine: Rendered 1000x1000 High-Res SVG/PNG Poster under Green & White Design Constitution.`,
-          `[${new Date().toLocaleTimeString()}] Output Verification: PASS (Deliverable ready for download and export).`
+          `[${new Date().toLocaleTimeString()}] Template Engine: Created a local SVG poster preview; no AI image provider was called.`,
+          `[${new Date().toLocaleTimeString()}] Preview Status: READY (not an AI-generated or independently verified media export).`
         ]
       };
     } else if (lowerPrompt.includes('video')) {
-      const vidJobId = 'vid_chat_' + Date.now();
-      const newJob: VideoJob = {
-        id: vidJobId,
-        topic: prompt.replace(/^(generate|create|make|render)\s+(a\s+)?video\s+(about|on)?/i, '').trim() || 'AI Architecture',
-        script: `Narrative generated for: ${prompt}. Covers core technical concepts with visual cues and pacing.`,
-        language: 'English',
-        duration: 30,
-        aspectRatio: '9:16',
-        voiceId: '21m00Tcm4TlvDq8ikWAM',
-        voiceProvider: getOwnerSecret('elevenlabs') ? 'elevenlabs' : 'prototype',
-        status: 'queued',
-        progress: 15,
-        createdAt: new Date().toISOString(),
-        providerName: serverStore.video.providerName,
-        scenes: [
-          { sceneNumber: 1, visualCue: 'Opening hook shot', narration: 'Exploring modern autonomous architectures.', durationEstimateSec: 10 },
-          { sceneNumber: 2, visualCue: 'Technical schema breakdown', narration: 'Deep dive into decoupled pipelines.', durationEstimateSec: 20 }
-        ]
-      };
-      const tenant = res.locals.tenantContext as { ownerId: string; tenantId: string };
-      await upsertOwnerOperationalRecord(tenant.ownerId, tenant.tenantId, 'video_job', newJob);
-
-      generatedTaskCard = {
-        taskId: vidJobId,
-        type: 'video',
-        title: newJob.topic,
-        status: 'queued',
-        progress: 15,
-        outputUrl: undefined,
-        logs: [`[${new Date().toLocaleTimeString()}] Task enqueued via conversational command.`]
-      };
+      return res.json({
+        status: 'setup_required',
+        category,
+        classification,
+        isRiskyAction: false,
+        agentResponse: '### Video Studio\n\nI have not queued or generated a video from this chat shortcut. To create a real video, open **All Apps → Video Studio** or **Create → Open Video Studio**. That workflow creates a durable task, waits for Tenant Owner approval, and reports provider and verification status. No Runway request or paid generation was sent from this chat message.'
+      });
     } else if (lowerPrompt.includes('auto pilot') || lowerPrompt.includes('autopilot')) {
-      const tenant = res.locals.tenantContext as { ownerId: string; tenantId: string; role: string };
-      const accountRole = (res.locals.authSession as { role?: string } | undefined)?.role;
-      if (accountRole !== 'owner' || tenant.role !== 'owner') return res.status(403).json({ error: 'Only the Owner can trigger AutoPilot from chat.' });
-      const apTaskId = 'task_chat_ap_' + Date.now();
-      const newApTask: AutoPilotTask = {
-        id: apTaskId,
-        topic: prompt.replace(/^(run|trigger|start)\s+(auto\s*pilot)\s+(on|about)?/i, '').trim() || serverStore.autopilot.topic,
-        frequency: serverStore.autopilot.frequency,
-        platform: serverStore.autopilot.platform,
-        language: serverStore.autopilot.language,
-        workflow: serverStore.autopilot.workflow,
-        status: 'queued',
-        progress: 0,
-        logs: [
-          `[${new Date().toLocaleTimeString()}] Dispatched via chat command`,
-          `[${new Date().toLocaleTimeString()}] Orchestrating pipeline stages`
-        ],
-        retries: 0,
-        triggerSource: 'manual',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
-      await upsertOwnerOperationalRecord(tenant.ownerId, tenant.tenantId, 'autopilot_task', newApTask);
-
-      generatedTaskCard = {
-        taskId: apTaskId,
-        type: 'autopilot',
-        title: newApTask.topic,
-        status: 'queued',
-        progress: 0,
-        logs: newApTask.logs
-      };
+      return res.json({
+        status: 'setup_required',
+        category,
+        classification,
+        isRiskyAction: false,
+        agentResponse: '### AutoPilot Center\n\nThis chat shortcut does not dispatch an AutoPilot worker task. Open **All Apps → AutoPilot Management** to create a durable Owner-approved workflow. No background job was started from this chat message.'
+      });
     } else if (lowerPrompt.includes('publish') || lowerPrompt.includes('post')) {
       const newDraft: PublishingPost = {
         id: 'pending',
@@ -2430,7 +2381,7 @@ ${generatedProposal.affectedFiles.map(f => `- \`${f}\``).join('\n')}
 #### Verification & Execution Strategy:
 ${generatedProposal.intendedChanges.map(c => `- ${c}`).join('\n')}
 
-**Safety Gate:** The proposal is now staged in the **Approvals** system. You can inspect the live diff below and apply or reject the proposal safely with zero risk of unverified code modifications.`;
+**Safety Gate:** This is an in-memory proposal draft only. No repository file was changed and no durable Owner approval request was created.`;
 
     return res.json({
       status: 'completed',
@@ -2445,20 +2396,20 @@ ${generatedProposal.intendedChanges.map(c => `- ${c}`).join('\n')}
   // If request generated a Task Card (video, auto pilot, publishing, image), return structured deliverable or execution plan
   if (classification === 'task_execution' && generatedTaskCard) {
     if (generatedTaskCard.type === 'image') {
-      const replyText = `### 🎨 Graphic Poster / Banner Generated & Verified
+      const replyText = `### 🎨 Graphic Poster Template Preview Created
 
 **Task Title:** "${generatedTaskCard.title}"  
 **Task ID:** \`${generatedTaskCard.taskId}\`  
-**Execution Status:** \`COMPLETED — VERIFIED\`  
+**Execution Status:** \`PREVIEW ONLY — NOT AI GENERATED\`  
 
 #### 1. Execution Summary:
-- **Design System:** White & Emerald Green Branding (\`#059669\`, \`#047857\`, \`#ffffff\`).
+- **Design System:** Local SVG template preview; this is not a Gemini image-generation result.
 - **Typography & Localization:** High-contrast title typography with English & Hindi support ("मास्टर प्रोजेक्ट एआई एजेंट").
 - **Vector Assets:** Brain neural network vector nodes with glowing circuit backdrop.
 - **Output Spec:** 1000x1000 High-Res SVG/PNG graphic asset.
 
 #### 2. Immediate Deliverable Preview:
-Your generated poster is rendered directly in the chat card below with instant **Download Deliverable** options.`;
+A local SVG template preview is shown below. It is not represented as an AI-generated image or verified production asset.`;
 
       return res.json({
         status: 'completed',
