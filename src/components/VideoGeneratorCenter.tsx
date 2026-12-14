@@ -58,7 +58,7 @@ export const VideoGeneratorCenter: React.FC = () => {
           const status = verified ? 'completed'
             : item.status === 'failed' || item.status === 'completed' ? 'failed'
             : item.status === 'running' ? 'processing'
-            : item.status === 'setup_required' ? 'waiting_credentials' : 'queued';
+            : item.status === 'setup_required' || item.error?.startsWith('setup_required:') ? 'waiting_credentials' : 'queued';
           return {
             id: item.id, topic: item.prompt || 'Marketing video', script: '', language: 'English', duration: 5, aspectRatio: '16:9', voiceId: '', voiceProvider: 'prototype',
             status,
