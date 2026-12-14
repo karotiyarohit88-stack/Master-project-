@@ -93,7 +93,7 @@ export interface TaskCardData {
   taskId: string;
   type: 'video' | 'autopilot' | 'publishing' | 'voice' | 'code_proposal' | 'image';
   title: string;
-  status: 'queued' | 'running' | 'completed' | 'completed_verified' | 'partially_completed' | 'failed' | 'waiting_approval' | 'not_connected' | 'not_tested';
+  status: 'queued' | 'running' | 'completed' | 'completed_verified' | 'partially_completed' | 'failed' | 'waiting_approval' | 'not_connected' | 'not_tested' | 'preview_only';
   progress?: number;
   outputUrl?: string;
   imageUrl?: string;
