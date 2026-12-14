@@ -311,18 +311,18 @@ export async function failLeasedAgentTask(
     await client.query('BEGIN');
     const updated = await client.query(
       `UPDATE agent_tasks
-          SET status = CASE WHEN attempts < max_attempts
+          SET status = CASE WHEN attempts < max_attempts AND $5 <> 'SETUP_REQUIRED'
                 AND NOT (execution_state->>'runwaySubmissionState' = 'submitting'
                   AND NULLIF(execution_state->>'runwayTaskId','') IS NULL)
                 THEN 'retry_wait' ELSE 'failed' END,
-              available_at = CASE WHEN attempts < max_attempts
+              available_at = CASE WHEN attempts < max_attempts AND $5 <> 'SETUP_REQUIRED'
                 AND NOT (execution_state->>'runwaySubmissionState' = 'submitting'
                   AND NULLIF(execution_state->>'runwayTaskId','') IS NULL)
                 THEN NOW() + make_interval(secs => $4) ELSE available_at END,
               last_error = CASE WHEN execution_state->>'runwaySubmissionState' = 'submitting'
                   AND NULLIF(execution_state->>'runwayTaskId','') IS NULL
                 THEN 'PROVIDER_SUBMISSION_UNCERTAIN' ELSE $5 END,
-              completed_at = CASE WHEN attempts < max_attempts
+              completed_at = CASE WHEN attempts < max_attempts AND $5 <> 'SETUP_REQUIRED'
                 AND NOT (execution_state->>'runwaySubmissionState' = 'submitting'
                   AND NULLIF(execution_state->>'runwayTaskId','') IS NULL)
                 THEN NULL ELSE NOW() END,
