@@ -36,12 +36,15 @@ import {
 import { AllConnectionsStatus } from '../types';
 import { getCsrfHeaders } from '../utils/csrf';
 import { SystemCapabilityRegistry, CapabilityStatus } from '../config/capabilityRegistry';
+import { PublicSharePanel } from './PublicSharePanel';
+import { PageState } from './PageState';
 
 export const ConnectionsCenter: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'connections' | 'google_workspace' | 'capabilities'>('google_workspace');
   const [connections, setConnections] = useState<AllConnectionsStatus | null>(null);
   const [registry, setRegistry] = useState<SystemCapabilityRegistry | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState('');
   const [testingProvider, setTestingProvider] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<{ provider: string; success: boolean; message: string } | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
@@ -100,6 +103,7 @@ export const ConnectionsCenter: React.FC = () => {
   // Fetch status on mount
   const fetchData = async () => {
     setIsLoading(true);
+    setLoadError('');
     try {
       const [connRes, regRes] = await Promise.all([
         fetch('/api/connections'),
@@ -125,8 +129,8 @@ export const ConnectionsCenter: React.FC = () => {
         const regData: SystemCapabilityRegistry = await regRes.json();
         setRegistry(regData);
       }
-    } catch (e) {
-      console.warn('Failed to load connections or registry data:', e);
+    } catch {
+      setLoadError('Connection settings are temporarily unavailable. Please refresh.');
     } finally {
       setIsLoading(false);
     }
@@ -245,6 +249,9 @@ export const ConnectionsCenter: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col h-full max-w-5xl w-full mx-auto p-2.5 sm:p-4 overflow-y-auto min-w-0">
+      <PublicSharePanel />
+      {isLoading && <PageState state="loading" title="Loading connection settings" />}
+      {loadError && <PageState state="error" title="Connections unavailable" detail={loadError} actionLabel="Refresh" onAction={() => void fetchData()} />}
       {/* Top Banner */}
       <div className="bg-white border border-emerald-100 rounded-2xl p-4 sm:p-5 shadow-2xs mb-4 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
@@ -603,7 +610,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.gemini.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
               }`}>
-                {connections?.gemini.configured ? 'Connected' : 'Missing Key'}
+                {connections?.gemini.configured ? 'Configured · not verified' : 'Missing Key'}
               </span>
             </div>
 
@@ -624,7 +631,7 @@ export const ConnectionsCenter: React.FC = () => {
                 <label className="font-semibold text-slate-700 block">Server API Key Override</label>
                 <input
                   type="password"
-                  placeholder={connections?.gemini.configured ? '•••••••••••••••• (Active)' : 'Enter GEMINI_API_KEY'}
+                  placeholder={connections?.gemini.configured ? '•••••••••••••••• (Saved)' : 'Enter GEMINI_API_KEY'}
                   value={geminiKeyInput}
                   onChange={(e) => setGeminiKeyInput(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:border-emerald-500 focus:outline-none font-mono text-[11px]"
@@ -733,7 +740,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.video.status === 'connected' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
               }`}>
-                {connections?.video.status === 'connected' ? 'Connected' : 'Prototype Adapter'}
+                {connections?.video.status === 'connected' ? 'Configured · not verified' : 'Prototype Adapter'}
               </span>
             </div>
 
@@ -801,7 +808,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.elevenlabs.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.elevenlabs.configured ? 'Connected' : 'Unconfigured'}
+                {connections?.elevenlabs.configured ? 'Configured · not verified' : 'Unconfigured'}
               </span>
             </div>
 
@@ -867,12 +874,12 @@ export const ConnectionsCenter: React.FC = () => {
                 </div>
               </div>
               <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex-shrink-0">
-                Ready
+                Setup Required
               </span>
             </div>
 
             <div className="space-y-2 text-xs">
-              <label className="font-semibold text-slate-700 block">Active Target Channels</label>
+              <label className="font-semibold text-slate-700 block">Selected Target Channels</label>
               <div className="grid grid-cols-2 gap-2">
                 {Object.entries(platforms).map(([platform, enabled]) => (
                   <label key={platform} className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
@@ -926,7 +933,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.sheets.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.sheets.configured ? 'Connected' : 'Local Memory'}
+                {connections?.sheets.configured ? 'Configured · not verified' : 'Local Memory'}
               </span>
             </div>
 
@@ -1004,7 +1011,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.github?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.github?.configured ? 'Connected' : 'Sandbox Mode'}
+                {connections?.github?.configured ? 'Configured · not verified' : 'Sandbox Mode'}
               </span>
             </div>
 
@@ -1094,7 +1101,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.openai?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.openai?.configured ? 'Connected' : 'Unconfigured'}
+                {connections?.openai?.configured ? 'Configured · not verified' : 'Unconfigured'}
               </span>
             </div>
 
@@ -1160,7 +1167,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.workspace?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.workspace?.configured ? 'Client Ready' : 'Interactive Authorization'}
+                {connections?.workspace?.configured ? 'Configured · not verified' : 'Setup Required'}
               </span>
             </div>
 
@@ -1216,7 +1223,7 @@ export const ConnectionsCenter: React.FC = () => {
               <span className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                 connections?.database?.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
               }`}>
-                {connections?.database?.configured ? 'Connected' : 'In-Memory Persistence'}
+                {connections?.database?.configured ? 'Configured · not verified' : 'In-Memory Persistence'}
               </span>
             </div>
 

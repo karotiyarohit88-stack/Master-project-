@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getCsrfHeaders } from '../utils/csrf';
+import { PageState } from './PageState';
 import { BarChart3, RefreshCw, Cpu, Activity, ShieldCheck, CheckCircle2, AlertCircle, HardDrive, Layers, Server } from 'lucide-react';
 
 export const AnalyticsCenter: React.FC = () => {
@@ -19,12 +20,12 @@ export const AnalyticsCenter: React.FC = () => {
     setError(null);
     try {
       const [res, platformRes, accountingRes, payoutRes] = await Promise.all([fetch('/api/analytics'), fetch('/api/analytics/multi-platform'), fetch('/api/accounting/summary'), fetch('/api/accounting/payout-requests')]);
-      if (res.ok) setAnalytics(await res.json()); else setError(`Analytics endpoint returned HTTP ${res.status}`);
+      if (res.ok) setAnalytics(await res.json()); else setError('Analytics are temporarily unavailable. Please try again.');
       if (platformRes.ok) setPlatformAnalytics(await platformRes.json());
       if (accountingRes.ok) setAccounting(await accountingRes.json());
       if (payoutRes.ok) { const payoutData = await payoutRes.json(); setPayoutRequests(payoutData.requests || []); }
     } catch (e: any) {
-      setError(e?.message || 'Failed to connect to analytics endpoint');
+      setError('Analytics are temporarily unavailable. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -90,12 +91,8 @@ export const AnalyticsCenter: React.FC = () => {
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-center gap-2 mb-4">
-          <AlertCircle className="w-4 h-4 text-amber-700 flex-shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      {isLoading && <PageState state="loading" title="Loading analytics" detail="Refreshing workspace metrics." />}
+      {error && <PageState state="error" title="Analytics unavailable" detail={error} actionLabel="Refresh" onAction={() => void fetchAnalytics()} />}
 
       {/* Metrics Overview Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">

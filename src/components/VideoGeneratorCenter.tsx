@@ -17,10 +17,11 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { VideoGenerationJob, VideoConnectionStatus, ElevenLabsConnectionStatus } from '../types';
+import { PageState } from './PageState';
 
 export const VideoGeneratorCenter: React.FC = () => {
   const [topic, setTopic] = useState<string>('How Modern AI Agents Work Under the Hood');
-  const [duration, setDuration] = useState<number>(30);
+  const [duration, setDuration] = useState<number>(10);
   const [aspectRatio, setAspectRatio] = useState<'9:16' | '16:9' | '1:1'>('9:16');
   const [language, setLanguage] = useState<string>('English');
   const [selectedVoice, setSelectedVoice] = useState<string>('21m00Tcm4TlvDq8ikWAM'); // Rachel
@@ -41,14 +42,32 @@ export const VideoGeneratorCenter: React.FC = () => {
   // Fetch provider status & past jobs
   const fetchJobsAndStatus = async () => {
     try {
-      const [jobsRes, connRes] = await Promise.all([
+      const [jobsRes, connRes, phase4Res] = await Promise.all([
         fetch('/api/video/jobs'),
-        fetch('/api/connections')
+        fetch('/api/connections'),
+        fetch('/api/phase4/actions')
       ]);
 
       if (jobsRes.ok) {
         const data = await jobsRes.json();
-        setJobs(data.jobs || []);
+        const phase4Data = phase4Res.ok ? await phase4Res.json() : { actions: [] };
+        const phase4Jobs = (phase4Data.actions || []).filter((item: any) => item.type === 'marketing_video').map((item: any) => {
+          const verified = item.status === 'completed' &&
+            item.result?.videoAssetVerified === true && item.result?.durableStorage === true &&
+            typeof item.result?.outputUrl === 'string' && /^[a-f0-9]{64}$/i.test(String(item.result?.sha256 || ''));
+          const status = verified ? 'completed'
+            : item.status === 'failed' || item.status === 'completed' ? 'failed'
+            : item.status === 'running' ? 'processing'
+            : item.status === 'setup_required' || item.error?.startsWith('setup_required:') ? 'waiting_credentials' : 'queued';
+          return {
+            id: item.id, topic: item.prompt || 'Marketing video', script: '', language: 'English', duration: 5, aspectRatio: '16:9', voiceId: '', voiceProvider: 'prototype',
+            status,
+            progress: verified ? 100 : item.status === 'running' ? 50 : 0, createdAt: item.createdAt, completedAt: verified ? item.completedAt : undefined,
+            providerName: 'Runway', videoUrl: verified ? item.result.outputUrl : undefined,
+            error: item.error || (item.status === 'completed' && !verified ? 'Output verification is not confirmed. This asset is not marked ready.' : undefined)
+          };
+        });
+        setJobs([...(data.jobs || []), ...phase4Jobs]);
       }
 
       if (connRes.ok) {
@@ -159,31 +178,30 @@ export const VideoGeneratorCenter: React.FC = () => {
     setNotification(null);
 
     try {
-      const res = await fetch('/api/video/render', {
+      const res = await fetch('/api/phase4/marketing-video/create', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
+        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders(), 'Idempotency-Key': 'video-' + crypto.randomUUID() },
         body: JSON.stringify({
-          topic: topic.trim(),
-          script: script.trim(),
-          language,
+          prompt: 'Topic: ' + topic.trim() + '\\nScript: ' + script.trim(),
+          summary: topic.trim(),
           duration,
           aspectRatio,
-          voiceId: selectedVoice,
-          scenes
+          voiceoverText: script.trim(),
+          voiceId: selectedVoice
         })
       });
 
       const data = await res.json();
       if (res.ok) {
-        if (data.job?.status === 'waiting_credentials') {
+        if (data.approvalRequired) {
           setNotification({
             type: 'warning',
-            message: data.message || 'Job created but provider credentials are required in Connection Settings.'
+            message: 'Video task ' + data.task.id + ' queued for Tenant Owner approval. Runway executes only after approval.'
           });
         } else {
           setNotification({
             type: 'success',
-            message: data.message || 'Video generation task enqueued successfully.'
+            message: data.message || 'Video task queued for approval.'
           });
         }
         fetchJobsAndStatus();
@@ -437,11 +455,7 @@ export const VideoGeneratorCenter: React.FC = () => {
               <span className="text-[10px] text-slate-400 font-mono">Live Status</span>
             </div>
 
-            {jobs.length === 0 ? (
-              <div className="p-6 text-center text-slate-400 text-xs">
-                No video jobs yet. Generate your first video on the left.
-              </div>
-            ) : (
+            {jobs.length === 0 ? <PageState state="empty" title="No video jobs yet" detail="Create a video to see its progress here." /> : (
               jobs.map((job) => (
                 <div key={job.id} className="p-3 rounded-xl border border-slate-200 hover:border-emerald-200 transition-colors bg-slate-50/60 space-y-2.5 min-w-0">
                   <div className="flex items-center justify-between gap-2 min-w-0">
@@ -453,7 +467,7 @@ export const VideoGeneratorCenter: React.FC = () => {
                       job.status === 'queued' ? 'bg-slate-200 text-slate-800' :
                       'bg-amber-100 text-amber-900'
                     }`}>
-                      {job.status === 'waiting_credentials' ? 'Needs Credentials' : job.status}
+                      {job.status === 'waiting_credentials' ? 'Needs Credentials' : job.status === 'completed' ? 'Verified Ready' : job.status}
                     </span>
                   </div>
 

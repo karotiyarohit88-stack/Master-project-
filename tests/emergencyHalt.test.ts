@@ -59,9 +59,9 @@ test('emergency halt middleware blocks agent execution and fails closed, while r
   async function call(halted: boolean, hasState: boolean, method: 'POST' | 'GET', route: string) {
     const pool: EmergencyHaltDbPool = {
       connect: async () => ({
-        query: async (sql: string) => {
+        query: async (sql: string, values: unknown[] = []) => {
           if (sql.startsWith('SELECT owner_id')) {
-            return { rows: hasState ? [{ owner_id: OWNER, halted, reason: halted ? 'incident' : '', updated_by: OWNER, updated_at: new Date().toISOString() }] : [] };
+            return { rows: hasState && values[0] === OWNER ? [{ owner_id: OWNER, halted, reason: halted ? 'incident' : '', updated_by: OWNER, updated_at: new Date().toISOString() }] : [] };
           }
           return { rows: [] };
         },
@@ -70,10 +70,12 @@ test('emergency halt middleware blocks agent execution and fails closed, while r
     };
     const app = express();
     app.use('/api', (req, res, next) => {
-      res.locals.authSession = { id: OWNER };
+      res.locals.authSession = { id: OTHER };
+      res.locals.tenantContext = { ownerId: OWNER };
       next();
     }, createOwnerEmergencyHaltMiddleware(pool));
     app.post('/api/chat', (_req, res) => res.sendStatus(204));
+    app.post('/api/tasks', (_req, res) => res.sendStatus(204));
     app.get('/api/status', (_req, res) => res.sendStatus(204));
     const server = app.listen(0, '127.0.0.1');
     await new Promise<void>(resolve => server.once('listening', resolve));
@@ -88,5 +90,7 @@ test('emergency halt middleware blocks agent execution and fails closed, while r
   assert.equal((await call(true, true, 'POST', '/api/chat')).status, 423);
   assert.equal((await call(false, true, 'POST', '/api/chat')).status, 204);
   assert.equal((await call(false, false, 'POST', '/api/chat')).status, 423);
+  assert.equal((await call(true, true, 'POST', '/api/tasks')).status, 423);
+  assert.equal((await call(false, true, 'POST', '/api/tasks')).status, 204);
   assert.equal((await call(true, true, 'GET', '/api/status')).status, 204);
 });

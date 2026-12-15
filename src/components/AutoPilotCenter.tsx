@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getCsrfHeaders } from '../utils/csrf';
 import { ScheduleManager } from './ScheduleManager';
+import { PageState } from './PageState';
 import { 
   Compass, 
   Play, 
@@ -44,7 +45,8 @@ import {
 export const AutoPilotCenter: React.FC<{
   voiceAssistantEnabled?: boolean;
   safetyControlsEnabled?: boolean;
-}> = ({ voiceAssistantEnabled = false, safetyControlsEnabled = false }) => {
+  voiceLanguage?: string;
+}> = ({ voiceAssistantEnabled = false, safetyControlsEnabled = false, voiceLanguage = 'auto' }) => {
   // Navigation & View States
   const [activeTab, setActiveTab] = useState<'workflows' | 'history' | 'queue' | 'trigger' | 'config'>('workflows');
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -277,11 +279,17 @@ export const AutoPilotCenter: React.FC<{
       const res = await fetch(`/api/autopilot/workflows/${workflowId}/run`, { method: 'POST', credentials: 'same-origin', headers: getCsrfHeaders() });
       const data = await res.json();
       if (res.ok) {
+        const rawStatus = String(data.execution?.status || (data.execution?.approvalRequired ? 'waiting_approval' : 'queued')).toLowerCase();
+        const statusLabel = rawStatus === 'waiting_approval' ? 'Waiting for Approval'
+          : rawStatus === 'approved' ? 'Approved'
+          : rawStatus === 'queued' ? 'Queued'
+          : rawStatus === 'running' ? 'Running'
+          : rawStatus === 'completed' ? 'Completed'
+          : rawStatus === 'setup_required' ? 'Setup Required'
+          : rawStatus.replaceAll('_', ' ');
         setActionMessage({
-          type: data.execution?.approvalRequired ? 'warning' : 'success',
-          text: data.execution?.approvalRequired
-            ? `Workflow executed and staged at Human Approval Gate.`
-            : `Workflow pipeline executed successfully.`
+          type: rawStatus === 'completed' ? 'success' : 'warning',
+          text: `Workflow status: ${statusLabel}. Approval or queueing alone does not mean execution completed.`
         });
         fetchData();
         setActiveTab('history');
@@ -302,9 +310,17 @@ export const AutoPilotCenter: React.FC<{
       const res = await fetch(`/api/autopilot/executions/${executionId}/approve`, { method: 'POST', credentials: 'same-origin', headers: getCsrfHeaders() });
       const data = await res.json();
       if (res.ok) {
+        const approvalStatus = String(data.execution?.status || data.status || 'approved').toLowerCase();
+        const approvalLabel = approvalStatus === 'waiting_approval' ? 'Waiting for Approval'
+          : approvalStatus === 'approved' ? 'Approved'
+          : approvalStatus === 'queued' ? 'Queued'
+          : approvalStatus === 'running' ? 'Running'
+          : approvalStatus === 'completed' ? 'Completed'
+          : approvalStatus === 'setup_required' ? 'Setup Required'
+          : approvalStatus.replaceAll('_', ' ');
         setActionMessage({
-          type: 'success',
-          text: `Execution approved by human operator (Token: ${data.approvalToken}). Pipeline completed.`
+          type: approvalStatus === 'completed' ? 'success' : 'warning',
+          text: `Workflow status: ${approvalLabel}. Owner approval is recorded; worker completion is shown only after a confirmed completed status.`
         });
         fetchData();
       } else {
@@ -322,15 +338,15 @@ export const AutoPilotCenter: React.FC<{
     if (!safetyControlsEnabled) { setActionMessage({ type: 'warning', text: 'Safe Chat-Only Mode is ON. Enable Safety & Security first.' }); return; }
     setIsTriggering(true);
     try {
-      const res = await fetch('/api/autopilot/trigger/manual', {
+      const res = await fetch('/api/phase4/customer-autopilot/run', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
-        body: JSON.stringify({ topicOverride: manualTopic || config.topic })
+        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders(), 'Idempotency-Key': 'autopilot-' + crypto.randomUUID() },
+        body: JSON.stringify({ prompt: manualTopic || config.topic, summary: 'Customer Auto-Pilot request' })
       });
       const data = await res.json();
       if (res.ok) {
         setManualTopic('');
-        setActionMessage({ type: 'success', text: `Auto Pilot job [${data.task.id}] started.` });
+        setActionMessage({ type: 'success', text: `Auto-Pilot task [${data.task.id}] queued. Tenant Owner approval is required before Gemini runs.` });
         fetchData();
       } else {
         setActionMessage({ type: 'error', text: data.error || 'Failed to trigger task.' });
@@ -341,6 +357,24 @@ export const AutoPilotCenter: React.FC<{
       setIsTriggering(false);
       setTimeout(() => setActionMessage(null), 4000);
     }
+  };
+
+  const handleHelperGuide = async () => {
+    if (!safetyControlsEnabled) { setActionMessage({ type: 'warning', text: 'Safe Chat-Only Mode is ON. Enable Safety & Security first.' }); return; }
+    setIsTriggering(true);
+    try {
+      const response = await fetch('/api/phase4/customer-autopilot/guide', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders(), 'Idempotency-Key': 'helper-guide-' + crypto.randomUUID() },
+        body: JSON.stringify({ prompt: manualTopic || config.topic, summary: 'Helper Auto-Pilot Guide' })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Helper guide request failed.');
+      setActionMessage({ type: 'success', text: 'Helper Guide task ' + data.task.id + ' queued. Owner approval is required before Gemini runs.' });
+      fetchData();
+    } catch (error: any) {
+      setActionMessage({ type: 'error', text: error?.message || 'Helper Guide request failed.' });
+    } finally { setIsTriggering(false); }
   };
 
   // Task Actions (pause/resume/stop)
@@ -387,7 +421,8 @@ export const AutoPilotCenter: React.FC<{
       return;
     }
     const recognition = new SpeechRecognition();
-    recognition.lang = 'hi-IN';
+    const speechLocale: Record<string, string> = { hi: 'hi-IN', hinglish: 'hi-IN', en: 'en-IN', pa: 'pa-IN', ur: 'ur-PK', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', mr: 'mr-IN', gu: 'gu-IN' };
+    recognition.lang = speechLocale[voiceLanguage] || (voiceLanguage === 'auto' ? 'hi-IN' : voiceLanguage);
     recognition.continuous = false;
     recognition.interimResults = false;
     setIsListeningForCommand(true);
@@ -470,7 +505,7 @@ export const AutoPilotCenter: React.FC<{
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 truncate">Auto Pilot & Trigger Center</h2>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-200 flex-shrink-0">
-                  {workflows.filter(w => w.enabled).length} Active Workflows
+                  {workflows.filter(w => w.enabled).length} Enabled Workflows
                 </span>
               </div>
               <p className="text-xs text-slate-500 truncate">
@@ -533,6 +568,16 @@ export const AutoPilotCenter: React.FC<{
             >
               <Zap className="w-3.5 h-3.5 text-amber-600 fill-current" />
               <span>{isTriggering ? 'Running...' : 'Run Default'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleHelperGuide}
+              disabled={isTriggering}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 text-xs font-semibold disabled:opacity-50"
+              title="Generate a safe Helper Auto-Pilot guide"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Helper Guide</span>
             </button>
             <button
               type="button"
@@ -648,21 +693,7 @@ export const AutoPilotCenter: React.FC<{
             </button>
           </div>
 
-          {workflows.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-500">
-              <Workflow className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-slate-800">No automation workflows created yet</p>
-              <p className="text-xs text-slate-400 mt-1 mb-4">Click below to build your first autonomous workflow with custom triggers and safety gates.</p>
-              <button
-                type="button"
-                onClick={handleOpenBuilder}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>+ Add Auto Pilot Workflow</span>
-              </button>
-            </div>
-          ) : (
+          {workflows.length === 0 ? <PageState state="empty" title="No workflows created yet" detail="Create a workflow to define its trigger, actions and safety gate." actionLabel="Create workflow" onAction={handleOpenBuilder} /> : (
             <div className="grid grid-cols-1 gap-3">
               {workflows.map((wf) => (
                 <div
@@ -795,13 +826,7 @@ export const AutoPilotCenter: React.FC<{
             </button>
           </div>
 
-          {executions.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-500">
-              <Clock className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-slate-800">No execution history recorded yet</p>
-              <p className="text-xs text-slate-400 mt-1">Run an automation workflow to generate live execution records.</p>
-            </div>
-          ) : (
+          {executions.length === 0 ? <PageState state="empty" title="No execution history yet" detail="Confirmed runs will appear here after a workflow is executed." /> : (
             executions.map((exec) => (
               <div key={exec.id} className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-2xs space-y-3 min-w-0">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
@@ -944,12 +969,7 @@ export const AutoPilotCenter: React.FC<{
             </button>
           </div>
 
-          {tasks.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-500">
-              <Clock className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-slate-700">No active tasks in queue</p>
-            </div>
-          ) : (
+          {tasks.length === 0 ? <PageState state="empty" title="No tasks in queue" detail="New workflow tasks will appear here when they are created." /> : (
             tasks.map((task) => (
               <div key={task.id} className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-2xs space-y-3 min-w-0">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
@@ -1444,7 +1464,7 @@ export const AutoPilotCenter: React.FC<{
                         <div className="flex-shrink-0">
                           {tool.configured ? (
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">
-                              Connected
+                              Configured · not verified
                             </span>
                           ) : (
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold border border-amber-200" title={tool.setupUrl}>

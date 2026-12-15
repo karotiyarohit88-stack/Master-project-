@@ -34,12 +34,14 @@ import { ConversationDrawer } from './components/ConversationDrawer';
 import { TestingGuideModal } from './components/TestingGuideModal';
 import { SettingsModal } from './components/SettingsModal';
 import { TaskWorkflowModal, WorkflowStepItem } from './components/TaskWorkflowModal';
-import { generateSandboxSimulation } from './utils/fallbackAgent';
 
 // New Module Centers
 import { HomeDashboard } from './components/HomeDashboard';
+import { SocialDashboard } from './components/SocialDashboard';
+import { DirectMessagesPanel } from './components/DirectMessagesPanel';
 import { BottomNavigation } from './components/BottomNavigation';
 import { AutoPilotCenter } from './components/AutoPilotCenter';
+import { YouTubeAutopilotDashboard } from './components/YouTubeAutopilotDashboard';
 import { VideoGeneratorCenter } from './components/VideoGeneratorCenter';
 import { VoiceStudioCenter } from './components/VoiceStudioCenter';
 import { PublishingCenter } from './components/PublishingCenter';
@@ -53,6 +55,12 @@ import { WorkerAgentsCenter } from './components/WorkerAgentsCenter';
 import { AAKSHWorkspaceCenter } from './components/AAKSHWorkspaceCenter';
 import { FloatingChatWidget } from './components/FloatingChatWidget';
 import { CameraMediaStudio } from './components/CameraMediaStudio';
+import { AIVideoCallCenter } from './components/AIVideoCallCenter';
+import { ProfileDashboard } from './components/ProfileDashboard';
+import { SuperAppDashboard } from './components/SuperAppDashboard';
+import { OwnerApprovalPanel } from './components/OwnerApprovalPanel';
+import { NavigationLanding } from './components/NavigationLanding';
+import { isOwnerOnlyView, type TenantRole } from './utils/navigation';
 
 const STORAGE_KEY = 'master_project_ai_agent_sessions_v1';
 const ACTIVE_SESSION_KEY = 'master_project_ai_agent_active_v1';
@@ -83,6 +91,62 @@ export default function App() {
 
   // Active Control Center View - defaults to Home
   const [activeView, setActiveView] = useState<AppView>('home');
+  const navigationHistoryRef = useRef<AppView[]>([]);
+  const previousViewRef = useRef<AppView>('home');
+  const suppressHistoryRef = useRef(false);
+  const [canGoBack, setCanGoBack] = useState(false);
+  const [sessionRole, setSessionRole] = useState<TenantRole>('member');
+
+  // Track in-app navigation centrally so the global Back control works on
+  // dashboards and every module without changing each page component.
+  useEffect(() => {
+    if (suppressHistoryRef.current) {
+      suppressHistoryRef.current = false;
+    } else if (previousViewRef.current !== activeView) {
+      navigationHistoryRef.current.push(previousViewRef.current);
+      if (navigationHistoryRef.current.length > 50) navigationHistoryRef.current.shift();
+    }
+    previousViewRef.current = activeView;
+    setCanGoBack(navigationHistoryRef.current.length > 0 || activeView !== 'home');
+  }, [activeView]);
+
+  const handleGoBack = () => {
+    const previous = navigationHistoryRef.current.pop();
+    suppressHistoryRef.current = true;
+    setActiveView(previous || 'home');
+    setCanGoBack(navigationHistoryRef.current.length > 0 || Boolean(previous && previous !== 'home'));
+  };
+
+  const handleLogout = async (entryMode: 'login' | 'invite' = 'login') => {
+    try {
+      sessionStorage.setItem('aaksh_auth_entry_mode', entryMode);
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
+        body: JSON.stringify({})
+      });
+    } finally {
+      window.location.reload();
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+      .then(async response => {
+        if (!response.ok) throw new Error('Authenticated account role is unavailable.');
+        const data = await response.json();
+        const role = data?.user?.role;
+        if (!cancelled) setSessionRole(role === 'owner' || role === 'admin' ? role : 'member');
+      })
+      .catch(() => { if (!cancelled) setSessionRole('member'); });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (sessionRole !== 'owner' && isOwnerOnlyView(activeView)) setActiveView('home');
+  }, [activeView, sessionRole]);
 
   // Workflow Modal state
   const [isWorkflowModalOpen, setIsWorkflowModalOpen] = useState<boolean>(false);
@@ -90,7 +154,7 @@ export default function App() {
   const [workflowCurrentStep, setWorkflowCurrentStep] = useState<number>(0);
   const [workflowSteps, setWorkflowSteps] = useState<WorkflowStepItem[]>([
     { id: 's1', name: 'Durable Task Intake', description: 'Store the requested read-only project-status task in the tenant PostgreSQL queue', toolName: 'Task Queue API', status: 'pending', expectedResult: 'PostgreSQL task ID' },
-    { id: 's2', name: 'Human Approval Gate', description: 'Require an authenticated tenant Owner/Admin approval before execution', toolName: 'Approval API', status: 'waiting_approval', expectedResult: 'Recorded approval timestamp' },
+    { id: 's2', name: 'Human Approval Gate', description: 'Require an authenticated tenant Owner approval before execution', toolName: 'Approval API', status: 'waiting_approval', expectedResult: 'Recorded approval timestamp' },
     { id: 's3', name: 'Background Worker Execution', description: 'Read the fixed PROJECT_STATUS.md source; no shell commands or arbitrary file paths', toolName: 'Read-only Worker', status: 'pending', expectedResult: 'Bounded task result' },
     { id: 's4', name: 'Persist & Review Result', description: 'Save the verified output and show the task state from PostgreSQL', toolName: 'PostgreSQL', status: 'pending', expectedResult: 'Completed task result' }
   ]);
@@ -184,14 +248,36 @@ export default function App() {
 
   // Fetch server health on mount
   useEffect(() => {
-    fetch('/api/health')
-      .then(res => res.json())
-      .then((data: ServerHealth) => {
-        setServerHealth(data);
-      })
-      .catch((err) => {
-        console.warn('Backend health check note:', err);
-      });
+    let cancelled = false;
+    const loadHealth = async () => {
+      try {
+        const [liveness, diagnostics] = await Promise.all([
+          fetch('/healthz', { cache: 'no-store' }),
+          fetch('/api/health', { credentials: 'same-origin', cache: 'no-store' }).catch(() => null)
+        ]);
+        const liveData = liveness.ok ? await liveness.json() : null;
+        const diagnosticData = diagnostics?.ok ? await diagnostics.json() : null;
+        if (cancelled) return;
+        setServerHealth({
+          ...(diagnosticData || {}),
+          status: liveData?.status || 'unavailable',
+          backend: { status: liveData?.status === 'ok' ? 'online' : 'offline', checkedAt: liveData?.timestamp },
+          ai: diagnosticData?.ai || {
+            provider: 'Google Gemini',
+            model: diagnosticData?.model || 'gemini-3.8-flash',
+            configured: false,
+            status: 'unavailable',
+            liveConnectivityCheck: 'not_run',
+            note: 'Owner-only AI diagnostics are unavailable for this session.'
+          }
+        } as ServerHealth);
+      } catch (err) {
+        if (!cancelled) console.warn('Backend health check note:', err);
+      }
+    };
+    void loadHealth();
+    const healthTimer = window.setInterval(() => void loadHealth(), 60000);
+    return () => { cancelled = true; window.clearInterval(healthTimer); };
   }, []);
 
   // Poll the durable task queue for the workflow modal; only database-confirmed states are shown.
@@ -504,7 +590,10 @@ I am your central AI assistant and command center. You can manage engineering ta
         })
       });
 
-      const data = await response.json();
+      const data: any = await response.json().catch(() => null);
+      if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        throw new Error('Chat API returned an invalid JSON response.');
+      }
 
       // Check if risky action detected -> Waiting for Approval
       if (data.status === 'waiting_approval') {
@@ -540,42 +629,7 @@ I am your central AI assistant and command center. You can manage engineering ta
       }
 
       // Check if standard error occurred
-      if (!response.ok || data.error) {
-        if (data.canUseFallback) {
-          setCurrentTaskStatus('Running');
-          await new Promise(r => setTimeout(r, 300));
-          
-          const cat: AICategory = data.category || 'programming';
-          const fallbackContent = generateSandboxSimulation(trimmed, cat);
-
-          const fallbackMessage: ChatMessageItem = {
-            id: assistantMessageId,
-            role: 'assistant',
-            content: `${fallbackContent}\n\n> ℹ️ **Prototype Engine Notice:** Active Gemini API response via sandbox simulation. Full server-side proxy active.`,
-            timestamp: new Date().toISOString(),
-            category: cat,
-            status: 'Completed',
-            integrationNote: trimmed.toLowerCase().includes('search') 
-              ? 'Web Search Integration: Simulated in Phase 1 (live search index not connected)' 
-              : undefined
-          };
-
-          setCurrentTaskStatus('Completed');
-          setConversations(prev => prev.map(conv => {
-            if (conv.id === activeSessionId) {
-              return {
-                ...conv,
-                updatedAt: new Date().toISOString(),
-                messages: [...conv.messages, fallbackMessage]
-              };
-            }
-            return conv;
-          }));
-
-          setIsLoading(false);
-          return;
-        }
-
+      if (!response.ok || data.error || typeof data.agentResponse !== 'string' || !data.agentResponse.trim()) {
         // Show exact error and troubleshooting steps
         setCurrentTaskStatus('Failed');
         const errorMessage: ChatMessageItem = {
@@ -586,9 +640,9 @@ I am your central AI assistant and command center. You can manage engineering ta
           status: 'Failed',
           error: data.error || 'Server returned an error.',
           troubleshooting: data.troubleshooting || [
-            'Verify server network connectivity.',
-            'Check that GEMINI_API_KEY is configured in Connection Settings.',
-            'Verify prompt formatting and try again.'
+            'Check Backend status in the workspace header.',
+            'Ask the Owner to verify the Gemini connection in Connections & Secrets.',
+            'Retry after the provider or network issue is resolved.'
           ]
         };
 
@@ -611,21 +665,22 @@ I am your central AI assistant and command center. You can manage engineering ta
       setCurrentTaskStatus('Running');
       await new Promise(r => setTimeout(r, 300));
 
-      const isSearchPrompt = trimmed.toLowerCase().includes('search');
-
+      const finalStatus: TaskStatus = data.status === 'setup_required' ? 'Setup Required' : 'Completed';
       const successMessage: ChatMessageItem = {
         id: assistantMessageId,
         role: 'assistant',
-        content: data.agentResponse || 'Task completed.',
+        content: data.agentResponse.trim(),
         timestamp: new Date().toISOString(),
         category: data.category || 'general',
-        status: 'Completed',
-        integrationNote: isSearchPrompt
-          ? 'Live Web Search: Simulated knowledge response (external search crawler not connected in Phase 1)'
-          : undefined
+        status: finalStatus,
+        integrationNote: data.searchStatus === 'used'
+          ? 'Live Web Search: reference results were provided to Gemini.'
+          : data.searchStatus === 'unavailable'
+            ? 'Live Web Search is not connected for this request. This answer uses Gemini model knowledge and may not reflect current events.'
+            : undefined
       };
 
-      setCurrentTaskStatus('Completed');
+      setCurrentTaskStatus(finalStatus);
       setIsRiskyCurrent(false);
 
       setConversations(prev => prev.map(conv => {
@@ -652,9 +707,9 @@ I am your central AI assistant and command center. You can manage engineering ta
         status: 'Failed',
         error: err?.message || 'Network request failed.',
         troubleshooting: [
-          'Ensure the local dev server is running on port 3000.',
-          'Check browser network tab for failed /api/chat requests.',
-          'Retry sending the command.'
+          'Check that the backend is online in the workspace header.',
+          'Verify the Owner-scoped Gemini connection in Connections & Secrets.',
+          'Retry after the network or provider issue is resolved.'
         ]
       };
 
@@ -690,6 +745,29 @@ I am your central AI assistant and command center. You can manage engineering ta
 
       const data = await response.json();
 
+      // A transport success is not proof of approval or execution.
+      if (!response.ok || data?.status === 'not_applied' || data?.approved !== true) {
+        const notice = data?.message || data?.error || 'Approval was not recorded. No action was executed.';
+        setConversations(prev => prev.map(conv => conv.id === activeSessionId ? {
+          ...conv,
+          messages: conv.messages.map(msg => msg.id === messageId ? {
+            ...msg,
+            status: 'Failed',
+            isApproved: false,
+            executionHash: undefined,
+            verificationAudit: undefined,
+            error: notice,
+            content: `${msg.content}\n\n---\n\n**Not applied:** ${notice}`
+          } : msg)
+        } : conv));
+        setCurrentTaskStatus('Failed');
+        return;
+      }
+
+      const executionVerified = data.executed === true && data.verified === true;
+      const resultNotice = executionVerified
+        ? (data.agentResponse || 'Execution completed and verified.')
+        : 'Owner approval was recorded, but execution has not been verified and is not claimed.';
       setConversations(prev => prev.map(conv => {
         if (conv.id === activeSessionId) {
           return {
@@ -698,11 +776,11 @@ I am your central AI assistant and command center. You can manage engineering ta
               if (msg.id === messageId) {
                 return {
                   ...msg,
-                  status: 'Completed',
+                  status: executionVerified ? 'Completed' : 'Waiting for Approval',
                   isApproved: true,
                   executionHash: data.executionHash,
-                  verificationAudit: data.verificationAudit,
-                  content: `${msg.content}\n\n---\n\n${data.agentResponse}`
+                  verificationAudit: executionVerified ? data.verificationAudit : undefined,
+                  content: `${msg.content}\n\n---\n\n${resultNotice}`
                 };
               }
               return msg;
@@ -712,7 +790,7 @@ I am your central AI assistant and command center. You can manage engineering ta
         return conv;
       }));
 
-      setCurrentTaskStatus('Completed');
+      setCurrentTaskStatus(executionVerified ? 'Completed' : 'Waiting for Approval');
     } catch (e: any) {
       console.error('Failed to approve action:', e);
       setCurrentTaskStatus('Failed');
@@ -754,7 +832,7 @@ I am your central AI assistant and command center. You can manage engineering ta
 
   return (
     <div
-      className="flex flex-col w-full max-w-full bg-slate-50 text-slate-800 font-sans overflow-hidden antialiased selection:bg-emerald-500/20 selection:text-emerald-950"
+      className="flex flex-col w-full max-w-full bg-slate-50 text-slate-800 font-sans overflow-hidden antialiased selection:bg-blue-500/20 selection:text-blue-950 lg:pl-60"
       style={{
         position: 'fixed',
         top: `${visualViewportBounds.offsetTop}px`,
@@ -774,12 +852,24 @@ I am your central AI assistant and command center. You can manage engineering ta
         serverHealth={serverHealth}
         activeView={activeView}
         onSelectView={setActiveView}
+        onBack={handleGoBack}
+        canGoBack={canGoBack}
+        onLogout={handleLogout}
+        userRole={sessionRole}
       />
 
       {/* Main Viewport Container */}
-      <div className="flex-1 flex overflow-hidden relative">
+      <div className="flex-1 flex overflow-hidden relative pb-[4.5rem] sm:pb-0">
         {/* VIEW 0: Professional Mobile-First Home Dashboard */}
+        {activeView === 'reels' && <NavigationLanding view="reels" onSelectView={setActiveView} />}
+        {activeView === 'explore' && <NavigationLanding view="explore" onSelectView={setActiveView} />}
+        {activeView === 'create' && <NavigationLanding view="create" onSelectView={setActiveView} />}
+        {activeView === 'messages' && <DirectMessagesPanel />}
         {activeView === 'home' && (
+          <SocialDashboard onSelectView={setActiveView} onOpenSettings={() => setIsSettingsOpen(true)} serverHealth={serverHealth} userRole={sessionRole} />
+        )}
+
+        {activeView === 'command' && (
           <HomeDashboard
             onSelectView={setActiveView}
             onNewChat={() => {
@@ -789,6 +879,7 @@ I am your central AI assistant and command center. You can manage engineering ta
             onOpenSettings={() => setIsSettingsOpen(true)}
             serverHealth={serverHealth}
             currentTaskStatus={currentTaskStatus}
+            isOwner={sessionRole === 'owner'}
             onLaunchTaskWithPrompt={(prompt) => {
               initNewSession(false);
               setActiveView('chat');
@@ -800,6 +891,10 @@ I am your central AI assistant and command center. You can manage engineering ta
         )}
 
         {/* VIEW 1: AI Chat & Command Center */}
+        {activeView === 'profile' && <ProfileDashboard onOpenSettings={() => setIsSettingsOpen(true)} onSelectView={setActiveView} />}
+        {activeView === 'approvals' && <main className="flex-1 min-w-0 overflow-y-auto bg-slate-50 p-3 sm:p-5"><section className="mx-auto w-full max-w-5xl"><div className="mb-3 flex items-center justify-between gap-2"><h1 className="text-lg font-bold text-slate-900">Approval Gateway</h1><button type="button" onClick={() => setActiveView('home')} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700">Home</button></div><OwnerApprovalPanel /></section></main>}
+        {['gameGenerator','liveNews','marketingGrowth','generatorStudio','sharing','invitations','emergencyHalt','videoUpload','liveShare'].includes(activeView) && <SuperAppDashboard view={activeView} onSelectView={setActiveView} role={sessionRole} />}
+
         {activeView === 'chat' && (
           <main className="flex-1 flex flex-col max-w-4xl w-full mx-auto overflow-hidden relative px-2 sm:px-4 min-w-0">
             {/* Safety & Protocol Banner */}
@@ -949,6 +1044,19 @@ I am your central AI assistant and command center. You can manage engineering ta
 
         {/* VIEW 2: Analytics Center */}
         {activeView === 'analytics' && <AnalyticsCenter />}
+        {activeView === 'monitor' && (
+          <main className="flex-1 min-w-0 overflow-y-auto p-3 sm:p-5 space-y-4">
+            <section className="max-w-6xl mx-auto space-y-4">
+              <div><h2 className="text-xl font-bold text-slate-900">System & Live Monitoring</h2><p className="text-sm text-slate-500">Infrastructure liveness and Owner-authorized diagnostics.</p></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Backend</p><p className="mt-1 text-lg font-bold text-slate-900">{serverHealth?.backend?.status === 'online' ? 'Online' : 'Unavailable'}</p><p className="text-xs text-slate-500">Independent /healthz liveness probe</p></div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Gemini AI</p><p className="mt-1 text-lg font-bold text-slate-900">{serverHealth?.ai?.status === 'online' ? 'Online' : serverHealth?.ai?.status === 'blocked' ? 'Blocked by Emergency Halt' : serverHealth?.ai?.status === 'offline' ? 'Offline' : serverHealth?.ai?.status === 'unavailable' ? 'Owner diagnostics unavailable' : serverHealth?.ai?.configured ? 'Configured · not verified' : 'Not configured'}</p><p className="text-xs text-slate-500">{serverHealth?.ai?.note || 'Owner-scoped diagnostics'}</p></div>
+              </div>
+              <AnalyticsCenter />
+              <AutomationLogsCenter />
+            </section>
+          </main>
+        )}
 
         {/* Durable tenant-scoped tasks use the shared Master Project task API. */}
         {activeView === 'tasks' && (
@@ -967,10 +1075,13 @@ I am your central AI assistant and command center. You can manage engineering ta
         {activeView === 'aaksh' && <AAKSHWorkspaceCenter onOpenTasks={() => setActiveView('tasks')} onOpenPublishing={() => setActiveView('publishing')} />}
 
         {/* VIEW 3: Auto Pilot & Trigger Center */}
+        {activeView === 'youtubeAutopilot' && <YouTubeAutopilotDashboard isOwner={sessionRole === 'owner'} />}
+
         {activeView === 'autopilot' && (
           <AutoPilotCenter
             voiceAssistantEnabled={Boolean(settings.voiceAssistantEnabled && settings.safetyControlsEnabled)}
             safetyControlsEnabled={Boolean(settings.safetyControlsEnabled)}
+            voiceLanguage={settings.selectedLanguage || 'auto'}
           />
         )}
 
@@ -981,6 +1092,8 @@ I am your central AI assistant and command center. You can manage engineering ta
         {activeView === 'voice' && <VoiceStudioCenter />}
 
         {activeView === 'camera' && <CameraMediaStudio onAnalyze={(image) => handleSendMessage('Please analyze this live camera snapshot and explain what is visible.', image)} />}
+
+        {activeView === 'videoCall' && <AIVideoCallCenter messages={currentMessages} onSendMessage={(text) => handleSendMessage(text)} isLoading={isLoading} settings={settings} />}
 
         {/* VIEW 6: Publishing Queue & Approvals */}
         {activeView === 'publishing' && <PublishingCenter />}
@@ -1013,6 +1126,7 @@ I am your central AI assistant and command center. You can manage engineering ta
           setActiveView('chat');
         }}
         onNavigateToView={(view) => setActiveView(view)}
+        currentView={activeView}
         settings={settings}
         selectedLanguage={settings.selectedLanguage || 'auto'}
         onLanguageChange={handleLanguageChange}
@@ -1027,6 +1141,7 @@ I am your central AI assistant and command center. You can manage engineering ta
         activeView={activeView}
         onSelectView={setActiveView}
         onOpenSettings={() => setIsSettingsOpen(true)}
+        userRole={sessionRole}
       />
 
       {/* Drawer: Collapsible Chat History Sidebar */}
@@ -1058,7 +1173,7 @@ I am your central AI assistant and command center. You can manage engineering ta
         onResetSettings={handleResetSettings}
         onClearHistory={handleClearAllHistory}
         serverHealth={serverHealth}
-        onOpenConnections={() => setActiveView('connections')}
+        onOpenConnections={sessionRole === 'owner' ? () => setActiveView('connections') : undefined}
         onOpenGitHub={() => setActiveView('github')}
       />
 

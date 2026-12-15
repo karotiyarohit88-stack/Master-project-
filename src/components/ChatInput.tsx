@@ -44,7 +44,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = true;
-      recognition.lang = 'en-US';
+      const speechLocale: Record<string, string> = { hi: 'hi-IN', hinglish: 'hi-IN', en: 'en-IN', pa: 'pa-IN', ur: 'ur-PK', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', mr: 'mr-IN', gu: 'gu-IN' };
+      recognition.lang = speechLocale[selectedLanguage] || (selectedLanguage === 'auto' ? 'hi-IN' : selectedLanguage);
 
       recognition.onresult = (event: any) => {
         let transcript = '';
@@ -65,7 +66,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
       recognitionRef.current = recognition;
     }
-  }, [setInput]);
+  }, [setInput, selectedLanguage]);
 
   useEffect(() => {
     if (!voiceAssistantEnabled && isListening) {

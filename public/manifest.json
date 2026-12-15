@@ -1,20 +1,32 @@
 {
   "id": "/",
   "name": "AAKSH AI AUTOPILOT",
-  "short_name": "AAKSH AI AUTOPILOT",
+  "short_name": "AAKSH AI",
   "description": "AAKSH AI AUTOPILOT — secure personal AI command center.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#14183E",
-  "theme_color": "#14183E",
+  "background_color": "#2563eb",
+  "theme_color": "#2563eb",
   "categories": [
     "productivity",
     "developer",
     "utilities"
   ],
   "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "/icon-192.svg",
       "sizes": "192x192",
@@ -28,7 +40,7 @@
       "purpose": "any"
     },
     {
-      "src": "/icon-512.svg",
+      "src": "/icon-maskable.svg",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "maskable"

@@ -17,7 +17,7 @@ test('detailed health, database, connection, and GitHub status endpoints are Own
 });
 
 test('the unauthenticated health endpoint exposes only minimal liveness status', () => {
-  assert.match(serverSource, /app\.get\('\/healthz', \(_req, res\) => res\.status\(200\)\.json\(\{ status: 'ok' \}\)\);/);
+  assert.match(serverSource, /app\.get\('\/healthz', \(_req, res\) => res\.status\(200\)\.json\(\{\s*status: 'ok',\s*backend: 'online',/);
   assert.doesNotMatch(serverSource, /const publicHealth = req\.path === '\/health'/);
 });
 

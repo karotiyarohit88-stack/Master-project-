@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - main
+      - security-hardening
   workflow_dispatch:
 
 permissions:
@@ -42,6 +43,12 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      - name: Install Chromium for browser UI tests
+        run: npx --yes --package=playwright playwright install --with-deps chromium
+
+      - name: Browser and mobile viewport end-to-end tests
+        run: npm run test:e2e
 
 
   postgres-integration:

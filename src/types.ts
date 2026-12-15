@@ -5,6 +5,7 @@ export type TaskStatus =
   | 'Waiting for Approval'
   | 'Running'
   | 'Completed'
+  | 'Setup Required'
   | 'Failed';
 
 export type AICategory = 
@@ -20,11 +21,17 @@ export type AICategory =
 
 export type AppView = 
   | 'home'
+  | 'reels'
+  | 'explore'
+  | 'create'
+  | 'messages'
+  | 'profile'
   | 'chat'
   | 'agents'
   | 'tasks'
   | 'approvals'
   | 'autopilot'
+  | 'youtubeAutopilot'
   | 'video'
   | 'voice'
   | 'publishing'
@@ -34,7 +41,19 @@ export type AppView =
   | 'settings'
   | 'analytics'
   | 'aaksh'
-  | 'camera';
+  | 'camera'
+  | 'command'
+  | 'monitor'
+  | 'videoCall'
+  | 'gameGenerator'
+  | 'liveNews'
+  | 'marketingGrowth'
+  | 'generatorStudio'
+  | 'sharing'
+  | 'invitations'
+  | 'emergencyHalt'
+  | 'videoUpload'
+  | 'liveShare';
 
 export type RequestClassification = 
   | 'question'
@@ -64,7 +83,7 @@ export interface CodeChangeProposal {
   intendedChanges: string[];
   riskLevel: 'low' | 'medium' | 'high';
   rollbackPlan: string;
-  status: 'proposed' | 'applied' | 'rejected';
+  status: 'proposed' | 'applied' | 'rejected' | 'not_applied';
   validationResult?: string;
   appliedAt?: string;
   testedAt?: string;
@@ -74,7 +93,7 @@ export interface TaskCardData {
   taskId: string;
   type: 'video' | 'autopilot' | 'publishing' | 'voice' | 'code_proposal' | 'image';
   title: string;
-  status: 'queued' | 'running' | 'completed' | 'completed_verified' | 'partially_completed' | 'failed' | 'waiting_approval' | 'not_connected' | 'not_tested';
+  status: 'queued' | 'running' | 'completed' | 'completed_verified' | 'partially_completed' | 'failed' | 'waiting_approval' | 'not_connected' | 'not_tested' | 'preview_only';
   progress?: number;
   outputUrl?: string;
   imageUrl?: string;
@@ -131,6 +150,15 @@ export interface ServerHealth {
   model: string;
   sandboxMode: string;
   activeConnectors: Record<string, string>;
+  backend?: { status: 'online' | 'offline'; checkedAt?: string };
+  ai?: {
+    provider: string;
+    model: string;
+    configured: boolean;
+    status: 'configured' | 'not_configured' | 'online' | 'offline' | 'blocked' | 'unavailable';
+    liveConnectivityCheck: 'not_run' | 'passed' | 'failed';
+    note?: string;
+  };
 }
 
 export interface AppSettings {
@@ -406,7 +434,7 @@ export interface WorkflowExecutionRecord {
 export interface PublishingPost {
   id: string;
   topic: string;
-  platform: 'youtube' | 'tiktok' | 'x' | 'instagram' | 'linkedin';
+  platform: 'youtube' | 'facebook_page' | 'tiktok' | 'x' | 'instagram' | 'linkedin';
   caption: string;
   hashtags: string[];
   videoJobId?: string;

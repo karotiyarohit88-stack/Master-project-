@@ -87,3 +87,6 @@ export const researchTaskHandler: AgentTaskHandler = async (task, { signal }) =>
 // Only these reviewed handlers are registered. No arbitrary paths or shell commands.
 registerAgentTaskHandler('read_only', readProjectStatusHandler);
 registerAgentTaskHandler('research', researchTaskHandler);
+
+// Phase 4 service-specific handlers register only reviewed, approval-gated task types.
+import './server/phase4TaskHandlers.ts';

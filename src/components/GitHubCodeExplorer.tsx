@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getCsrfHeaders } from '../utils/csrf';
+import { PageState } from './PageState';
 import { 
   GitBranch, 
   Folder, 
@@ -405,7 +406,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
       return <FileJson className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />;
     }
     if (filePath.endsWith('.md')) {
-      return <FileText className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />;
+      return <FileText className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />;
     }
     return <FileCode className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />;
   };
@@ -420,12 +421,12 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
         <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
-              <GitBranch className="w-4 h-4 text-emerald-400" />
+              <GitBranch className="w-4 h-4 text-blue-400" />
             </div>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5 truncate">
                 GitHub Code Explorer
-                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-semibold uppercase">
+                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 font-semibold uppercase">
                   Read-Only Viewer
                 </span>
               </h2>
@@ -442,13 +443,13 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
               onClick={() => setIsAuthModalOpen(true)}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                 gitStatus?.configured
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                  ? 'bg-blue-50 text-blue-800 border-blue-300 hover:bg-blue-100'
                   : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
               }`}
             >
-              <Key className="w-3.5 h-3.5 text-emerald-600" />
+              <Key className="w-3.5 h-3.5 text-blue-600" />
               <span>{gitStatus?.configured ? `@${gitStatus.userLogin}` : 'Connect Token'}</span>
-              <span className={`w-2 h-2 rounded-full ${gitStatus?.configured ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse'}`} />
+              <span className={`w-2 h-2 rounded-full ${gitStatus?.configured ? 'bg-blue-500' : 'bg-amber-400 animate-pulse'}`} />
             </button>
 
             <button
@@ -457,17 +458,17 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                 fetchTree();
                 fetchStatus();
               }}
-              className="p-1.5 sm:p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-emerald-700 hover:border-emerald-300 transition-colors cursor-pointer"
+              className="p-1.5 sm:p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-blue-700 hover:border-blue-300 transition-colors cursor-pointer"
               title="Refresh repository tree"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoadingTree ? 'animate-spin text-emerald-600' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoadingTree ? 'animate-spin text-blue-600' : ''}`} />
             </button>
           </div>
         </div>
 
         {/* Local Termux Notice Banner */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-[11px] text-emerald-900">
-          <ShieldCheck className="w-4 h-4 text-emerald-700 flex-shrink-0" />
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50/70 border border-blue-200 text-[11px] text-blue-900">
+          <ShieldCheck className="w-4 h-4 text-blue-700 flex-shrink-0" />
           <span className="truncate">
             <strong>Security Baseline:</strong> Local Termux or device files are only available after being committed and pushed to your authorized remote repository.
           </span>
@@ -489,7 +490,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                       setSelectedRepo(e.target.value);
                     }
                   }}
-                  className="flex-1 min-w-0 text-xs px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 truncate"
+                  className="flex-1 min-w-0 text-xs px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 truncate"
                 >
                   {repos.map((r) => (
                     <option key={r.id} value={r.fullName}>
@@ -516,7 +517,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                       setIsCustomRepo(false);
                     }
                   }}
-                  className="px-2 py-1 text-xs bg-emerald-600 text-white rounded font-medium cursor-pointer"
+                  className="px-2 py-1 text-xs bg-blue-600 text-white rounded font-medium cursor-pointer"
                 >
                   Load
                 </button>
@@ -537,7 +538,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
             <select
               value={selectedBranch}
               onChange={(e) => setSelectedBranch(e.target.value)}
-              className="flex-1 min-w-0 text-xs px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 truncate"
+              className="flex-1 min-w-0 text-xs px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 truncate"
             >
               {branches.map((b) => (
                 <option key={b.name} value={b.name}>
@@ -559,12 +560,12 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
 
       {/* Notice alert */}
       {noticeMessage && (
-        <div className="p-2.5 bg-emerald-50 border-b border-emerald-200 text-xs text-emerald-800 flex items-center justify-between">
+        <div className="p-2.5 bg-blue-50 border-b border-blue-200 text-xs text-blue-800 flex items-center justify-between">
           <span>{noticeMessage}</span>
           <button
             type="button"
             onClick={() => setNoticeMessage(null)}
-            className="text-emerald-700 hover:text-emerald-900 font-bold px-1"
+            className="text-blue-700 hover:text-blue-900 font-bold px-1"
           >
             ✕
           </button>
@@ -584,7 +585,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
               onClick={() => setSearchMode('tree')}
               className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                 searchMode === 'tree'
-                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                  ? 'bg-blue-50 text-blue-800 border border-blue-200'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -596,7 +597,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
               onClick={() => setSearchMode('code')}
               className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                 searchMode === 'code'
-                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                  ? 'bg-blue-50 text-blue-800 border border-blue-200'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -617,7 +618,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                     placeholder="Filter filenames..."
                     value={treeSearch}
                     onChange={(e) => setTreeSearch(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                   {treeSearch && (
                     <button
@@ -634,14 +635,9 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
               {/* Scrollable Tree View */}
               <div className="flex-1 overflow-y-auto p-2 space-y-0.5 text-xs scrollbar-thin scrollbar-thumb-slate-200">
                 {isLoadingTree ? (
-                  <div className="py-8 text-center text-xs text-slate-400 flex flex-col items-center gap-2">
-                    <RefreshCw className="w-5 h-5 animate-spin text-emerald-600" />
-                    <span>Loading repository tree...</span>
-                  </div>
+                  <PageState state="loading" title="Loading repository files" detail="Getting the latest folder and file list." />
                 ) : filteredTree.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-slate-400">
-                    No files found matching "{treeSearch}"
-                  </div>
+                  <PageState state="empty" title="No matching files" detail={treeSearch ? "Try a different file or folder name." : "This repository has no visible files."} />
                 ) : (
                   filteredTree.map((item) => {
                     const isDir = item.type === 'tree';
@@ -662,16 +658,16 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                         style={{ paddingLeft: `${Math.max(8, depth * 14)}px` }}
                         className={`w-full flex items-center justify-between pr-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer group ${
                           isSelected
-                            ? 'bg-emerald-100/80 text-emerald-950 font-semibold border border-emerald-300'
+                            ? 'bg-blue-100/80 text-blue-950 font-semibold border border-blue-300'
                             : 'hover:bg-slate-100 text-slate-700'
                         }`}
                       >
                         <div className="flex items-center gap-1.5 min-w-0 flex-1">
                           {isDir ? (
                             expandedFolders.has(item.path) ? (
-                              <FolderOpen className="w-3.5 h-3.5 text-emerald-700 flex-shrink-0" />
+                              <FolderOpen className="w-3.5 h-3.5 text-blue-700 flex-shrink-0" />
                             ) : (
-                              <Folder className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                              <Folder className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
                             )
                           ) : (
                             getFileIcon(item.path)
@@ -704,12 +700,12 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                     placeholder="Search terms (e.g. export, api)..."
                     value={codeSearchQuery}
                     onChange={(e) => setCodeSearchQuery(e.target.value)}
-                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                   <button
                     type="submit"
                     disabled={isSearchingCode || !codeSearchQuery.trim()}
-                    className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                    className="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
                   >
                     Search
                   </button>
@@ -718,21 +714,16 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
 
               <div className="flex-1 overflow-y-auto p-2 space-y-2 text-xs scrollbar-thin scrollbar-thumb-slate-200">
                 {isSearchingCode ? (
-                  <div className="py-8 text-center text-xs text-slate-400 flex flex-col items-center gap-2">
-                    <RefreshCw className="w-4 h-4 animate-spin text-emerald-600" />
-                    <span>Searching codebase...</span>
-                  </div>
+                  <PageState state="loading" title="Searching code" detail="Looking through repository files." />
                 ) : codeSearchResults.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-slate-400">
-                    {codeSearchQuery ? 'No matching code snippets found.' : 'Enter a search term above to find matches across files.'}
-                  </div>
+                  <PageState state="empty" title={codeSearchQuery ? "No matching code found" : "Search the repository"} detail={codeSearchQuery ? "Try another keyword or a shorter phrase." : "Enter a search term to find matching code."} />
                 ) : (
                   codeSearchResults.map((res) => (
                     <div key={res.path} className="border border-slate-200 rounded-lg p-2 bg-slate-50/50">
                       <button
                         type="button"
                         onClick={() => openFile(res.path)}
-                        className="font-mono text-xs text-emerald-800 hover:underline font-bold block truncate text-left mb-1 cursor-pointer"
+                        className="font-mono text-xs text-blue-800 hover:underline font-bold block truncate text-left mb-1 cursor-pointer"
                       >
                         {res.path}
                       </button>
@@ -743,7 +734,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                             onClick={() => openFile(res.path)}
                             className="text-[11px] font-mono text-slate-600 hover:text-slate-900 bg-white p-1 rounded border border-slate-100 cursor-pointer flex gap-1.5"
                           >
-                            <span className="text-emerald-700 select-none">L{m.lineNumber}:</span>
+                            <span className="text-blue-700 select-none">L{m.lineNumber}:</span>
                             <span className="truncate">{m.lineText}</span>
                           </div>
                         ))}
@@ -782,10 +773,10 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                 <button
                   type="button"
                   onClick={handleExplainWithAI}
-                  className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
                   title="Ask Master AI to explain this file"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                  <Sparkles className="w-3.5 h-3.5 text-blue-600" />
                   <span className="hidden sm:inline">Explain File</span>
                 </button>
 
@@ -815,7 +806,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                   className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 cursor-pointer"
                   title="Copy file contents"
                 >
-                  {copiedFile ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedFile ? <Check className="w-3.5 h-3.5 text-blue-600" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               </div>
             )}
@@ -825,12 +816,12 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
           <div className="flex-1 overflow-y-auto bg-slate-950 text-slate-200 font-mono text-xs p-3 sm:p-4 select-text scrollbar-thin scrollbar-thumb-slate-800">
             {isLoadingFile ? (
               <div className="h-full flex flex-col items-center justify-center text-slate-500 py-20 gap-2">
-                <RefreshCw className="w-6 h-6 animate-spin text-emerald-400" />
+                <RefreshCw className="w-6 h-6 animate-spin text-blue-400" />
                 <span>Reading file stream...</span>
               </div>
             ) : !activeFile ? (
               <div className="h-full flex flex-col items-center justify-center text-slate-600 py-20">
-                <Code2 className="w-12 h-12 mb-2 opacity-30 text-emerald-400" />
+                <Code2 className="w-12 h-12 mb-2 opacity-30 text-blue-400" />
                 <p>Select any file from the explorer tree on the left.</p>
               </div>
             ) : (
@@ -856,7 +847,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
           {/* Footer Status Bar */}
           <div className="p-2 border-t border-slate-200 bg-slate-50 text-[11px] text-slate-500 flex items-center justify-between font-mono">
             <span className="flex items-center gap-1.5 truncate">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span className="w-2 h-2 rounded-full bg-blue-500" />
               <span>Read-Only Mode: Direct edits blocked without human approval gate.</span>
             </span>
             <span className="hidden sm:inline">UTF-8 • LF</span>
@@ -873,7 +864,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center">
-                  <Key className="w-4 h-4 text-emerald-400" />
+                  <Key className="w-4 h-4 text-blue-400" />
                 </div>
                 <div>
                   <h3 className="font-bold text-sm text-slate-900">GitHub Authentication</h3>
@@ -899,7 +890,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                   placeholder="ghp_••••••••••••••••••••••••••••••••••••"
                   value={tokenInput}
                   onChange={(e) => setTokenInput(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-mono rounded-xl bg-slate-50 border border-slate-300 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="w-full px-3 py-2 text-xs font-mono rounded-xl bg-slate-50 border border-slate-300 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
                 <p className="text-[10px] text-slate-500 mt-1">
                   Stored safely in server memory only. Never saved in localStorage or exposed to the client.
@@ -915,8 +906,8 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
                 <p className="font-semibold text-slate-800">Required Token Scopes:</p>
                 <ul className="list-disc pl-4 space-y-0.5">
-                  <li><code className="text-emerald-700">repo</code> (For private repos, tree inspection, and PRs)</li>
-                  <li>or <code className="text-emerald-700">public_repo</code> (For public repositories read/commit)</li>
+                  <li><code className="text-blue-700">repo</code> (For private repos, tree inspection, and PRs)</li>
+                  <li>or <code className="text-blue-700">public_repo</code> (For public repositories read/commit)</li>
                 </ul>
               </div>
 
@@ -941,7 +932,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                   <button
                     type="submit"
                     disabled={isSavingToken || !tokenInput.trim()}
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-50"
                   >
                     {isSavingToken ? 'Validating...' : 'Save & Connect'}
                   </button>
@@ -964,7 +955,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                 </div>
                 <div>
                   <h3 className="font-bold text-sm text-slate-900">Propose Code Change with Diff</h3>
-                  <p className="text-[11px] text-slate-500">File: <span className="font-mono text-emerald-700">{activeFile?.path}</span></p>
+                  <p className="text-[11px] text-slate-500">File: <span className="font-mono text-blue-700">{activeFile?.path}</span></p>
                 </div>
               </div>
               <button
@@ -987,13 +978,13 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                     placeholder="e.g., Add safety verification check or refactor error handling..."
                     value={proposalInstruction}
                     onChange={(e) => setProposalInstruction(e.target.value)}
-                    className="flex-1 px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-300 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="flex-1 px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-300 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                   <button
                     type="button"
                     onClick={handleGenerateProposal}
                     disabled={isGeneratingProposal || !proposalInstruction.trim()}
-                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                    className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     {isGeneratingProposal ? 'Generating Diff...' : 'Compute Diff'}
                   </button>
@@ -1011,7 +1002,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                   <div className="bg-slate-950 p-3 rounded-xl font-mono text-[11px] max-h-52 overflow-y-auto border border-slate-800">
                     {activeProposal.diff.split('\n').map((dLine, idx) => {
                       let lineClass = 'text-slate-300';
-                      if (dLine.startsWith('+')) lineClass = 'text-emerald-400 bg-emerald-950/40';
+                      if (dLine.startsWith('+')) lineClass = 'text-blue-400 bg-blue-950/40';
                       if (dLine.startsWith('-')) lineClass = 'text-amber-500 bg-amber-950/40';
                       if (dLine.startsWith('@@')) lineClass = 'text-blue-400';
                       return (
@@ -1036,14 +1027,14 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                         type="checkbox"
                         checked={directCommitConfirmed}
                         onChange={(e) => setDirectCommitConfirmed(e.target.checked)}
-                        className="rounded text-emerald-600 focus:ring-emerald-500"
+                        className="rounded text-blue-600 focus:ring-blue-500"
                       />
                       <span>I explicitly authorize applying this change to the repository.</span>
                     </label>
                   </div>
 
                   {commitSuccessMessage && (
-                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-xs text-emerald-900 font-medium">
+                    <div className="p-3 rounded-xl bg-blue-50 border border-blue-300 text-xs text-blue-900 font-medium">
                       ✅ {commitSuccessMessage}
                     </div>
                   )}
@@ -1065,7 +1056,7 @@ export const GitHubCodeExplorer: React.FC<GitHubCodeExplorerProps> = ({ onAskCha
                   type="button"
                   onClick={handleCommitProposal}
                   disabled={isCommitting || !directCommitConfirmed}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-50"
                 >
                   {isCommitting ? 'Committing...' : 'Approve & Commit to Repository'}
                 </button>

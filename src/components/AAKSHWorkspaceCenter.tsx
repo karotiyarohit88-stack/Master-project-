@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Activity, ArrowRight, CheckCircle2, Heart, Loader2, MessageCircle, Plus, RefreshCw, Send, ShieldCheck, Users } from 'lucide-react';
 import { getCsrfHeaders } from '../utils/csrf';
+import { PageState } from './PageState';
 
 type WorkspaceTask = {
   id: string; title: string; description: string; platform: string; category: string;
@@ -194,7 +195,7 @@ export const AAKSHWorkspaceCenter: React.FC<AAKSHWorkspaceCenterProps> = ({ onOp
           </form>
           <div className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex items-center justify-between gap-2 mb-3"><h3 className="text-sm font-bold text-slate-900">Shared AAKSH work history</h3><button onClick={onOpenTasks} className="text-xs font-semibold text-emerald-700 inline-flex items-center gap-1">Open unified queue <ArrowRight className="w-3 h-3" /></button></div>
-            {tasks.length === 0 ? <p className="text-xs text-slate-500">No AAKSH work items yet.</p> : <div className="space-y-2">{tasks.map(task => <div key={task.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="text-xs font-semibold text-slate-900 break-words">{task.title}</div><p className="text-[11px] text-slate-500 mt-1">{task.platform} · {task.category}</p></div><span className="text-[10px] rounded-full bg-amber-100 text-amber-900 px-2 py-1 whitespace-nowrap">{task.status.replaceAll('_',' ')}</span></div><p className="text-[11px] text-slate-600 mt-2">{task.description}</p></div>)}</div>}
+            {tasks.length === 0 ? <PageState state="empty" title="No work items yet" detail="New workspace tasks will appear here." /> : <div className="space-y-2">{tasks.map(task => <div key={task.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="text-xs font-semibold text-slate-900 break-words">{task.title}</div><p className="text-[11px] text-slate-500 mt-1">{task.platform} · {task.category}</p></div><span className="text-[10px] rounded-full bg-amber-100 text-amber-900 px-2 py-1 whitespace-nowrap">{task.status.replaceAll('_',' ')}</span></div><p className="text-[11px] text-slate-600 mt-2">{task.description}</p></div>)}</div>}
           </div>
         </section>
       )}
@@ -207,7 +208,7 @@ export const AAKSHWorkspaceCenter: React.FC<AAKSHWorkspaceCenterProps> = ({ onOp
             <button type="submit" disabled={busy || !postText.trim()} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">Post update</button>
           </form>
           {posts.map(post => <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-sm text-slate-800 whitespace-pre-wrap break-words">{post.text}</p><div className="flex items-center gap-4 mt-3 text-xs text-slate-500"><button type="button" disabled={busy} onClick={() => void toggleLike(post.id)} className="inline-flex items-center gap-1.5"><Heart className={'w-4 h-4 ' + (post.likedByMe ? 'fill-rose-500 text-rose-500' : '')} />{post.likes}</button><button type="button" onClick={() => void loadComments(post.id)} className="inline-flex items-center gap-1.5"><MessageCircle className="w-4 h-4" />{post.commentsCount} comments</button><span>{new Date(post.createdAt).toLocaleString()}</span></div>{comments[post.id] && <div className="mt-3 border-t border-slate-100 pt-3 space-y-2">{comments[post.id].map(comment => <p key={comment.id} className="text-xs text-slate-600">{comment.text}</p>)}<div className="flex gap-2"><input value={commentDrafts[post.id] || ''} onChange={event => setCommentDrafts(current => ({...current,[post.id]:event.target.value}))} maxLength={2000} placeholder="Write a comment…" className="flex-1 min-w-0 rounded-lg border border-slate-200 px-2.5 py-2 text-xs" /><button type="button" disabled={busy || !(commentDrafts[post.id] || '').trim()} onClick={() => void addComment(post.id)} className="rounded-lg bg-emerald-600 text-white px-3 text-xs">Send</button></div></div>}</article>)}
-          {posts.length === 0 && <p className="rounded-xl bg-white border border-slate-200 p-4 text-xs text-slate-500">No workspace posts yet.</p>}
+          {posts.length === 0 && <PageState state="empty" title="No workspace posts yet" detail="Share the first update with your workspace." />}
         </section>
       )}
 
@@ -224,7 +225,7 @@ export const AAKSHWorkspaceCenter: React.FC<AAKSHWorkspaceCenterProps> = ({ onOp
         </section>
       )}
 
-      {loading && <div className="mt-4 flex items-center gap-2 text-xs text-slate-500"><Loader2 className="w-4 h-4 animate-spin" />Loading workspace…</div>}
+      {loading && <div className="mt-4"><PageState state="loading" title="Loading workspace" detail="Refreshing tasks and posts." /></div>}
       <p className="mt-4 text-[10px] text-slate-400 flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" />One Master Project identity · shared tenant storage · shared approval queue</p>
     </main>
   );

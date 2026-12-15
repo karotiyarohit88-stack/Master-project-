@@ -7,10 +7,12 @@ import express from 'express';
 import { createAuthGuards, createAuthRouter, createCsrfMutationGuard, verifyPassword } from '../auth.ts';
 import { createAgentTaskRouter } from '../taskQueue.ts';
 import { createUnifiedWorkspaceRouter } from '../unifiedWorkspaces.ts';
+import { createApprovalGatewayRouter, createApprovalExecutionGuard } from '../server/approvalGateway.ts';
 import { importAakshLegacyData } from '../scripts/importAakshLegacyData.ts';
 import assert from 'node:assert/strict';
 import {
   applyPendingPostgresMigrations,
+  ensureCoreAuthSchema,
   closePostgresPool,
   getPostgresMigrationStatus,
   getPostgresPool,
@@ -131,6 +133,9 @@ async function runUnifiedPostgresE2E(pool: any) {
   }));
   const guards = createAuthGuards({ pool });
   app.use('/api', guards.requireSession, createCsrfMutationGuard(guards.requireCsrf));
+  app.use('/api', guards.requireTenantMembership);
+  app.use('/api', createApprovalGatewayRouter({ pool }));
+  app.use('/api', createApprovalExecutionGuard({ pool }));
   app.use('/api/tasks', guards.requireTenantMembership, createAgentTaskRouter({ pool }));
   const routers = createUnifiedWorkspaceRouter({
     pool,
@@ -181,6 +186,45 @@ async function runUnifiedPostgresE2E(pool: any) {
     assert.equal(me.status, 200);
     userId = (await me.json() as any).user.id;
 
+    const phase3ApprovalResponse = await fetch(base + '/api/approval-requests', {
+      method: 'POST', headers,
+      body: JSON.stringify({ actionType: 'code_proposal', costClass: 'spending', payload: { summary: 'RLS integration check' } })
+    });
+    assert.equal(phase3ApprovalResponse.status, 201);
+    const phase3Approval = (await phase3ApprovalResponse.json() as any).approval;
+    assert.equal(phase3Approval.cost_class, 'free', 'Server policy must ignore client-supplied costClass.');
+    const tenantRow = await pool.query('SELECT id FROM app_tenants WHERE owner_user_id = $1', [userId]);
+    const rlsClient = await pool.connect();
+    const rlsRole = 'phase3_rls_' + randomUUID().replace(/-/g, '');
+    try {
+      await rlsClient.query('BEGIN');
+      await rlsClient.query(`CREATE ROLE ${rlsRole} NOLOGIN`);
+      await rlsClient.query(`GRANT SELECT ON action_approval_requests TO ${rlsRole}`);
+      await rlsClient.query(`SET LOCAL ROLE ${rlsRole}`);
+      const hiddenWithoutContext = await rlsClient.query(
+        'SELECT approval_id FROM action_approval_requests WHERE approval_id = $1', [phase3Approval.approval_id]
+      );
+      assert.equal(hiddenWithoutContext.rows.length, 0, 'FORCE RLS must hide approvals without transaction-local identity.');
+      await rlsClient.query("SELECT set_config('app.owner_id', $1, true), set_config('app.tenant_id', $2, true)",
+        ['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', tenantRow.rows[0].id]);
+      const hiddenWrongOwner = await rlsClient.query(
+        'SELECT approval_id FROM action_approval_requests WHERE approval_id = $1', [phase3Approval.approval_id]
+      );
+      assert.equal(hiddenWrongOwner.rows.length, 0, 'FORCE RLS must reject a mismatched Owner identity.');
+      await rlsClient.query("SELECT set_config('app.owner_id', $1, true)", [userId]);
+      const visibleForOwner = await rlsClient.query(
+        'SELECT approval_id FROM action_approval_requests WHERE approval_id = $1', [phase3Approval.approval_id]
+      );
+      assert.equal(visibleForOwner.rows.length, 1, 'The correct Owner/tenant context can access its own approval.');
+      await rlsClient.query('RESET ROLE');
+      await rlsClient.query(`DROP OWNED BY ${rlsRole}`);
+      await rlsClient.query(`DROP ROLE ${rlsRole}`);
+      await rlsClient.query('COMMIT');
+    } catch (error) {
+      try { await rlsClient.query('ROLLBACK'); } catch {}
+      throw error;
+    } finally { rlsClient.release(); }
+
     const aakshTaskResponse = await fetch(base + '/api/aaksh/work/tasks', {
       method: 'POST', headers,
       body: JSON.stringify({ platform: 'website', category: 'seo', title: 'PostgreSQL E2E task', description: 'Must use the Master tenant queue.' })
@@ -210,8 +254,19 @@ async function runUnifiedPostgresE2E(pool: any) {
       method: 'POST', headers, body: JSON.stringify({ postId: publishingDraft.id })
     });
     assert.equal(publishingApproval.status, 200);
+    const publishApprovalRequest = await fetch(base + '/api/approval-requests', {
+      method: 'POST', headers,
+      body: JSON.stringify({ actionType: 'publishing', costClass: 'paid', payload: { postId: publishingDraft.id, provider: 'youtube' } })
+    });
+    assert.equal(publishApprovalRequest.status, 201);
+    const publishApproval = (await publishApprovalRequest.json() as any).approval;
+    const publishDecision = await fetch(base + '/api/approval-requests/' + publishApproval.approval_id + '/approve', {
+      method: 'POST', headers
+    });
+    assert.equal(publishDecision.status, 200);
     const publish = await fetch(base + '/api/publishing/publish', {
-      method: 'POST', headers, body: JSON.stringify({ postId: publishingDraft.id })
+      method: 'POST', headers,
+      body: JSON.stringify({ postId: publishingDraft.id, payload: { postId: publishingDraft.id, provider: 'youtube' }, approvalId: publishApproval.approval_id })
     });
     assert.equal(publish.status, 200);
     assert.equal((await publish.json() as any).post.status, 'published');
@@ -243,12 +298,61 @@ async function runUnifiedPostgresE2E(pool: any) {
   }
 }
 
+
+async function runMessagingSecurityPostgresE2E(client: any, tenantAId: string, tenantBId: string, userAId: string, userBId: string) {
+  const activeRecipient = await client.query(`INSERT INTO app_users (email,password_hash,display_name,role,status,email_verified_at) VALUES ($1,$2,'Active recipient','member','active',NOW()) RETURNING id`, ['msg-active-'+randomUUID()+'@example.test','z'.repeat(64)]);
+  const inactiveUser = await client.query(`INSERT INTO app_users (email,password_hash,display_name,role,status,email_verified_at) VALUES ($1,$2,'Inactive participant','member','active',NOW()) RETURNING id`, ['msg-inactive-'+randomUUID()+'@example.test','w'.repeat(64)]);
+  await client.query(`INSERT INTO app_tenant_memberships (tenant_id,user_id,membership_role,status) VALUES ($1,$2,'member','active'),($1,$3,'member','active')`, [tenantAId,activeRecipient.rows[0].id,inactiveUser.rows[0].id]);
+  const app=express(); app.use(express.json());
+  app.use((req,res,next)=>{ const tenantId=req.header('x-test-tenant')||tenantAId; const userId=req.header('x-test-user')||userAId; res.locals.authSession={id:userId,role:'member'}; res.locals.tenantContext={tenantId,ownerId:tenantId===tenantAId?userAId:userBId,role:'member'}; next(); });
+  const routers=createUnifiedWorkspaceRouter({pool:{query:(sql:string,values?:unknown[])=>client.query(sql,values)} as any});
+  app.use('/api/aaksh/social',routers.social);
+  const server=app.listen(0,'127.0.0.1'); await new Promise<void>(resolve=>server.once('listening',resolve));
+  const address=server.address(); if(!address||typeof address==='string') throw new Error('No messaging PostgreSQL test port');
+  const base='http://127.0.0.1:'+address.port; const headers={'content-type':'application/json','x-test-tenant':tenantAId,'x-test-user':userAId};
+  try {
+    const created=await fetch(base+'/api/aaksh/social/messages/conversations',{method:'POST',headers,body:JSON.stringify({recipientUserId:activeRecipient.rows[0].id})});
+    assert.equal(created.status,201); const conversationId=(await created.json() as any).conversation.id;
+    const send=()=>fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+'/messages',{method:'POST',headers:{...headers,'idempotency-key':'pg-real-msg-001'},body:JSON.stringify({text:'Original message body'})});
+    assert.equal((await send()).status,201); const replay=await send(); assert.equal(replay.status,200); assert.equal((await replay.json() as any).idempotentReplay,true);
+    const conflict=await fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+'/messages',{method:'POST',headers:{...headers,'idempotency-key':'pg-real-msg-001'},body:JSON.stringify({text:'Different body'})}); assert.equal(conflict.status,409);
+    await client.query(`INSERT INTO aaksh_social_conversation_participants (tenant_id,conversation_id,user_id) VALUES ($1,$2,$3)`,[tenantAId,conversationId,inactiveUser.rows[0].id]);
+    await client.query(`UPDATE app_tenant_memberships SET status='revoked' WHERE tenant_id=$1 AND user_id=$2`,[tenantAId,inactiveUser.rows[0].id]);
+    const inactive={...headers,'x-test-user':inactiveUser.rows[0].id};
+    for(const [path,method,body] of [['/messages','GET',undefined],['/messages','POST',{text:'blocked'}],['/read','POST',undefined]] as const) {
+      const response=await fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+path,{method,headers:inactive,...(body?{body:JSON.stringify(body)}:{})});
+      if (method === 'GET') {
+        assert.equal(response.status,200,'Inactive member history should be empty without revealing conversation data.');
+        assert.deepEqual((await response.json() as any).messages,[]);
+      } else {
+        assert.equal(response.status,404,'Inactive member mutation must be denied: '+method+' '+path);
+      }
+    }
+    const tenantB={...headers,'x-test-tenant':tenantBId,'x-test-user':userBId};
+    const foreign=await fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+'/messages',{headers:tenantB});
+    assert.equal(foreign.status,200); assert.deepEqual((await foreign.json() as any).messages,[]);
+    const foreignSend=await fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+'/messages',{method:'POST',headers:tenantB,body:JSON.stringify({text:'cross tenant'})}); assert.equal(foreignSend.status,404);
+    const foreignRead=await fetch(base+'/api/aaksh/social/messages/conversations/'+conversationId+'/read',{method:'POST',headers:tenantB}); assert.equal(foreignRead.status,404);
+  } finally { await new Promise<void>((resolve,reject)=>server.close(e=>e?reject(e):resolve())); }
+}
+
 test('PostgreSQL migrations apply cleanly and tenant/task records remain isolated', { skip: !enabled }, async () => {
   assert.equal(process.env.RUN_DB_MIGRATIONS, 'true', 'Integration job must explicitly enable migrations for its disposable database.');
   const connection = await checkPostgresConnection();
   assert.equal(connection.connected, true, connection.error || 'PostgreSQL connection failed.');
 
   const migrationResult = await applyPendingPostgresMigrations();
+  await ensureCoreAuthSchema();
+  const coreTables = await getPostgresPool()!.query(`
+    SELECT table_name FROM information_schema.tables
+     WHERE table_schema = current_schema()
+       AND table_name = ANY($1::text[])
+  `, [['app_users', 'app_sessions', 'app_invitations', 'app_tenants', 'app_tenant_memberships', 'app_email_otp_challenges']]);
+  assert.deepEqual(
+    coreTables.rows.map((row: Row) => row.table_name).sort(),
+    ['app_email_otp_challenges', 'app_invitations', 'app_sessions', 'app_tenant_memberships', 'app_tenants', 'app_users'].sort(),
+    'Core authentication and workspace tables must exist after the idempotent startup schema bootstrap.'
+  );
   const status = await getPostgresMigrationStatus();
   const required = [
     '20261114_001_agent_task_queue.sql',
@@ -266,7 +370,8 @@ test('PostgreSQL migrations apply cleanly and tenant/task records remain isolate
     '20261119_004_owner_emergency_halt.sql',
     '20261119_005_owner_tenant_secrets.sql',
     '20261119_006_tenant_knowledge_documents.sql',
-    '20261125_001_agent_schedules.sql'
+    '20261125_001_agent_schedules.sql',
+    '20261209_001_aaksh_social_messages.sql'
   ];
   assert.equal(status.migrationTableExists, true);
   for (const migration of required) assert.ok(status.appliedMigrations.includes(migration), 'Missing migration ' + migration);
@@ -552,6 +657,8 @@ test('PostgreSQL migrations apply cleanly and tenant/task records remain isolate
        VALUES ($1, $2, 'owner'), ($3, $4, 'owner')`,
       [tenantA.rows[0].id, userA.rows[0].id, tenantB.rows[0].id, userB.rows[0].id]
     );
+
+    await runMessagingSecurityPostgresE2E(client, tenantA.rows[0].id, tenantB.rows[0].id, userA.rows[0].id, userB.rows[0].id);
 
     const taskA = await client.query(
       `INSERT INTO agent_tasks (tenant_id, owner_id, task_type, original_prompt, payload, status, requires_approval)

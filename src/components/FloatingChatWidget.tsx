@@ -18,7 +18,8 @@ import {
   Eye,
   Sparkles,
   Globe,
-  Plus
+  Plus,
+  Volume2
 } from 'lucide-react';
 import { ChatMessageItem, AppSettings, AppView, SUPPORTED_LANGUAGES } from '../types';
 import { ChatMessage } from './ChatMessage';
@@ -30,6 +31,7 @@ interface FloatingChatWidgetProps {
   onOpenFullChat: () => void;
   onNewChat?: () => void;
   onNavigateToView?: (view: AppView) => void;
+  currentView?: AppView;
   settings?: AppSettings;
   selectedLanguage?: string;
   onLanguageChange?: (lang: string) => void;
@@ -46,6 +48,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
   onOpenFullChat,
   onNewChat,
   onNavigateToView,
+  currentView = 'home',
   settings,
   selectedLanguage = 'auto',
   onLanguageChange,
@@ -55,6 +58,8 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
   onSafetyControlsToggle
 }) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
+  const pageLabels: Partial<Record<AppView, string>> = { home: 'Home Feed', profile: 'Multiple Dashboards Hub', command: 'AI Old Command Center', youtubeAutopilot: 'YouTube Cartoon Clone Autopilot', video: 'AI Video Generator', gameGenerator: 'AI Video Game Generator', videoCall: 'AI Video Call & Chat', liveNews: 'Live News', marketingGrowth: 'Marketing & Business Growth', generatorStudio: 'All-in-One AI Generator Studio', sharing: 'Link & Profile Sharing', approvals: 'Approval Gateway', emergencyHalt: 'Emergency Halt', invitations: 'Team Invitations', logs: 'Activity Logs', chat: 'AI Chat', tasks: 'Tasks & Approvals', monitor: 'System Monitor' };
+  const currentPageLabel = pageLabels[currentView] || 'AAKSH Workspace';
   const [input, setInput] = useState<string>('');
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isListening, setIsListening] = useState<boolean>(false);
@@ -64,6 +69,8 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
+  const onNavigateToViewRef = useRef(onNavigateToView);
+  useEffect(() => { onNavigateToViewRef.current = onNavigateToView; }, [onNavigateToView]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [visualViewportBounds, setVisualViewportBounds] = useState(() => ({
     height: typeof window !== 'undefined'
@@ -131,14 +138,44 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = true;
-      recognition.lang = 'en-US';
+      const speechLocale: Record<string, string> = { hi: 'hi-IN', hinglish: 'hi-IN', en: 'en-IN', pa: 'pa-IN', ur: 'ur-PK', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', mr: 'mr-IN', gu: 'gu-IN' };
+      recognition.lang = speechLocale[selectedLanguage] || (selectedLanguage === 'auto' ? 'hi-IN' : selectedLanguage);
 
       recognition.onresult = (event: any) => {
         let transcript = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
           transcript += event.results[i][0].transcript;
         }
-        if (transcript) setInput(transcript);
+        const spoken = transcript.trim();
+        if (!spoken) return;
+        const normalized = spoken.toLowerCase();
+        const navigationCommands: Array<{ pattern: RegExp; view: AppView }> = [
+          { pattern: /^(open|show|go to|खोलो|दिखाओ|जाओ)\\s*(home|होम)?$|^(home|होम)( खोलो)?$/, view: 'home' },
+          { pattern: /^(open|show|go to|खोलो|दिखाओ|जाओ)\\s*(chat|ai chat|चैट)?$|^(chat|चैट)( खोलो)?$/, view: 'chat' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(autopilot|auto pilot|ऑटोपायलट|ऑटो पायलट)/, view: 'autopilot' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(video call|वीडियो कॉल)/, view: 'videoCall' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(video|reel|वीडियो|रील)/, view: 'video' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(voice studio|वॉइस स्टूडियो)/, view: 'voice' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(publishing|publish|पब्लिशिंग)/, view: 'publishing' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(analytics|एनालिटिक्स)/, view: 'analytics' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(projects|github|प्रोजेक्ट)/, view: 'github' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(tasks|approvals|टास्क)/, view: 'tasks' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(connections|कनेक्शन)/, view: 'connections' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(logs|audit|लॉग)/, view: 'logs' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(workspace|aaksh|आकाश वर्कस्पेस)/, view: 'aaksh' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(camera|कैमरा)/, view: 'camera' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(social|feed|फीड)/, view: 'home' },
+          { pattern: /(open|show|go to|खोलो|दिखाओ).*(monitor|system status|मॉनिटर)/, view: 'monitor' }
+        ];
+        const matched = navigationCommands.find(command => command.pattern.test(normalized));
+        if (matched && onNavigateToViewRef.current) {
+          onNavigateToViewRef.current(matched.view);
+          setInput('');
+        } else {
+          // Keep execution commands in the composer. The user submits them,
+          // and server-side AutoPilot/approval guards remain authoritative.
+          setInput(spoken);
+        }
       };
 
       recognition.onerror = () => setIsListening(false);
@@ -146,7 +183,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
 
       recognitionRef.current = recognition;
     }
-  }, []);
+  }, [selectedLanguage]);
 
   useEffect(() => {
     if ((!voiceAssistantEnabled || !safetyControlsEnabled) && isListening) {
@@ -191,7 +228,8 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if ((!input.trim() && !imagePreview) || isLoading) return;
-    onSendMessage(input, imagePreview || undefined);
+    const contextualQuestion = `[Current page: ${currentPageLabel}] Please explain the visible controls and safe next step for this page. User question: ${input.trim()}`;
+    onSendMessage(contextualQuestion, imagePreview || undefined);
     setInput('');
     setImagePreview(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -199,25 +237,31 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
 
   return (
     <>
-      {/* Floating Help Chat Button (Green Circle with Speech Bubble & Question Mark) */}
-      <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] sm:bottom-6 right-3 sm:right-6 z-[60]">
+      {/* Unified Help, language and voice action bar; positioned above mobile navigation. */}
+      <div className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] right-2 z-[60] flex max-w-[calc(100vw-1rem)] items-center gap-1.5 rounded-full border border-blue-100 bg-white/95 p-1.5 shadow-lg backdrop-blur-md sm:bottom-4 sm:right-4">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="relative group w-14 h-14 sm:w-[4.5rem] sm:h-[4.5rem] bg-[#0b7a3e] hover:bg-[#086332] text-white rounded-full flex flex-col items-center justify-center shadow-xl hover:shadow-2xl transition-all transform hover:scale-105 active:scale-95 cursor-pointer border-2 border-white p-1 select-none"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#2563eb] px-3 text-white transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400"
           title="Open Help Chat"
           aria-label="Open Help Chat"
         >
-          {/* Question mark inside speech bubble */}
-          <div className="relative flex items-center justify-center">
-            <HelpCircle className="w-8 h-8 sm:w-9 sm:h-9 text-white stroke-[2.2]" />
-          </div>
-          <span className="text-[10px] sm:text-[11px] font-bold text-white tracking-tight leading-none mt-0.5">
-            Help Chat
-          </span>
-          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-400 border-2 border-white rounded-full animate-ping" />
-          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-400 border-2 border-white rounded-full" />
+          <HelpCircle className="h-4 w-4" />
+          <span className="text-xs font-semibold">Help</span>
         </button>
+        {onLanguageChange && (
+          <label className="flex min-h-10 items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 text-blue-800">
+            <Globe className="h-4 w-4 shrink-0" />
+            <select value={selectedLanguage === "auto" ? "hi" : selectedLanguage} onChange={event => onLanguageChange(event.target.value)} aria-label="Language" className="max-w-[5.5rem] bg-transparent text-xs font-semibold outline-none">
+              <option value="hi">हिन्दी</option><option value="hinglish">Hinglish</option><option value="en">English</option>
+            </select>
+          </label>
+        )}
+        {onVoiceAssistantToggle && (
+          <button type="button" onClick={onVoiceAssistantToggle} disabled={!safetyControlsEnabled} aria-pressed={Boolean(voiceAssistantEnabled && safetyControlsEnabled)} title={!safetyControlsEnabled ? 'Enable Safety & Security first' : 'Toggle voice assistant'} className={'inline-flex min-h-10 items-center gap-1 rounded-full border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ' + (voiceAssistantEnabled && safetyControlsEnabled ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-700')}>
+            <Mic className="h-4 w-4" /><Volume2 className="h-4 w-4" /><span className="hidden xs:inline">Voice</span>
+          </button>
+        )}
       </div>
 
       {/* Floating Help Chat Window Overlay / Drawer */}
@@ -231,18 +275,18 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
         >
           
           {/* Header */}
-          <div className="p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] bg-[#0b7a3e] text-white flex justify-between items-center shadow-xs flex-shrink-0 gap-2 min-w-0">
+          <div className="p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] bg-[#1d4ed8] text-white flex justify-between items-center shadow-xs flex-shrink-0 gap-2 min-w-0">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-full bg-white p-0.5 border border-emerald-300 flex-shrink-0">
                 <img 
-                  src={settings?.assistantAvatarDataUrl || "/assets/aistudio/1791973196299_d0ac9fe0.png"} 
+                  src={settings?.assistantAvatarDataUrl || "/aaksh-ai-autopilot-icon.svg"} 
                   className="w-full h-full object-cover rounded-full" 
                   alt="Master AI Agent Avatar" 
                 />
               </div>
               <div className="min-w-0">
                 <h3 className="font-bold text-sm truncate">Help Chat — Master AI Agent</h3>
-                <p className="text-[10px] text-emerald-100 font-mono truncate">Techar Aaksh • Live Execution & Outputs</p>
+                <p className="text-[10px] text-blue-100 font-mono truncate">Guide for: {currentPageLabel}</p>
               </div>
             </div>
 
@@ -299,14 +343,14 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
           </div>
 
           {/* Sub Header Notice & Language Selector */}
-          <div className="bg-emerald-50 border-b border-emerald-200/80 px-3 py-1.5 text-[11px] text-emerald-900 flex items-center justify-between font-mono flex-shrink-0 gap-2">
+          <div className="bg-blue-50 border-b border-blue-200/80 px-3 py-1.5 text-[11px] text-blue-900 flex items-center justify-between font-mono flex-shrink-0 gap-2">
             {onLanguageChange ? (
-              <div className="flex items-center gap-1 bg-white border border-emerald-300 rounded-lg px-2 py-0.5 text-emerald-900 font-medium text-[11px] truncate">
-                <Globe className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+              <div className="flex items-center gap-1 bg-white border border-blue-300 rounded-lg px-2 py-0.5 text-blue-900 font-medium text-[11px] truncate">
+                <Globe className="w-3.5 h-3.5 text-blue-700 flex-shrink-0" />
                 <select
                   value={selectedLanguage}
                   onChange={(e) => onLanguageChange(e.target.value)}
-                  className="bg-transparent text-emerald-900 font-bold focus:outline-none cursor-pointer py-0.5 text-[11px]"
+                  className="bg-transparent text-blue-900 font-bold focus:outline-none cursor-pointer py-0.5 text-[11px]"
                   title="Select Language"
                 >
                   {SUPPORTED_LANGUAGES.map((lang) => (
@@ -327,7 +371,7 @@ export const FloatingChatWidget: React.FC<FloatingChatWidgetProps> = ({
             {currentMessages.length === 0 ? (
               <div className="text-center py-12 text-slate-400 text-xs">
                 <Bot className="w-10 h-10 mx-auto mb-2 opacity-30 text-emerald-600" />
-                Ask questions, generate posters, or type commands to start...
+                Ask about this page, its buttons, or the next safe step...
               </div>
             ) : (
               currentMessages.map((msg) => (
